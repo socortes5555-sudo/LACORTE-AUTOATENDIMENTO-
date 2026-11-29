@@ -18,7 +18,7 @@ export function whatsappMessage({order_id,service_name,amount,customerName}) {
  "Sei que o envio do comprovante não libera a senha; aguardo a confirmação da barbearia."].join("\n");
 }
 export function whatsappShareUrl(order) {
- return "https://api.whatsapp.com/send?text="+encodeURIComponent(whatsappMessage(order));
+ return "https://wa.me/5548999426466?text="+encodeURIComponent(whatsappMessage(order));
 }
 export async function listPendingWhatsAppOrders(db) {
  if(!db) throw new Error("Sessão obrigatória");
