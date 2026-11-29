@@ -24,7 +24,7 @@ export function whatsappMessage({order_id,service_name,amount,customerName}) {
  "",
  "Confira o nome do recebedor e o valor no aplicativo do banco antes de pagar.",
  "Após o Pix, enviarei o comprovante nesta conversa.",
- "A senha da fila será liberada somente após a confirmação da barbearia."].join("\n");
+ "O envio do comprovante não libera a senha. A senha da fila será liberada somente após a confirmação da barbearia."].join("\n");
 }
 export function whatsappShareUrl(order) {
  return "https://wa.me/5548999426466?text="+encodeURIComponent(whatsappMessage(order));
