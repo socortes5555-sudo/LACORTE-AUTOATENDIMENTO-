@@ -17,7 +17,7 @@ export function whatsappMessage({order_id,service_name,amount,customerName}) {
  "*Serviço:* "+service_name,
  "*Valor:* "+Number(amount).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}),
  "*Pagamento:* Pix",
- "*Status:* Aguardando confirmação"].join("\\n");
+ "*Status:* Aguardando confirmação"].join("\n");
 }
 export function whatsappShareUrl(order) {
  return "https://wa.me/5548999426466?text="+encodeURIComponent(whatsappMessage(order));
