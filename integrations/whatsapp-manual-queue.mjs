@@ -9,22 +9,15 @@ export async function requestWhatsAppOrder(db, serviceId) {
  if(!order?.order_id) throw new Error("Pedido não registrado");
  return order;
 }
+export function shortOrderId(orderId){return String(orderId||"").replace(/-/g,"").slice(0,8).toUpperCase();}
 export function whatsappMessage({order_id,service_name,amount,customerName}) {
  if(!order_id || !service_name || !Number.isFinite(Number(amount))) throw new Error("Pedido inválido");
- return ["✂️ *LA CORTE BARBEARIA*","*RESUMO DO PEDIDO ONLINE*","",
- "*Número do pedido:* "+order_id,
+ return ["✂️ *LA CORTE BARBEARIA*","*PEDIDO #"+shortOrderId(order_id)+"*","",
  "*Cliente:* "+String(customerName||"Cliente"),
  "*Serviço:* "+service_name,
- "*Valor total:* "+Number(amount).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}),
- "*Forma de pagamento:* Pix",
- "*Situação:* Aguardando pagamento e confirmação",
- "",
- "*CHAVE PIX (CNPJ)*",
- "64215471000108",
- "",
- "Confira o nome do recebedor e o valor no aplicativo do banco antes de pagar.",
- "Após o Pix, enviarei o comprovante nesta conversa.",
- "O envio do comprovante não libera a senha. A senha da fila será liberada somente após a confirmação da barbearia."].join("\n");
+ "*Valor:* "+Number(amount).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}),
+ "*Pagamento:* Pix",
+ "*Status:* Aguardando confirmação"].join("\\n");
 }
 export function whatsappShareUrl(order) {
  return "https://wa.me/5548999426466?text="+encodeURIComponent(whatsappMessage(order));
