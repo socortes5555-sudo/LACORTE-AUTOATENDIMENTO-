@@ -1626,7 +1626,8 @@ async function adminOnlineUnlockSound(){
  if(!adminOnlineAlarm||adminOnlineSoundReady)return;
  try{
   adminOnlineAudio=adminOnlineAudio||new (window.AudioContext||window.webkitAudioContext)();
-  await adminOnlineAudio.resume();adminOnlineSoundReady=adminOnlineAudio.state==="running";\n  if(adminOnlineSoundReady&&adminOnlineAlarmPending){adminOnlineAlarmPending=false;adminOnlineBeep();}
+  await adminOnlineAudio.resume();adminOnlineSoundReady=adminOnlineAudio.state==="running";
+  if(adminOnlineSoundReady&&adminOnlineAlarmPending){adminOnlineAlarmPending=false;adminOnlineBeep();}
  }catch(e){console.warn("Som aguardando permissão do navegador",e)}
 }
 function adminOnlineTrackOrders(rows){
