@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "/LACORTE-AUTOATENDIMENTO-/online/",
   "name": "LaCorte Cliente — Fila Online",
   "short_name": "LaCorte Online",
   "description": "Fila online da Barbearia LaCorte com confirmação manual de Pix.",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/LACORTE-AUTOATENDIMENTO-/online/",
+  "scope": "/LACORTE-AUTOATENDIMENTO-/online/",
   "display": "standalone",
   "background_color": "#090909",
   "theme_color": "#090909",
