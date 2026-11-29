@@ -9,6 +9,15 @@ export async function requestWhatsAppOrder(db, serviceId) {
  if(!order?.order_id) throw new Error("Pedido não registrado");
  return order;
 }
+export async function requestWhatsAppOrderForCustomer(db, serviceId) {
+ if (!db || !serviceId) throw new Error("Sessão e serviço obrigatórios");
+ const {data:customerName,error:nameError}=await db.rpc("lacorte_online_my_customer_name");
+ if(nameError) throw new Error("Não foi possível identificar o nome do cliente: "+nameError.message);
+ const normalizedName=String(customerName||"").trim();
+ if(!normalizedName) throw new Error("Nome do cliente não encontrado no cadastro. Atualize seu cadastro antes de continuar.");
+ const order=await requestWhatsAppOrder(db,serviceId);
+ return {order,customerName:normalizedName};
+}
 export function shortOrderId(orderId){return String(orderId||"").replace(/-/g,"").slice(0,8).toUpperCase();}
 export function whatsappMessage({order_id,service_name,amount,customerName}) {
  if(!order_id || !service_name || !Number.isFinite(Number(amount))) throw new Error("Pedido inválido");
