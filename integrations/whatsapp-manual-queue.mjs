@@ -14,7 +14,9 @@ export function whatsappMessage({order_id,service_name,amount,customerName}) {
  return ["✂️ LACORTE BARBEARIA","Solicitação de entrada na fila online",
  "Pedido: "+order_id,"Cliente: "+String(customerName||"Cliente"),
  "Serviço: "+service_name,"Valor: "+Number(amount).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}),
- "Vou pagar usando a chave Pix já informada nesta conversa e enviar o comprovante.",
+ "Chave Pix (CNPJ): 64.215.471/0001-08",
+ "Vou realizar o pagamento e enviar o comprovante aqui nesta conversa.",
+ "Confira o nome do recebedor e o valor no aplicativo do banco antes de pagar.",
  "Sei que o envio do comprovante não libera a senha; aguardo a confirmação da barbearia."].join("\n");
 }
 export function whatsappShareUrl(order) {
