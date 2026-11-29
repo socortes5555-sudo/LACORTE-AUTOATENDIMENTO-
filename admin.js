@@ -1497,7 +1497,7 @@ function bindAdminNavigation(){
  });
 }
 function lcBindAdminSidebarActions(){
- startAdminOnlineWatch();
+ setTimeout(startAdminOnlineWatch,0);
  content.querySelectorAll('[data-admin-logout]').forEach(button=>button.onclick=async()=>{
   button.disabled=true;const result=await db.auth.signOut();if(result.error){button.disabled=false;alert('Não foi possível sair. Tente novamente.');}
  });
@@ -1731,12 +1731,12 @@ async function adminEnsurePush(){
  if(Notification.permission==="denied")return;
  adminPushSetupRunning=true;
  try{
+  const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+  if(permission!=="granted")return;
   const response=await fetch("https://xwctsfpqwugygxpsrcfw.supabase.co/functions/v1/lacorte-online-push",{cache:"no-store"});
   if(!response.ok)throw new Error("Servidor push indisponível");
   const config=await response.json();
-  if(!config.ready||!config.publicKey)return;
-  const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
-  if(permission!=="granted")return;
+  if(!config.ready||!config.publicKey)throw new Error("Servidor push ainda não configurado");
   const reg=await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription();
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:adminPushKeyBytes(config.publicKey)});
@@ -1748,3 +1748,5 @@ async function adminEnsurePush(){
  finally{adminPushSetupRunning=false}
 }
 document.addEventListener("pointerdown",()=>{if(state.role==="admin")adminEnsurePush()},{passive:true});
+
+setInterval(()=>{if(state.role==="admin"){startAdminOnlineWatch();if(typeof Notification!=="undefined"&&Notification.permission==="granted")adminEnsurePush();}},1000);
