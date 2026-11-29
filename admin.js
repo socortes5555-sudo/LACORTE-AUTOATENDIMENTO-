@@ -1632,15 +1632,18 @@ async function adminOnlineUnlockSound(){
   adminOnlineAudio=adminOnlineAudio||new AudioContextClass();
   await adminOnlineAudio.resume();
   adminOnlineSoundReady=adminOnlineAudio.state==="running";
-  if(adminOnlineSoundReady&&adminOnlinePendingSounds){
-   adminOnlinePendingSounds=0;adminOnlineBeep();
+  if(adminOnlineSoundReady&&adminOnlinePendingSounds&&state.role==="admin"&&adminOnlineKnownOrders.size){
+   adminOnlinePendingSounds=0;adminOnlineLastAlert=Date.now();adminOnlineBeep();
   }
  }catch(e){console.warn("Som aguardando interação do navegador",e)}
 }
+let adminOnlineLastAlert=0;
 function adminOnlineTrackOrders(rows){
  const ids=new Set((rows||[]).map(x=>x.order_id));
- const fresh=[...ids].filter(id=>!adminOnlineKnownOrders.has(id));
- if(fresh.length)adminOnlineBeep();
+ const fresh=[...ids].some(id=>!adminOnlineKnownOrders.has(id));
+ const now=Date.now();
+ if(!ids.size){adminOnlineLastAlert=0;adminOnlinePendingSounds=0;}
+ else if(fresh||now-adminOnlineLastAlert>=10000){adminOnlineLastAlert=now;adminOnlineBeep();}
  adminOnlineKnownOrders=ids;
  return ids;
 }
