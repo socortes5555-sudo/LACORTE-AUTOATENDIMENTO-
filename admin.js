@@ -1605,20 +1605,45 @@ async function renderAdminShopSettings(target){
 
 
 /* Pedidos Pix online: fila de aprovação dentro do painel administrativo. */
-let adminOnlineOrderTimer=null,adminOnlineOrderSeen=null,adminOnlineAlarm=null,adminOnlineAudio=null;
+let adminOnlineOrderTimer=null,adminOnlineOrderSeen=null,adminOnlineAlarm=true,adminOnlineAudio=null;
+let adminOnlineKnownOrders=null,adminOnlineSoundReady=false;
 function adminOnlineBeep(){
- try{adminOnlineAudio=adminOnlineAudio||new (window.AudioContext||window.webkitAudioContext)();if(adminOnlineAudio.state==="suspended")adminOnlineAudio.resume();
- const oscillator=adminOnlineAudio.createOscillator(),gain=adminOnlineAudio.createGain();
- oscillator.type="sine";oscillator.frequency.setValueAtTime(850,adminOnlineAudio.currentTime);
- gain.gain.setValueAtTime(.08,adminOnlineAudio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,adminOnlineAudio.currentTime+.35);
- oscillator.connect(gain);gain.connect(adminOnlineAudio.destination);oscillator.start();oscillator.stop(adminOnlineAudio.currentTime+.36);
+ if(!adminOnlineSoundReady||document.hidden)return;
+ try{
+  const ctx=adminOnlineAudio;if(!ctx||ctx.state!=="running")return;
+  const now=ctx.currentTime;
+  // Três toques alternados de alerta, com envelope para evitar estalos.
+  for(let i=0;i<6;i++){
+   const at=now+i*.21,osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type="square";osc.frequency.setValueAtTime(i%2?980:740,at);
+   gain.gain.setValueAtTime(.001,at);gain.gain.linearRampToValueAtTime(.19,at+.018);
+   gain.gain.exponentialRampToValueAtTime(.001,at+.16);
+   osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+.17);
+  }
  }catch(e){console.warn("Alarme de pedidos indisponível",e)}
 }
+async function adminOnlineUnlockSound(){
+ if(!adminOnlineAlarm||adminOnlineSoundReady)return;
+ try{
+  adminOnlineAudio=adminOnlineAudio||new (window.AudioContext||window.webkitAudioContext)();
+  await adminOnlineAudio.resume();adminOnlineSoundReady=adminOnlineAudio.state==="running";
+ }catch(e){console.warn("Som aguardando permissão do navegador",e)}
+}
+function adminOnlineTrackOrders(rows){
+ const ids=new Set((rows||[]).map(x=>x.order_id));
+ if(adminOnlineKnownOrders!==null&&[...ids].some(id=>!adminOnlineKnownOrders.has(id)))adminOnlineBeep();
+ adminOnlineKnownOrders=ids;
+ return ids;
+}
+// O navegador exige um gesto do usuário para habilitar áudio. Após o primeiro
+// toque/clique no painel, o alarme permanece habilitado durante a sessão.
+document.addEventListener("pointerdown",adminOnlineUnlockSound,{passive:true});
+document.addEventListener("keydown",adminOnlineUnlockSound);
 async function renderAdminOnlineOrders(){
  if(state.role!=="admin")return;
  const target=openAdminSection(null,"online-orders","Pedidos online","Confirme o recebimento do Pix antes de liberar a senha.");
- target.innerHTML='<section class="summary" style="padding:18px;border-radius:16px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Pedidos aguardando pagamento</h3><div><button type="button" class="btn" id="online-alarm">Ativar som</button> <button type="button" class="btn" id="online-refresh">Atualizar</button></div></div><p class="muted">Pedidos válidos somente até 23h59 do dia da solicitação (horário de Brasília). À meia-noite, pedidos pendentes são cancelados. O comprovante não comprova o crédito bancário.</p><div id="online-order-list" role="status">Carregando pedidos...</div></section>';
- const list=target.querySelector("#online-order-list"),refreshButton=target.querySelector("#online-refresh"),alarmButton=target.querySelector("#online-alarm");
+ target.innerHTML='<section class="summary" style="padding:18px;border-radius:16px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Pedidos aguardando pagamento</h3><div><button type="button" class="btn" id="online-refresh">Atualizar</button></div></div><p class="muted">Pedidos válidos somente até 23h59 do dia da solicitação (horário de Brasília). À meia-noite, pedidos pendentes são cancelados. O comprovante não comprova o crédito bancário.</p><div id="online-order-list" role="status">Carregando pedidos...</div></section>';
+ const list=target.querySelector("#online-order-list"),refreshButton=target.querySelector("#online-refresh");
  if(adminOnlineOrderTimer)clearInterval(adminOnlineOrderTimer);
  let busy=false;
  const load=async()=>{
@@ -1627,9 +1652,7 @@ async function renderAdminOnlineOrders(){
   try{
    const {data,error}=await db.rpc("lacorte_whatsapp_pending");
    if(error)throw error;
-   const rows=data||[],ids=new Set(rows.map(x=>x.order_id));
-   if(adminOnlineOrderSeen!==null&&rows.some(x=>!adminOnlineOrderSeen.has(x.order_id))&&adminOnlineAlarm&&!document.hidden)adminOnlineBeep();
-   adminOnlineOrderSeen=ids;list.replaceChildren();
+   const rows=data||[];adminOnlineTrackOrders(rows);list.replaceChildren();
    if(!rows.length){list.textContent="Nenhum pedido pendente.";return;}
    for(const order of rows){
     const card=document.createElement("article");card.className="summary";card.style.cssText="margin-top:12px;padding:15px;border:1px solid #48413a;border-radius:14px";
@@ -1662,8 +1685,6 @@ async function renderAdminOnlineOrders(){
  };
  const loadAfterApproval=()=>new Promise(resolve=>{setTimeout(async()=>{await load();resolve()},0)});
  refreshButton.onclick=load;
- alarmButton.textContent=adminOnlineAlarm?"Som ativado":"Ativar som";
- alarmButton.onclick=async()=>{adminOnlineAlarm=true;try{adminOnlineAudio=adminOnlineAudio||new (window.AudioContext||window.webkitAudioContext)();await adminOnlineAudio.resume();adminOnlineBeep();alarmButton.textContent="Som ativado"}catch(e){alarmButton.textContent="Som bloqueado pelo navegador"}};
  await load();
  adminOnlineOrderTimer=setInterval(()=>{if(!document.hidden&&target.isConnected&&adminView==="online-orders")load();else if(!target.isConnected){clearInterval(adminOnlineOrderTimer);adminOnlineOrderTimer=null}},12000);
 }
@@ -1676,9 +1697,7 @@ function startAdminOnlineWatch(){
   if(state.role!=="admin"||document.hidden)return;
   try{
    const {data,error}=await db.rpc("lacorte_whatsapp_pending");if(error)return;
-   const ids=new Set((data||[]).map(x=>x.order_id));
-   if(adminOnlineWatchSeen!==null&&[...ids].some(id=>!adminOnlineWatchSeen.has(id))&&adminOnlineAlarm)adminOnlineBeep();
-   adminOnlineWatchSeen=ids;
+   const ids=adminOnlineTrackOrders(data||[]);
    const button=content.querySelector('[data-admin-view="online-orders"] span');
    if(button)button.textContent="Pedidos online"+(ids.size?" ("+ids.size+")":"");
   }catch(e){console.warn("Não foi possível consultar pedidos online",e)}
