@@ -1497,6 +1497,7 @@ function bindAdminNavigation(){
  });
 }
 function lcBindAdminSidebarActions(){
+ startAdminOnlineWatch();
  content.querySelectorAll('[data-admin-logout]').forEach(button=>button.onclick=async()=>{
   button.disabled=true;const result=await db.auth.signOut();if(result.error){button.disabled=false;alert('Não foi possível sair. Tente novamente.');}
  });
@@ -1658,4 +1659,22 @@ async function renderAdminOnlineOrders(){
  alarmButton.onclick=async()=>{adminOnlineAlarm=true;try{adminOnlineAudio=adminOnlineAudio||new (window.AudioContext||window.webkitAudioContext)();await adminOnlineAudio.resume();adminOnlineBeep();alarmButton.textContent="Som ativado"}catch(e){alarmButton.textContent="Som bloqueado pelo navegador"}};
  await load();
  adminOnlineOrderTimer=setInterval(()=>{if(!document.hidden&&target.isConnected&&adminView==="online-orders")load();else if(!target.isConnected){clearInterval(adminOnlineOrderTimer);adminOnlineOrderTimer=null}},12000);
+}
+
+
+let adminOnlineWatchTimer=null,adminOnlineWatchSeen=null;
+function startAdminOnlineWatch(){
+ if(adminOnlineWatchTimer||state.role!=="admin")return;
+ const poll=async()=>{
+  if(state.role!=="admin"||document.hidden)return;
+  try{
+   const {data,error}=await db.rpc("lacorte_whatsapp_pending");if(error)return;
+   const ids=new Set((data||[]).map(x=>x.order_id));
+   if(adminOnlineWatchSeen!==null&&[...ids].some(id=>!adminOnlineWatchSeen.has(id))&&adminOnlineAlarm)adminOnlineBeep();
+   adminOnlineWatchSeen=ids;
+   const button=content.querySelector('[data-admin-view="online-orders"] span');
+   if(button)button.textContent="Pedidos online"+(ids.size?" ("+ids.size+")":"");
+  }catch(e){console.warn("Não foi possível consultar pedidos online",e)}
+ };
+ poll();adminOnlineWatchTimer=setInterval(poll,15000);
 }
