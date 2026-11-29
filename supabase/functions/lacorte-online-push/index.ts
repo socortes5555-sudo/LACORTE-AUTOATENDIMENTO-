@@ -3,8 +3,8 @@ import {createClient} from "npm:@supabase/supabase-js@2";
 const url=Deno.env.get("SUPABASE_URL")!,role=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const vapidPublic=Deno.env.get("VAPID_PUBLIC_KEY")||"",vapidPrivate=Deno.env.get("VAPID_PRIVATE_KEY")||"";
 const hookSecret=Deno.env.get("LACORTE_PUSH_WEBHOOK_SECRET")||"";
-Deno.serve(async req=>{
- if(req.method==="GET")return Response.json({publicKey:vapidPublic,ready:!!(vapidPublic&&vapidPrivate&&hookSecret)});
+Deno.serve(async req=>{\n const cors={"Access-Control-Allow-Origin":"https://socortes5555-sudo.github.io","Access-Control-Allow-Headers":"authorization,apikey,content-type,x-lacorte-push-secret","Access-Control-Allow-Methods":"GET,POST,OPTIONS"};\n if(req.method==="OPTIONS")return new Response(null,{headers:cors});
+ if(req.method==="GET")return Response.json({publicKey:vapidPublic,ready:!!(vapidPublic&&vapidPrivate&&hookSecret)},{headers:cors});
  if(req.method!=="POST")return new Response("Method not allowed",{status:405});
  if(!hookSecret||req.headers.get("x-lacorte-push-secret")!==hookSecret)return new Response("Forbidden",{status:403});
  if(!vapidPublic||!vapidPrivate)return Response.json({error:"VAPID not configured"},{status:503});
