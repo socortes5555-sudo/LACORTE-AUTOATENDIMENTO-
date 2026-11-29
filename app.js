@@ -1283,8 +1283,10 @@ function openRecordActionDialog({title,description,rpc,args,reason=false,refresh
 function openCancelAppointmentDialog(queueId,refresh){
   openRecordActionDialog({title:'Cancelar atendimento',description:'O registro será marcado como cancelado e sairá dos totais de faturamento e comissão. Se houver corte de plano reservado ou utilizado, o crédito será devolvido. Um pagamento já recebido deve ser estornado separadamente.',rpc:'lacorte_cancel_appointment',args:{p_queue_id:queueId},reason:true,refresh});
 }
-function openMarkCustomerAbsentDialog(queueId,refresh){
-  openRecordActionDialog({title:'Retirar da fila',description:'Deseja realmente retirar este cliente da fila? A senha sairá da fila sem atendimento, faturamento ou comissão. O cadastro pelo telefone será preservado.',rpc:'lacorte_mark_customer_absent',args:{p_queue_id:queueId},refresh});
+async function openMarkCustomerAbsentDialog(queueId,refresh){
+  let online=false;
+  try{const result=await db.rpc('lacorte_is_online_queue',{p_queue_id:queueId});if(!result.error)online=result.data===true;}catch(error){console.warn('Não foi possível consultar origem da senha',error)}
+  openRecordActionDialog({title:online?'Cliente online não compareceu':'Retirar da fila',description:online?'Cliente não compareceu. Confirmar perda da vez? A senha será retirada sem atendimento. A situação do pagamento deverá ser tratada conforme os direitos do consumidor.':'Deseja realmente retirar este cliente da fila? A senha sairá da fila sem atendimento, faturamento ou comissão. O cadastro pelo telefone será preservado.',rpc:'lacorte_mark_customer_absent',args:{p_queue_id:queueId},refresh});
 }
 function openDeleteCustomerDialog(customerId,refresh){
   openRecordActionDialog({title:'Excluir cliente',description:'O cadastro sairá da lista e do autoatendimento. As entradas ativas deste cliente e acompanhantes serão canceladas e os planos ativos serão suspensos. O histórico de atendimentos será preservado.',rpc:'lacorte_delete_customer',args:{p_customer_id:customerId},refresh});
