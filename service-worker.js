@@ -8,3 +8,27 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(new Request(request,{cache:'no-store'})));
   }
 });
+
+self.addEventListener('push',event=>{
+ let data={};
+ try{data=event.data?.json()||{}}catch{data={}}
+ const title='LaCorte • Novo pedido online';
+ event.waitUntil(self.registration.showNotification(title,{
+  body:'Um cliente enviou um pedido. Abra o painel para conferir o pagamento.',
+  icon:'assets/lacorte-app-v5-192.png',
+  badge:'assets/lacorte-app-v5-192.png',
+  tag:'lacorte-online-'+String(data.order_id||Date.now()),
+  renotify:true,
+  requireInteraction:true,
+  data:{url:new URL('barbeiros.html',self.registration.scope).href}
+ }));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ const url=event.notification.data?.url||new URL('barbeiros.html',self.registration.scope).href;
+ event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async clients=>{
+  const existing=clients.find(c=>c.url.startsWith(url));
+  if(existing)return existing.focus();
+  return self.clients.openWindow(url);
+ }));
+});
