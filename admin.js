@@ -1605,41 +1605,49 @@ async function renderAdminShopSettings(target){
 
 
 /* Pedidos Pix online: fila de aprovação dentro do painel administrativo. */
-let adminOnlineOrderTimer=null,adminOnlineOrderSeen=null,adminOnlineAlarm=true,adminOnlineAudio=null;
-let adminOnlineKnownOrders=new Set(),adminOnlineSoundReady=false,adminOnlineAlarmPending=false;
+let adminOnlineOrderTimer=null,adminOnlineAudio=null,adminOnlineSoundReady=false;
+let adminOnlineKnownOrders=new Set(),adminOnlinePendingSounds=0;
 function adminOnlineBeep(){
- if(!adminOnlineSoundReady){adminOnlineAlarmPending=true;return;}
+ if(!adminOnlineSoundReady||!adminOnlineAudio||adminOnlineAudio.state!=="running"){
+  adminOnlinePendingSounds=Math.min(adminOnlinePendingSounds+1,3);
+  return;
+ }
  try{
-  const ctx=adminOnlineAudio;if(!ctx||ctx.state!=="running")return;
-  const now=ctx.currentTime;
-  // Três toques alternados de alerta, com envelope para evitar estalos.
-  for(let i=0;i<6;i++){
-   const at=now+i*.21,osc=ctx.createOscillator(),gain=ctx.createGain();
-   osc.type="square";osc.frequency.setValueAtTime(i%2?980:740,at);
-   gain.gain.setValueAtTime(.001,at);gain.gain.linearRampToValueAtTime(.19,at+.018);
-   gain.gain.exponentialRampToValueAtTime(.001,at+.16);
-   osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+.17);
+  const ctx=adminOnlineAudio,now=ctx.currentTime;
+  for(let i=0;i<8;i++){
+   const at=now+i*.23,osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type="square";osc.frequency.setValueAtTime(i%2?1050:700,at);
+   gain.gain.setValueAtTime(.001,at);
+   gain.gain.linearRampToValueAtTime(.28,at+.02);
+   gain.gain.exponentialRampToValueAtTime(.001,at+.19);
+   osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+.20);
   }
  }catch(e){console.warn("Alarme de pedidos indisponível",e)}
 }
 async function adminOnlineUnlockSound(){
- if(!adminOnlineAlarm||adminOnlineSoundReady)return;
+ if(adminOnlineSoundReady)return;
  try{
-  adminOnlineAudio=adminOnlineAudio||new (window.AudioContext||window.webkitAudioContext)();
-  await adminOnlineAudio.resume();adminOnlineSoundReady=adminOnlineAudio.state==="running";
-  if(adminOnlineSoundReady&&adminOnlineAlarmPending){adminOnlineAlarmPending=false;adminOnlineBeep();}
- }catch(e){console.warn("Som aguardando permissão do navegador",e)}
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  adminOnlineAudio=adminOnlineAudio||new AudioContextClass();
+  await adminOnlineAudio.resume();
+  adminOnlineSoundReady=adminOnlineAudio.state==="running";
+  if(adminOnlineSoundReady&&adminOnlinePendingSounds){
+   adminOnlinePendingSounds=0;adminOnlineBeep();
+  }
+ }catch(e){console.warn("Som aguardando interação do navegador",e)}
 }
 function adminOnlineTrackOrders(rows){
  const ids=new Set((rows||[]).map(x=>x.order_id));
- if([...ids].some(id=>!adminOnlineKnownOrders.has(id)))adminOnlineBeep();
+ const fresh=[...ids].filter(id=>!adminOnlineKnownOrders.has(id));
+ if(fresh.length)adminOnlineBeep();
  adminOnlineKnownOrders=ids;
  return ids;
 }
-// O navegador exige um gesto do usuário para habilitar áudio. Após o primeiro
-// toque/clique no painel, o alarme permanece habilitado durante a sessão.
+// A ativação de áudio é automática no primeiro toque/clique, exigência do navegador.
 document.addEventListener("pointerdown",adminOnlineUnlockSound,{passive:true});
 document.addEventListener("keydown",adminOnlineUnlockSound);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&adminOnlineAudio&&adminOnlineAudio.state==="suspended")adminOnlineAudio.resume().catch(()=>{});});
 async function renderAdminOnlineOrders(){
  if(state.role!=="admin")return;
  const target=openAdminSection(null,"online-orders","Pedidos online","Confirme o recebimento do Pix antes de liberar a senha.");
