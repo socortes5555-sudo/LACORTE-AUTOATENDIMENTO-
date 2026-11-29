@@ -142,7 +142,7 @@ for(const r of rows){
  const d=document.createElement("div");d.className="card";
  const title=document.createElement("strong");title.textContent=r.service_name+" — "+money(r.amount);
  const p=document.createElement("p");p.className="payment-status";
- p.textContent=r.status==="approved"?"Pagamento aprovado"+(r.ticket_number?" • Senha #"+r.ticket_number:""):r.status==="cancelled"?"Pedido cancelado":"Aguardando confirmação do Pix";
+ p.textContent=r.queue_status==="cancelled"?"Pedido cancelado • Pagamento anteriormente aprovado":r.status==="approved"?"Pagamento aprovado"+(r.ticket_number?" • Senha #"+r.ticket_number:""):r.status==="cancelled"?"Pedido cancelado":"Aguardando confirmação do Pix";
  d.append(title,p);if(r.status==="approved"){const status=document.createElement("p");status.textContent=r.queue_status==="cancelled"?"Senha retirada da fila pela barbearia.":r.queue_status==="completed"?"Atendimento concluído.":r.queue_status==="expired"?"Senha expirada.":r.queue_status==="in_progress"?"Atendimento em andamento.":r.queue_status==="waiting"?"Aguardando chamada.":"Senha não está mais disponível.";d.append(status);if(r.queue_status==="cancelled"&&knownQueueStatuses.get(r.order_id)!=="cancelled"){msg("Sua senha #"+(r.ticket_number||"")+" foi retirada da fila pela barbearia.");}knownQueueStatuses.set(r.order_id,r.queue_status);}el("orders").append(d);
  if(r.status==="approved"){const item=d.cloneNode(true);item.classList.add("approved-payment");el("paymentHistory").append(item);}
 }
