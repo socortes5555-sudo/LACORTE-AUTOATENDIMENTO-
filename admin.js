@@ -1616,16 +1616,16 @@ function adminOnlineBeep(){
   const ctx=adminOnlineAudio,now=ctx.currentTime;
   for(let i=0;i<8;i++){
    const at=now+i*.23,osc=ctx.createOscillator(),gain=ctx.createGain();
-   osc.type="square";osc.frequency.setValueAtTime(i%2?1050:700,at);
+   osc.type="triangle";osc.frequency.setValueAtTime([784,988,1175,1568][i%4],at);
    gain.gain.setValueAtTime(.001,at);
-   gain.gain.linearRampToValueAtTime(.28,at+.02);
+   gain.gain.linearRampToValueAtTime(.85,at+.015);
    gain.gain.exponentialRampToValueAtTime(.001,at+.19);
    osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+.20);
   }
  }catch(e){console.warn("Alarme de pedidos indisponível",e)}
 }
 async function adminOnlineUnlockSound(){
- if(adminOnlineSoundReady)return;
+ if(adminOnlineSoundReady&&adminOnlineAudio?.state==="running")return;
  try{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass)return;
@@ -1647,6 +1647,7 @@ function adminOnlineTrackOrders(rows){
 // A ativação de áudio é automática no primeiro toque/clique, exigência do navegador.
 document.addEventListener("pointerdown",adminOnlineUnlockSound,{passive:true});
 document.addEventListener("keydown",adminOnlineUnlockSound);
+document.addEventListener("click",adminOnlineUnlockSound,true);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&adminOnlineAudio&&adminOnlineAudio.state==="suspended")adminOnlineAudio.resume().catch(()=>{});});
 async function renderAdminOnlineOrders(){
  if(state.role!=="admin")return;
@@ -1695,23 +1696,27 @@ async function renderAdminOnlineOrders(){
  const loadAfterApproval=()=>new Promise(resolve=>{setTimeout(async()=>{await load();resolve()},0)});
  refreshButton.onclick=load;
  await load();
- adminOnlineOrderTimer=setInterval(()=>{if(!document.hidden&&target.isConnected&&adminView==="online-orders")load();else if(!target.isConnected){clearInterval(adminOnlineOrderTimer);adminOnlineOrderTimer=null}},12000);
+ adminOnlineOrderTimer=setInterval(()=>{if(!document.hidden&&target.isConnected&&adminView==="online-orders")load();else if(!target.isConnected){clearInterval(adminOnlineOrderTimer);adminOnlineOrderTimer=null}},1500);
 }
 
 
 let adminOnlineWatchTimer=null,adminOnlineWatchSeen=null;
 function startAdminOnlineWatch(){
  if(adminOnlineWatchTimer||state.role!=="admin")return;
+ let polling=false;
  const poll=async()=>{
-  if(state.role!=="admin")return;
+  if(state.role!=="admin"||polling)return;
+  polling=true;
   try{
    const {data,error}=await db.rpc("lacorte_whatsapp_pending");if(error)return;
    const ids=adminOnlineTrackOrders(data||[]);
    const button=content.querySelector('[data-admin-view="online-orders"] span');
    if(button)button.textContent="Pedidos online"+(ids.size?" ("+ids.size+")":"");
-  }catch(e){console.warn("Não foi possível consultar pedidos online",e)}
+  }catch(e){console.warn("Não foi possível consultar pedidos online",e)}finally{polling=false}
  };
- poll();adminOnlineWatchTimer=setInterval(poll,5000);
+ poll();adminOnlineWatchTimer=setInterval(poll,1000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
+ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",poll);
 }
 
 let adminPushSetupRunning=false,adminPushSetupDone=false;
