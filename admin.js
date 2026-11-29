@@ -1606,9 +1606,9 @@ async function renderAdminShopSettings(target){
 
 /* Pedidos Pix online: fila de aprovação dentro do painel administrativo. */
 let adminOnlineOrderTimer=null,adminOnlineOrderSeen=null,adminOnlineAlarm=true,adminOnlineAudio=null;
-let adminOnlineKnownOrders=null,adminOnlineSoundReady=false;
+let adminOnlineKnownOrders=new Set(),adminOnlineSoundReady=false,adminOnlineAlarmPending=false;
 function adminOnlineBeep(){
- if(!adminOnlineSoundReady||document.hidden)return;
+ if(!adminOnlineSoundReady){adminOnlineAlarmPending=true;return;}
  try{
   const ctx=adminOnlineAudio;if(!ctx||ctx.state!=="running")return;
   const now=ctx.currentTime;
@@ -1626,12 +1626,12 @@ async function adminOnlineUnlockSound(){
  if(!adminOnlineAlarm||adminOnlineSoundReady)return;
  try{
   adminOnlineAudio=adminOnlineAudio||new (window.AudioContext||window.webkitAudioContext)();
-  await adminOnlineAudio.resume();adminOnlineSoundReady=adminOnlineAudio.state==="running";
+  await adminOnlineAudio.resume();adminOnlineSoundReady=adminOnlineAudio.state==="running";\n  if(adminOnlineSoundReady&&adminOnlineAlarmPending){adminOnlineAlarmPending=false;adminOnlineBeep();}
  }catch(e){console.warn("Som aguardando permissão do navegador",e)}
 }
 function adminOnlineTrackOrders(rows){
  const ids=new Set((rows||[]).map(x=>x.order_id));
- if(adminOnlineKnownOrders!==null&&[...ids].some(id=>!adminOnlineKnownOrders.has(id)))adminOnlineBeep();
+ if([...ids].some(id=>!adminOnlineKnownOrders.has(id)))adminOnlineBeep();
  adminOnlineKnownOrders=ids;
  return ids;
 }
@@ -1694,7 +1694,7 @@ let adminOnlineWatchTimer=null,adminOnlineWatchSeen=null;
 function startAdminOnlineWatch(){
  if(adminOnlineWatchTimer||state.role!=="admin")return;
  const poll=async()=>{
-  if(state.role!=="admin"||document.hidden)return;
+  if(state.role!=="admin")return;
   try{
    const {data,error}=await db.rpc("lacorte_whatsapp_pending");if(error)return;
    const ids=adminOnlineTrackOrders(data||[]);
@@ -1702,7 +1702,7 @@ function startAdminOnlineWatch(){
    if(button)button.textContent="Pedidos online"+(ids.size?" ("+ids.size+")":"");
   }catch(e){console.warn("Não foi possível consultar pedidos online",e)}
  };
- poll();adminOnlineWatchTimer=setInterval(poll,15000);
+ poll();adminOnlineWatchTimer=setInterval(poll,5000);
 }
 
 let adminPushSetupRunning=false,adminPushSetupDone=false;
