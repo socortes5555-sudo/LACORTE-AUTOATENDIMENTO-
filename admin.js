@@ -1617,7 +1617,7 @@ function adminOnlineBeep(){
 async function renderAdminOnlineOrders(){
  if(state.role!=="admin")return;
  const target=openAdminSection(null,"online-orders","Pedidos online","Confirme o recebimento do Pix antes de liberar a senha.");
- target.innerHTML='<section class="summary" style="padding:18px;border-radius:16px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Pedidos aguardando pagamento</h3><div><button type="button" class="btn" id="online-alarm">Ativar som</button> <button type="button" class="btn" id="online-refresh">Atualizar</button></div></div><p class="muted">Pedidos enviados pelo aplicativo LaCorte Online. O comprovante no WhatsApp não comprova o crédito bancário.</p><div id="online-order-list" role="status">Carregando pedidos...</div></section>';
+ target.innerHTML='<section class="summary" style="padding:18px;border-radius:16px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Pedidos aguardando pagamento</h3><div><button type="button" class="btn" id="online-alarm">Ativar som</button> <button type="button" class="btn" id="online-refresh">Atualizar</button></div></div><p class="muted">Pedidos válidos somente até 23h59 do dia da solicitação (horário de Brasília). À meia-noite, pedidos pendentes são cancelados. O comprovante não comprova o crédito bancário.</p><div id="online-order-list" role="status">Carregando pedidos...</div></section>';
  const list=target.querySelector("#online-order-list"),refreshButton=target.querySelector("#online-refresh"),alarmButton=target.querySelector("#online-alarm");
  if(adminOnlineOrderTimer)clearInterval(adminOnlineOrderTimer);
  let busy=false;
@@ -1648,7 +1648,14 @@ async function renderAdminOnlineOrders(){
       await loadAfterApproval();
      }catch(e){alert("Não foi possível liberar a senha: "+e.message);button.disabled=false}
     };
-    card.append(h,info,status,button);list.append(card);
+    const remove=document.createElement("button");remove.className="btn";remove.textContent="Remover pedido não pago";remove.style.cssText="margin-left:8px;background:#352023;color:#ffb3b3;border:1px solid #7e4148";
+    remove.onclick=async()=>{
+     if(!confirm("Remover o pedido #"+String(order.order_id).replace(/-/g,"").slice(0,8).toUpperCase()+" de "+order.customer_name+"? Esta ação cancela o pedido não pago e não gera senha."))return;
+     remove.disabled=true;button.disabled=true;
+     try{const {error}=await db.rpc("lacorte_whatsapp_cancel",{p_order_id:order.order_id});if(error)throw error;await loadAfterApproval();}
+     catch(e){alert("Não foi possível remover o pedido: "+e.message);remove.disabled=false;button.disabled=false}
+    };
+    card.append(h,info,status,button,remove);list.append(card);
    }
   }catch(e){list.textContent="Erro ao consultar pedidos: "+e.message}
   finally{busy=false}
