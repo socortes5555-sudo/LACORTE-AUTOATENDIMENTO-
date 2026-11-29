@@ -1466,7 +1466,7 @@ function lcAdminSidebar(){
  const item=(key,label,icon)=>'<button type="button" class="lc-admin-nav-item'+(adminView===key?' active':'')+'" data-admin-view="'+key+'"'+(adminView===key?' aria-current="page"':'')+'>'+lcAdminIcon(icon)+'<span>'+label+'</span></button>';
  const settings=loadAdminDisplaySettings();
  return '<aside class="lc-admin-sidebar" id="admin-sidebar"><div class="lc-admin-brand"><img src="assets/lacorte-logo.svg?v=barbearia-1" alt="La Corte Barbearia"><span>ADMINISTRAÇÃO</span></div><nav class="lc-admin-nav" aria-label="Menu administrativo">'+
- item('queue','Painel geral','overview')+item('fila','Fila','clients')+item('history','Histórico','history')+item('customers','Clientes','clients')+item('services','Serviços','services')+item('manage','Equipe','management')+item('plans','Planos','overview')+item('reports','Relatórios','reports')+item('settings','Configurações','settings')+
+ item('queue','Painel geral','overview')+item('online-orders','Pedidos online','history')+item('fila','Fila','clients')+item('history','Histórico','history')+item('customers','Clientes','clients')+item('services','Serviços','services')+item('manage','Equipe','management')+item('plans','Planos','overview')+item('reports','Relatórios','reports')+item('settings','Configurações','settings')+
  '</nav><div class="lc-admin-sidebar-bottom"><button class="lc-admin-user" type="button" data-admin-view="settings" aria-label="Abrir meu perfil">'+profileAvatar(settings.photo,settings.crop)+'<span><strong>'+safe(adminOwnerName())+'</strong><small>Administrador • Barbeiro 1</small></span></button><button class="lc-admin-logout" type="button" data-admin-logout aria-label="Sair da conta">'+lcAdminIcon('logout')+'</button></div></aside>';
 }
 function mountAdminPage(title,description=''){
@@ -1486,6 +1486,7 @@ function bindAdminNavigation(){
    else if(adminView==='services') renderAdminManagement('services');
    else if(adminView==='history') renderAdminReports('history');
    else if(adminView==='reports') renderAdminReports();
+   else if(adminView==='online-orders') renderAdminOnlineOrders();
    else if(adminView==='customers') renderAdminCustomers();
    else if(adminView==='plans') renderAdminPlans();
    else if(adminView==='visual') renderAdminTotemVisual();
@@ -1599,4 +1600,62 @@ async function renderAdminShopSettings(target){
    finally{fields.forEach(field=>field.disabled=false);}
   };
  }catch(error){adminError(target,error,()=>renderAdminShopSettings(target));}
+}
+
+
+/* Pedidos Pix online: fila de aprovação dentro do painel administrativo. */
+let adminOnlineOrderTimer=null,adminOnlineOrderSeen=null,adminOnlineAlarm=null,adminOnlineAudio=null;
+function adminOnlineBeep(){
+ try{adminOnlineAudio=adminOnlineAudio||new (window.AudioContext||window.webkitAudioContext)();if(adminOnlineAudio.state==="suspended")adminOnlineAudio.resume();
+ const oscillator=adminOnlineAudio.createOscillator(),gain=adminOnlineAudio.createGain();
+ oscillator.type="sine";oscillator.frequency.setValueAtTime(850,adminOnlineAudio.currentTime);
+ gain.gain.setValueAtTime(.08,adminOnlineAudio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,adminOnlineAudio.currentTime+.35);
+ oscillator.connect(gain);gain.connect(adminOnlineAudio.destination);oscillator.start();oscillator.stop(adminOnlineAudio.currentTime+.36);
+ }catch(e){console.warn("Alarme de pedidos indisponível",e)}
+}
+async function renderAdminOnlineOrders(){
+ if(state.role!=="admin")return;
+ const target=openAdminSection(null,"online-orders","Pedidos online","Confirme o recebimento do Pix antes de liberar a senha.");
+ target.innerHTML='<section class="summary" style="padding:18px;border-radius:16px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3>Pedidos aguardando pagamento</h3><div><button type="button" class="btn" id="online-alarm">Ativar som</button> <button type="button" class="btn" id="online-refresh">Atualizar</button></div></div><p class="muted">Pedidos enviados pelo aplicativo LaCorte Online. O comprovante no WhatsApp não comprova o crédito bancário.</p><div id="online-order-list" role="status">Carregando pedidos...</div></section>';
+ const list=target.querySelector("#online-order-list"),refreshButton=target.querySelector("#online-refresh"),alarmButton=target.querySelector("#online-alarm");
+ if(adminOnlineOrderTimer)clearInterval(adminOnlineOrderTimer);
+ let busy=false;
+ const load=async()=>{
+  if(busy||!target.isConnected||adminView!=="online-orders")return;
+  busy=true;
+  try{
+   const {data,error}=await db.rpc("lacorte_whatsapp_pending");
+   if(error)throw error;
+   const rows=data||[],ids=new Set(rows.map(x=>x.order_id));
+   if(adminOnlineOrderSeen!==null&&rows.some(x=>!adminOnlineOrderSeen.has(x.order_id))&&adminOnlineAlarm&&!document.hidden)adminOnlineBeep();
+   adminOnlineOrderSeen=ids;list.replaceChildren();
+   if(!rows.length){list.textContent="Nenhum pedido pendente.";return;}
+   for(const order of rows){
+    const card=document.createElement("article");card.className="summary";card.style.cssText="margin-top:12px;padding:15px;border:1px solid #48413a;border-radius:14px";
+    const h=document.createElement("h3");h.textContent=order.customer_name||"Cliente sem nome";
+    const info=document.createElement("p");info.textContent="Pedido #"+String(order.order_id).replace(/-/g,"").slice(0,8).toUpperCase()+" • "+order.service_name+" • "+Number(order.amount).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+    const status=document.createElement("p");status.textContent="Pix aguardando confirmação";status.style.color="#ff9b46";
+    const button=document.createElement("button");button.className="btn btn-primary";button.textContent="Confirmar Pix recebido • Liberar senha";
+    button.onclick=async()=>{
+     if(!confirm("Você conferiu no banco o recebimento de "+Number(order.amount).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+" do cliente "+order.customer_name+"?"))return;
+     button.disabled=true;
+     try{const {data:approved,error:approvalError}=await db.rpc("lacorte_whatsapp_approve",{p_order_id:order.order_id});
+      if(approvalError)throw approvalError;
+      const ticket=approved?.[0]?.ticket_number;
+      if(!ticket)throw new Error("O servidor não retornou uma senha.");
+      alert("Pagamento aprovado. Senha #"+ticket+" liberada.");
+      await loadAfterApproval();
+     }catch(e){alert("Não foi possível liberar a senha: "+e.message);button.disabled=false}
+    };
+    card.append(h,info,status,button);list.append(card);
+   }
+  }catch(e){list.textContent="Erro ao consultar pedidos: "+e.message}
+  finally{busy=false}
+ };
+ const loadAfterApproval=()=>new Promise(resolve=>{setTimeout(async()=>{await load();resolve()},0)});
+ refreshButton.onclick=load;
+ alarmButton.textContent=adminOnlineAlarm?"Som ativado":"Ativar som";
+ alarmButton.onclick=async()=>{adminOnlineAlarm=true;try{adminOnlineAudio=adminOnlineAudio||new (window.AudioContext||window.webkitAudioContext)();await adminOnlineAudio.resume();adminOnlineBeep();alarmButton.textContent="Som ativado"}catch(e){alarmButton.textContent="Som bloqueado pelo navegador"}};
+ await load();
+ adminOnlineOrderTimer=setInterval(()=>{if(!document.hidden&&target.isConnected&&adminView==="online-orders")load();else if(!target.isConnected){clearInterval(adminOnlineOrderTimer);adminOnlineOrderTimer=null}},12000);
 }
