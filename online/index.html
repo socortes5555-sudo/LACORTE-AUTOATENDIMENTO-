@@ -188,7 +188,7 @@ void updateWaitPreview();
 const {data:rows,error:ordersError}=await db.rpc("lacorte_whatsapp_my_orders_v2");if(ordersError)throw ordersError;
 el("orders").replaceChildren();el("paymentHistory").replaceChildren();
 if(!rows.length){el("orders").textContent="Nenhum pedido ainda.";el("paymentHistory").textContent="Nenhum pagamento aprovado até o momento.";}
-latestOrders=rows;renderCustomerNotifications(rows);const pendingPayment=rows.find(r=>r.status==="awaiting_payment"||r.status==="pending");el("shareBox").classList.toggle("hidden",!pendingPayment);if(pendingPayment){el("orderInfo").textContent=pendingPayment.service_name+" — "+money(pendingPayment.amount)+" • Pedido #"+String(pendingPayment.order_id).replace(/-/g,"").slice(0,8).toUpperCase();el("shareLink").href=url;}
+latestOrders=rows;renderCustomerNotifications(rows);
 for(const r of rows){
  const d=document.createElement("div");d.className="card";
  const title=document.createElement("strong");title.textContent=r.service_name+" — "+money(r.amount);
