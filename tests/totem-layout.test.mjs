@@ -8,7 +8,7 @@ const css = readFileSync('customer-layout.css', 'utf8');
 test('a tela inicial usa a logo oficial original em todos os tamanhos', () => {
   const rule = css.match(/#entry-choice:has\(#entry-choice-options\)\s+\.reference-logo\s*\{([\s\S]*?)\}/);
   assert.ok(rule, 'Regra principal da logo não encontrada');
-  assert.match(rule[1], /background-image:\s*url\(["']assets\/lacorte-logo\.svg["']\)/);
+  assert.match(rule[1], /background-image:\s*url\(["']assets\/lacorte-logo\.svg\?v=modelo28["']\)/);
   assert.match(rule[1], /background-size:\s*contain/);
   assert.match(rule[1], /mask-image:\s*none/);
   assert.doesNotMatch(rule[1], /totem-cena\.svg/);

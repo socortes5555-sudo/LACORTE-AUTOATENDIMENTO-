@@ -220,7 +220,7 @@ body:has(#entry-choice) #entry-choice .panel:has(#entry-choice-options){
   width:min(58vw, 540px, 44svh);
   height:clamp(100px,22svh,190px);
   transform:translate(-50%,-50%);
-  background-image:url("assets/lacorte-logo.svg");
+  background-image:url("assets/lacorte-logo.svg?v=modelo28");
   background-position:center;
   background-size:contain;
   background-repeat:no-repeat;
