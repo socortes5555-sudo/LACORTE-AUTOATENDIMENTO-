@@ -1545,6 +1545,32 @@ function adminPaymentChart(totals,revenue){
  const stops=entries.map(([key,value],i)=>{const begin=cursor;cursor+=revenue>0?value/revenue*100:0;return colors[i%colors.length]+' '+begin+'% '+cursor+'%';});
  return '<div class="admin-payment-chart"><div class="admin-donut" role="img" aria-label="Recebimentos por forma de pagamento" style="background:'+(revenue>0?'conic-gradient('+stops.join(',')+')':'#353535')+'"><div><strong>'+money(revenue)+'</strong><span>Total recebido</span></div></div><div class="admin-payment-legend">'+entries.map(([key,value],i)=>'<div><i style="background:'+colors[i%colors.length]+'"></i><span>'+labels[key]+'</span><strong>'+money(value)+'</strong></div>').join('')+'</div></div>';
 }
+async function renderAdminCommissionSettlement(target){
+ const host=target.querySelector('#admin-commission-settlement');
+ if(!host)return;
+ try{
+  const result=await db.rpc('lacorte_commission_summary');
+  if(result.error)throw result.error;
+  if(!host.isConnected)return;
+  const pending=result.data?.pending||[],history=result.data?.history||[];
+  const dateLabel=value=>value?String(value).slice(0,10).split('-').reverse().join('/'):'—';
+  const paidDate=value=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+  host.innerHTML='<h2>Pagamento de comissões</h2><p class="muted">Saldo acumulado ainda não quitado, independentemente do filtro dos relatórios. Registre somente após realizar o pagamento.</p>'+
+   (pending.map(b=>'<article class="summary"><strong>'+safe(b.barber_name)+'</strong><p>Saldo a pagar: <strong>'+money(Number(b.amount))+'</strong></p><p class="muted">'+Number(b.services)+' atendimentos • '+dateLabel(b.period_start)+' a '+dateLabel(b.period_end)+'</p><button type="button" class="btn btn-primary" data-settle-commission="'+safe(b.barber_id)+'" '+(Number(b.amount)>0?'':'disabled')+'>Quitar comissão</button></article>').join('')||'<p>Nenhuma comissão pendente.</p>')+
+   '<h3>Histórico de quitações</h3>'+ (history.length?'<div class="report-table-wrap"><table class="admin-team-results"><thead><tr><th>Barbeiro</th><th>Período</th><th>Pago</th><th>Data da quitação</th></tr></thead><tbody>'+history.map(h=>'<tr><th scope="row">'+safe(h.barber_name)+'</th><td>'+dateLabel(h.period_start)+' a '+dateLabel(h.period_end)+'</td><td>'+money(Number(h.amount))+'</td><td>'+safe(paidDate(h.paid_at))+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Nenhuma quitação registrada.</p>');
+  host.querySelectorAll('[data-settle-commission]').forEach(button=>button.onclick=async()=>{
+   const b=pending.find(p=>p.barber_id===button.dataset.settleCommission);
+   if(!b||!confirm('Confirma que já pagou '+money(Number(b.amount))+' a '+b.barber_name+'? O saldo será zerado e o pagamento ficará no histórico.'))return;
+   host.querySelectorAll('button').forEach(el=>el.disabled=true);
+   try{
+    const response=await db.rpc('lacorte_settle_commission',{p_barber_id:b.barber_id,p_expected_amount:Number(b.amount),p_expected_count:Number(b.services)});
+    if(response.error)throw response.error;
+    alert('Comissão quitada: '+money(Number(response.data.amount)));
+   }catch(error){alert('Não foi possível quitar: '+error.message);}
+   finally{if(host.isConnected)renderAdminCommissionSettlement(target);}
+  });
+ }catch(error){if(host.isConnected)host.textContent='Não foi possível carregar as comissões: '+error.message;}
+}
 async function renderAdminOverview(){
  if(state.role!=='admin')return;
  if(adminView==='fila')return renderAdminQueue();
@@ -1575,11 +1601,13 @@ async function renderAdminOverview(){
   '<section class="admin-chart-grid"><article class="lc-admin-card"><h2>Faturamento por dia</h2>'+lcAdminRevenueChart([...days.values()],range.end,range.start)+'</article><article class="lc-admin-card"><h2>Recebimentos por forma</h2>'+adminPaymentChart(payments,totals.revenue)+'</article></section>'+
   '<section class="admin-bottom-grid"><article class="lc-admin-card"><div class="lc-card-heading"><div><h2>Fila de hoje</h2><span class="admin-queue-count">'+waiting.length+' aguardando</span></div><button type="button" class="lc-text-action" data-admin-view="fila">Ver fila ›</button></div><div class="admin-overview-queue">'+(waiting.slice(0,3).map(row=>'<article><strong class="admin-queue-ticket">#'+safe(queueTicketNumber(row))+'</strong><div><strong>'+safe(row.participant_name||[row.customer?.first_name,row.customer?.last_name].filter(Boolean).join(' ')||'Cliente')+'</strong><span>'+safe((row.items||[]).map(i=>i.service_name).join(' + '))+'</span></div><strong>'+money(Number(row.total_amount||0))+'</strong><button class="btn btn-outline" data-call="'+safe(row.id)+'">Chamar</button></article>').join('')||'<p class="admin-empty">Nenhum cliente aguardando hoje.</p>')+'</div></article>'+
   '<article class="lc-admin-card"><h2>Resultado por barbeiro</h2><div class="report-table-wrap"><table class="admin-team-results"><thead><tr><th>Profissional</th><th>Faturamento</th><th>Repasse</th></tr></thead><tbody>'+team.filter(b=>b.active||totals.done.some(row=>row.barber_id===b.id)).map(b=>{const own=totals.done.filter(row=>row.barber_id===b.id);return '<tr><th scope="row">'+safe(b.id==='barbeiro-1'?adminOwnerName()+' • Barbeiro 1':b.name)+'</th><td>'+money(own.reduce((n,row)=>n+Number(row.total_amount||0),0))+'</td><td>'+(b.id==='barbeiro-1'?'100% próprio':money(own.reduce((n,row)=>n+Number(row.commission_amount||0),0)))+'</td></tr>';}).join('')+'</tbody></table></div></article></section>'+
+  '<section class="lc-admin-card" id="admin-commission-settlement"><p>Carregando comissões...</p></section>'+
   '<nav class="admin-mobile-shortcuts" aria-label="Acesso rápido">'+[['fila','Fila','clients'],['manage','Equipe','management'],['reports','Relatórios','reports'],['settings','Configurações','settings']].map(([key,label,icon])=>'<button type="button" data-admin-view="'+key+'">'+lcAdminIcon(icon)+'<span>'+label+'</span><b>›</b></button>').join('')+'</nav>';
   target.querySelectorAll('[data-overview-period]').forEach(button=>button.onclick=()=>{adminOverviewPeriod=button.dataset.overviewPeriod;renderAdminOverview();});
   target.querySelector('#admin-overview-barber').onchange=function(){adminOverviewBarber=this.value;renderAdminOverview();};
   target.querySelectorAll('[data-call]').forEach(button=>button.onclick=()=>openQueueCallDialog(button.dataset.call,target,renderAdminOverview));
   bindAdminNavigation();
+  renderAdminCommissionSettlement(target);
  }catch(error){adminError(target,error,renderAdminOverview);}
 }
 
