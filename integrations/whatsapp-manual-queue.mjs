@@ -28,8 +28,7 @@ export function whatsappMessage({order_id,service_name,amount,customerName}) {
  "*Pagamento:* Pix",
  "*Chave Pix:*",
  "64215471000108",
- "Faça o Pix e envie o comprovante aqui.",
- "*Status:* Aguardando confirmação do pagamento"].join("\n");
+ "Faça o Pix e envie o comprovante aqui."].join("\n");
 }
 export function whatsappShareUrl(order) {
  return "https://wa.me/5548999426466?text="+encodeURIComponent(whatsappMessage(order));
