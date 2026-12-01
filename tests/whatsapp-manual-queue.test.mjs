@@ -36,7 +36,7 @@ test("não cria pedido quando a consulta do nome falha",async()=>{
 
 test("a tela online identifica o cliente antes de criar pedidos individuais ou familiares",()=>{
  const page=readFileSync("online/index.html","utf8");
- assert.match(page,/import \\{whatsappShareUrl,myWhatsAppOrders\\}/);
+ assert.ok(page.includes("import {whatsappShareUrl,myWhatsAppOrders}"));
  const start=page.indexOf('el("orderForm").onsubmit');
  const end=page.indexOf('el("copyPixOnly")',start);
  assert.ok(start>=0&&end>start);
