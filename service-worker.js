@@ -15,8 +15,8 @@ self.addEventListener('push',event=>{
  const title='LaCorte • Novo pedido online';
  event.waitUntil(self.registration.showNotification(title,{
   body:'Um cliente enviou um pedido. Abra o painel para conferir o pagamento.',
-  icon:'assets/lacorte-app-v5-192.png',
-  badge:'assets/lacorte-app-v5-192.png',
+  icon:'assets/lacorte-mascote-192.png',
+  badge:'assets/lacorte-mascote-192.png',
   tag:'lacorte-online-'+String(data.order_id||Date.now()),
   renotify:true,
   requireInteraction:true,
