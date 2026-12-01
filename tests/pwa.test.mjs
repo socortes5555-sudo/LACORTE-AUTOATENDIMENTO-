@@ -14,7 +14,7 @@ for (const [name, html, manifestPath, startUrl] of [
   test('PWA: ' + name + ' possui manifesto, entrada e registro', () => {
     const markup = load(html).toString('utf8');
     const config = manifest(manifestPath);
-    assert.ok(markup.includes('rel="manifest" href="' + manifestPath + '"'));
+    assert.equal(markup.match(/rel="manifest" href="([^"]+)"/)?.[1].split('?')[0], manifestPath);
     assert.match(markup, /src="pwa\.js\?v=[^"]+"/);
     assert.equal(config.start_url, startUrl);
     assert.equal(config.display, 'standalone');
@@ -47,7 +47,7 @@ test('PWA: instalações independentes em /cliente/ e /equipe/', () => {
   for (const [name, m] of [['cliente', cliente], ['equipe', equipe]]) {
     const html = load(name + '/index.html').toString('utf8');
     assert.match(html, /<base href="\.\.\/"/);
-    assert.match(html, new RegExp('rel="manifest" href="' + name + '/manifest.webmanifest"'));
+    assert.equal(html.match(/rel="manifest" href="([^"]+)"/)?.[1].split('?')[0], name + '/manifest.webmanifest');
     assert.match(html, /pwa\.js/);
     assert.match(load(name + '/service-worker.js').toString('utf8'), /skipWaiting/);
     for (const icon of m.icons) {
@@ -57,4 +57,19 @@ test('PWA: instalações independentes em /cliente/ e /equipe/', () => {
     }
   }
   assert.match(load('app.js').toString('utf8'), /equipe/);
+});
+
+
+test('PWA: todos os três aplicativos usam o mesmo mascote verde e ícone adaptável', () => {
+  for (const path of ['cliente/manifest.webmanifest','equipe/manifest.webmanifest','online/manifest.webmanifest']) {
+    const config = manifest(path);
+    for (const [name, size, purpose] of [['192',192,'any'],['512',512,'any'],['maskable-512',512,'maskable']]) {
+      const icon = config.icons.find(item => item.src === '../assets/lacorte-mascote-' + name + '.png' && item.purpose === purpose);
+      assert.ok(icon, path + ': ícone ' + name + ' ausente');
+      const png = load(icon.src.replace('../',''));
+      assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+      assert.equal(png.readUInt32BE(16),size);
+      assert.equal(png.readUInt32BE(20),size);
+    }
+  }
 });
