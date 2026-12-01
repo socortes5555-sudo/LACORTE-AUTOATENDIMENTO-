@@ -1,7 +1,7 @@
 import test from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";import {requestWhatsAppOrder,requestWhatsAppOrderForCustomer,whatsappMessage,whatsappShareUrl,listPendingWhatsAppOrders,approveWhatsAppOrder,myWhatsAppOrders} from "../integrations/whatsapp-manual-queue.mjs";
 const db={rpc:async(name,args)=>({data:name==="lacorte_whatsapp_request"?[{order_id:"abc",service_name:"Degradê",amount:45}]:name==="lacorte_whatsapp_approve"?[{ticket_number:7,queue_id:"queue"}]:[],error:null})};
 test("cria pedido e usa serviço escolhido",async()=>assert.equal((await requestWhatsAppOrder(db,"corte")).order_id,"abc"));
-test("mensagem inclui chave Pix e instrução curta",()=>{const s=whatsappMessage({order_id:"abc",service_name:"Degradê",amount:45});assert.match(s,/Faça o Pix e envie o comprovante aqui\./);assert.match(s,/Aguardando confirmação/);assert.match(s,/PEDIDO #ABC/);assert.match(s,/\*Chave Pix:\*\n64215471000108\n/);assert.match(whatsappShareUrl({order_id:"abc",service_name:"Degradê",amount:45}),/^https:\/\/wa\.me\/5548999426466\?text=/);});
+test("mensagem inclui chave Pix e instrução curta",()=>{const s=whatsappMessage({order_id:"abc",service_name:"Degradê",amount:45});assert.match(s,/Faça o Pix e envie o comprovante aqui\./);assert.doesNotMatch(s,/Aguardando confirmação/);assert.match(s,/PEDIDO #ABC/);assert.match(s,/\*Chave Pix:\*\n64215471000108\n/);assert.match(whatsappShareUrl({order_id:"abc",service_name:"Degradê",amount:45}),/^https:\/\/wa\.me\/5548999426466\?text=/);});
 test("aprovação retorna senha gerada pelo servidor",async()=>assert.equal((await approveWhatsAppOrder(db,"abc")).ticket_number,7));
 test("consultas retornam arrays",async()=>{assert.deepEqual(await listPendingWhatsAppOrders(db),[]);assert.deepEqual(await myWhatsAppOrders(db),[])});
 test("falhas de banco são propagadas",async()=>{await assert.rejects(approveWhatsAppOrder({rpc:async()=>({error:new Error("Sem permissão")})},"abc"),/Sem permissão/)});
@@ -37,8 +37,8 @@ test("não cria pedido quando a consulta do nome falha",async()=>{
 test("a tela online identifica o cliente antes de criar pedidos individuais ou familiares",()=>{
  const page=readFileSync("online/index.html","utf8");
  assert.ok(page.includes("import {whatsappShareUrl,myWhatsAppOrders}"));
- const start=page.indexOf('el("orderForm").onsubmit');
- const end=page.indexOf('el("copyPixOnly")',start);
+ const start=page.indexOf('el("pixStepNext").onclick');
+ const end=page.indexOf('el("clearOrders").onclick',start);
  assert.ok(start>=0&&end>start);
  const handler=page.slice(start,end);
  const identity=handler.indexOf('lacorte_online_my_customer_name');
