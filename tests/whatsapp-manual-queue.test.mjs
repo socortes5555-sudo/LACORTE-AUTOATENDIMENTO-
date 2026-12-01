@@ -34,13 +34,19 @@ test("não cria pedido quando a consulta do nome falha",async()=>{
  assert.deepEqual(calls,["lacorte_online_my_customer_name"]);
 });
 
-test("a tela online usa o fluxo que identifica o cliente antes da RPC de pedido",()=>{
+test("a tela online identifica o cliente antes de criar pedidos individuais ou familiares",()=>{
  const page=readFileSync("online/index.html","utf8");
- assert.match(page,/import \{requestWhatsAppOrderForCustomer,whatsappShareUrl,myWhatsAppOrders\}/);
+ assert.ok(page.includes("import {whatsappShareUrl,myWhatsAppOrders}"));
  const start=page.indexOf('el("orderForm").onsubmit');
  const end=page.indexOf('el("copyPixOnly")',start);
  assert.ok(start>=0&&end>start);
  const handler=page.slice(start,end);
- assert.match(handler,/requestWhatsAppOrderForCustomer/);
- assert.doesNotMatch(handler,/lacorte_online_my_customer_name/);
+ const identity=handler.indexOf('lacorte_online_my_customer_name');
+ const family=handler.indexOf('lacorte_whatsapp_request_family');
+ const individual=handler.indexOf('lacorte_whatsapp_request_multi');
+ assert.ok(identity>=0,"o cadastro precisa ser identificado antes do pedido");
+ assert.ok(family>identity,"o pedido familiar só pode ser criado após a identificação");
+ assert.ok(individual>identity,"o pedido individual só pode ser criado após a identificação");
+ assert.match(handler,/Cadastro não encontrado/);
+ assert.doesNotMatch(handler,/requestWhatsAppOrderForCustomer/);
 });
