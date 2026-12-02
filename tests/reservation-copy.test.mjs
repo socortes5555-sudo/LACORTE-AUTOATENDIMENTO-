@@ -13,5 +13,6 @@ test('reserva na fila substitui os rótulos anteriores nas telas e no push',()=>
 });
 test('registros históricos continuam reconhecidos como já pagos',()=>{
  assert.match(read('app.js'),/replace\(\/Agendamento pago via Pix\/g,'Reserva na fila paga via Pix'\)/);
- assert.match(read('barber.js'),/reservationText\(row.observation\).includes\('Reserva na fila paga via Pix'\)/);
+ assert.match(read('barber.js'),/checkout\.prepaid_amount/);
+ assert.match(read('supabase/migrations/20261202135937_lacorte_edit_services_at_checkout.sql'),/private\.lacorte_bookings b where b.queue_id=q.id and b.status='arrived'/);
 });
