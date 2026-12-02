@@ -43,7 +43,7 @@ test('each CPF lookup RPC checks the administrator role independently', () => {
     assert.ok(body.includes("if not private.lacorte_cpf_is_admin() then raise exception 'Acesso restrito ao administrador.'"));
     assert.ok(migration.includes('revoke all on function public.' + name + '(uuid[]) from public, anon;'));
     assert.ok(migration.includes('grant execute on function public.' + name + '(uuid[]) to authenticated;'));
-    assert.doesNotMatch(migration, new RegExp('grant execute on function public\\\\.' + name + '\\\\(uuid\\\\[\\\\]\\\\) to anon;'));
+    assert.ok(!migration.includes('grant execute on function public.' + name + '(uuid[]) to anon;'));
   }
 });
 
