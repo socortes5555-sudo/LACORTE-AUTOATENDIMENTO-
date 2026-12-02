@@ -20,11 +20,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build installable debug APK
+      - name: Build installable APK
         run: gradle -p android-app --no-daemon assembleDebug
+      - name: Validate and name APK
+        run: |
+          set -euo pipefail
+          APK=android-app/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -t "$APK" >/dev/null
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          AAPT="$(find "$SDK_ROOT/build-tools" -name aapt -type f | sort -V | tail -1)"
+          "$AAPT" dump badging "$APK" | grep "package: name='br.com.lacorte.online'"
+          "$AAPT" dump badging "$APK" | grep "application-label:'LaCorte Online'"
+          cp "$APK" LaCorte-Online.apk
+          sha256sum LaCorte-Online.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: LaCorte-Online-Android-APK
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          name: LaCorte-Online-APK
+          path: LaCorte-Online.apk
           if-no-files-found: error
           retention-days: 30
