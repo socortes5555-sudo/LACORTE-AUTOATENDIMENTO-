@@ -78,6 +78,7 @@ function money(value){
   });
 }
 
+function reservationText(value){return String(value||'').replace(/Há um agendamento pago/g,'Há uma reserva paga na fila').replace(/Agendamento pago via Pix/g,'Reserva na fila paga via Pix').replace(/Agendamento não encontrado/g,'Reserva na fila não encontrada').replace(/Agendamento reservado para outro barbeiro/g,'Reserva vinculada a outro barbeiro').replace(/agendamentos não pagos/g,'reservas não pagas').replace(/agendamentos/g,'reservas da fila').replace(/agendamento/g,'reserva na fila');}
 function safe(value){
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&":"&amp;",
@@ -768,7 +769,7 @@ function openQueueCallDialog(queueId, target = content, refresh = renderQueueDas
   if(result.error){
    this.disabled=false;
    if(decline) decline.disabled=false;
-   error.textContent='Não foi possível iniciar: '+result.error.message;
+   error.textContent='Não foi possível iniciar: '+reservationText(result.error.message);
    return;
   }
   overlay.remove();
@@ -801,7 +802,7 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   '<div class="actions"><button class="btn btn-secondary" data-close>VOLTAR</button><button class="btn btn-primary" data-confirm>CONFIRMAR FINALIZAÇÃO</button></div>'+
   '<p class="muted" id="payment-error" role="alert"></p></section>';
  target.append(overlay);
- if(String(queue.observation||'').includes('Agendamento pago via Pix')){const paid=document.createElement('p');paid.textContent='Serviço já pago por Pix. Não cobre novamente; apenas registre a finalização.';overlay.querySelector('.payment-dialog h3').after(paid);}
+ if(reservationText(queue.observation).includes('Reserva na fila paga via Pix')){const paid=document.createElement('p');paid.textContent='Serviço já pago por Pix. Não cobre novamente; apenas registre a finalização.';overlay.querySelector('.payment-dialog h3').after(paid);}
  const discountInput=overlay.querySelector("#payment-discount");
  const amountInputs=Array.from(overlay.querySelectorAll("[data-payment]"));
  const confirmButton=overlay.querySelector("[data-confirm]");
@@ -1366,17 +1367,17 @@ function renderQueueDashboard(){
 async function renderStaffBookings(){
   if(!['admin','barber'].includes(state.role))return;
   const isAdmin=state.role==='admin';
-  const target=isAdmin?openAdminSection(null,'bookings','Agendamentos','Horários reservados e confirmação de chegada.'):openBarberScreen('bookings','Agendamentos');
-  target.innerHTML='<section class="summary"><h2>Agenda de atendimentos</h2><p class="muted">Confirme o Pix recebido antes de liberar o código. A chegada só pode ser validada com o código do cliente.</p><label>Filtrar por data<input type="date" data-booking-date></label><button type="button" class="btn btn-outline" data-booking-refresh>Atualizar</button><p data-booking-error role="alert"></p><div data-booking-list>Carregando...</div></section>';
+  const target=isAdmin?openAdminSection(null,'bookings','Reservas da fila','Horários reservados e confirmação de chegada.'):openBarberScreen('bookings','Reservas da fila');
+  target.innerHTML='<section class="summary"><h2>Reservas da fila</h2><p class="muted">Confirme o Pix recebido antes de liberar o código. A chegada só pode ser validada com o código do cliente.</p><label>Filtrar por data<input type="date" data-booking-date></label><button type="button" class="btn btn-outline" data-booking-refresh>Atualizar</button><p data-booking-error role="alert"></p><div data-booking-list>Carregando...</div></section>';
   const list=target.querySelector('[data-booking-list]'),date=target.querySelector('[data-booking-date]'),error=target.querySelector('[data-booking-error]');
   const schedule=document.createElement('p');schedule.className='muted';schedule.textContent='Segunda a sábado • 09:00 às 12:00 • 14:00 às 20:00';date.closest('label').before(schedule);
   void db.from('lacorte_shop_settings').select('opening_days,opening_time,lunch_start,lunch_end,closing_time').eq('id',1).single().then(({data:s})=>{if(s&&schedule.isConnected){const f=v=>String(v).slice(0,5);schedule.textContent=s.opening_days+' • '+f(s.opening_time)+' às '+f(s.lunch_start)+' • '+f(s.lunch_end)+' às '+f(s.closing_time);}});
   let rows=[];
   const label=value=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-  const rpc=async(action,payload={})=>{const res=await db.rpc('lacorte_booking_action',{p_action:action,p_payload:payload});if(res.error)throw res.error;return res.data};
+  const rpc=async(action,payload={})=>{const res=await db.rpc('lacorte_booking_action',{p_action:action,p_payload:payload});if(res.error)throw new Error(reservationText(res.error.message));return res.data};
   function draw(){
     if(!target.isConnected)return;list.replaceChildren();const shown=rows.filter(r=>!date.value||new Date(r.starts_at).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})===date.value);
-    if(!shown.length){list.textContent='Nenhum agendamento neste período.';return;}
+    if(!shown.length){list.textContent='Nenhuma reserva na fila neste período.';return;}
     for(const r of shown){
       const card=document.createElement('article');card.className='summary';card.style.marginTop='12px';
       const h=document.createElement('h3');h.textContent=label(r.starts_at)+' • '+r.customer_name;
@@ -1393,7 +1394,7 @@ async function renderStaffBookings(){
       list.append(card);
     }
   }
-  async function load(){try{rows=await rpc('staff');draw()}catch(e){error.textContent=e.message;list.textContent='Não foi possível carregar a agenda.'}}
+  async function load(){try{rows=await rpc('staff');draw()}catch(e){error.textContent=e.message;list.textContent='Não foi possível carregar as reservas da fila.'}}
   date.onchange=draw;target.querySelector('[data-booking-refresh]').onclick=load;await load();
 }
 
@@ -1404,8 +1405,8 @@ async function appendUpcomingBookingNotice(target){
     if(!upcoming.length)return;
     const banner=document.createElement('section');banner.className='summary';banner.style.borderLeft='4px solid #ff7900';const title=document.createElement('h3');title.textContent='Horários reservados próximos';banner.append(title);
     for(const r of upcoming){const p=document.createElement('p');const fmt=v=>new Date(v).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});p.textContent=fmt(r.starts_at)+(r.estimated_at&&new Date(r.estimated_at)>new Date(r.starts_at)?' → previsão '+fmt(r.estimated_at):'')+' • '+r.customer_name+' • '+r.barber_name+' • Pix confirmado';banner.append(p);}
-    const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent='Abrir agendamentos';b.onclick=renderStaffBookings;banner.append(b);target.prepend(banner);
-  }catch(e){console.warn('Agenda indisponível',e)}
+    const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent='Abrir reservas da fila';b.onclick=renderStaffBookings;banner.append(b);target.prepend(banner);
+  }catch(e){console.warn('Reservas da fila indisponíveis',e)}
 }
 
 async function loadTotemBackground(){
