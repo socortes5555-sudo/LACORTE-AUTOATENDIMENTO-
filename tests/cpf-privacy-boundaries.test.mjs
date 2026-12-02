@@ -41,10 +41,9 @@ test('each CPF lookup RPC checks the administrator role independently', () => {
   for (const name of ['lacorte_admin_order_cpfs', 'lacorte_admin_booking_cpfs']) {
     const body = functionBlock('create function private.' + name + '(');
     assert.ok(body.includes("if not private.lacorte_cpf_is_admin() then raise exception 'Acesso restrito ao administrador.'"));
-    assert.ok(migration.includes('revoke all on function public.' + name + '('));
-    assert.ok(migration.includes('from public, anon;'));
-    assert.ok(migration.includes('grant execute on function public.' + name + '('));
-    assert.ok(migration.includes('to authenticated;'));
+    assert.ok(migration.includes('revoke all on function public.' + name + '(uuid[]) from public, anon;'));
+    assert.ok(migration.includes('grant execute on function public.' + name + '(uuid[]) to authenticated;'));
+    assert.doesNotMatch(migration, new RegExp('grant execute on function public\\\\.' + name + '\\\\(uuid\\\\[\\\\]\\\\) to anon;'));
   }
 });
 
