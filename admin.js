@@ -1253,6 +1253,10 @@ async function renderAdminQueue(target){
       '<button type="button" class="lc-view-all" data-admin-view="history">Abrir histórico completo <span>→</span></button>';
     target.innerHTML = '<section class="lc-admin-middle lc-admin-queue-only"><article class="lc-admin-card lc-queue-card"><div class="lc-card-heading"><div><h3>Aguardando e em atendimento</h3><p>Senha, nome, serviços e valor.</p></div><button type="button" class="lc-text-action" data-refresh-admin>Atualizar fila</button></div><div class="lc-queue-list">'+queueHtml+'</div>' + historyLink + '</article></section>';
     if(!embedded) bindAdminNavigation();
+    const addWalkIn=document.createElement('button');
+    addWalkIn.type='button';addWalkIn.className='btn btn-primary';addWalkIn.textContent='+ Adicionar cliente avulso';
+    target.querySelector('.lc-queue-list').before(addWalkIn);
+    addWalkIn.onclick=()=>openWalkInDialog(refresh);
     target.querySelector("[data-refresh-admin]").addEventListener("click",refresh);
     target.querySelectorAll("[data-start]").forEach(button => {
       button.addEventListener("click",()=>openQueueCallDialog(button.dataset.start, target, refresh));
