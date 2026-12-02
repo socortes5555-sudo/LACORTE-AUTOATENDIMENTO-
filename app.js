@@ -1369,6 +1369,8 @@ async function renderStaffBookings(){
   const target=isAdmin?openAdminSection(null,'bookings','Agendamentos','Horários reservados e confirmação de chegada.'):openBarberScreen('bookings','Agendamentos');
   target.innerHTML='<section class="summary"><h2>Agenda de atendimentos</h2><p class="muted">Confirme o Pix recebido antes de liberar o código. A chegada só pode ser validada com o código do cliente.</p><label>Filtrar por data<input type="date" data-booking-date></label><button type="button" class="btn btn-outline" data-booking-refresh>Atualizar</button><p data-booking-error role="alert"></p><div data-booking-list>Carregando...</div></section>';
   const list=target.querySelector('[data-booking-list]'),date=target.querySelector('[data-booking-date]'),error=target.querySelector('[data-booking-error]');
+  const schedule=document.createElement('p');schedule.className='muted';schedule.textContent='Segunda a sábado • 09:00 às 12:00 • 14:00 às 20:00';date.closest('label').before(schedule);
+  void db.from('lacorte_shop_settings').select('opening_days,opening_time,lunch_start,lunch_end,closing_time').eq('id',1).single().then(({data:s})=>{if(s&&schedule.isConnected){const f=v=>String(v).slice(0,5);schedule.textContent=s.opening_days+' • '+f(s.opening_time)+' às '+f(s.lunch_start)+' • '+f(s.lunch_end)+' às '+f(s.closing_time);}});
   let rows=[];
   const label=value=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   const rpc=async(action,payload={})=>{const res=await db.rpc('lacorte_booking_action',{p_action:action,p_payload:payload});if(res.error)throw res.error;return res.data};
@@ -1483,14 +1485,14 @@ function makeTotemPromotionStrip(){
 
 async function applyShopSettings(){
   try{
-    const result=await db.from("lacorte_shop_settings").select("display_name,slogan,opening_days,opening_time,closing_time,whatsapp,instagram").eq("id",1).single();
+    const result=await db.from("lacorte_shop_settings").select("display_name,slogan,opening_days,opening_time,lunch_start,lunch_end,closing_time,whatsapp,instagram").eq("id",1).single();
     if(result.error || !result.data) return;
     const shop=result.data;
     const title=document.querySelector("#welcome-title em");if(title) title.textContent=shop.display_name;
     const slogan=document.querySelector(".hero-pretitle");if(slogan) slogan.textContent=shop.slogan;
     const days=document.querySelector(".contact-strip>div:first-child strong");if(days)days.textContent=shop.opening_days;
     const hours=document.querySelector(".contact-strip>div:first-child b");
-    const time=value=>value.slice(0,5).replace(":00","h");if(hours)hours.textContent=time(shop.opening_time)+" às "+time(shop.closing_time);
+    const time=value=>value.slice(0,5).replace(":00","h");if(hours)hours.textContent=time(shop.opening_time)+" às "+time(shop.lunch_start)+" • "+time(shop.lunch_end)+" às "+time(shop.closing_time);
     for(const [selector,url,label] of [["#instagram-qr","https://instagram.com/"+shop.instagram,"@"+shop.instagram],["#whatsapp-qr","https://wa.me/"+shop.whatsapp,shop.whatsapp.replace(/^55(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3")]]){
       const qr=document.querySelector(selector),anchor=qr?.closest("a");if(!anchor)continue;
       anchor.href=url;const text=anchor.querySelector("strong");if(text)text.textContent=label;
