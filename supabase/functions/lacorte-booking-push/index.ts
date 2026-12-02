@@ -19,7 +19,7 @@ Deno.serve(async req=>{
    const booked=new Date(row.starts_at),eta=new Date(row.estimated_at||row.starts_at),now=Date.now(),ahead=Math.max(0,Number(row.people_ahead)||0);
    const delayed=eta.getTime()-booked.getTime()>=5*60000;
    const arrival=new Date(Math.max(now,eta.getTime()-5*60000));
-   const title=delayed?'La Corte • Atraso no agendamento':row.previous_estimated_at?'La Corte • Horário atualizado':'La Corte • Seu agendamento está chegando';
+   const title=delayed?'La Corte • Atraso na fila':row.previous_estimated_at?'La Corte • Fila atualizada':'La Corte • Sua vez está chegando';
    const position=ahead===0?'Você é o próximo!':ahead===1?'1 atendimento à frente.':ahead+' atendimentos à frente (fila compartilhada).';
    const body=(delayed?'Seu horário das '+fmt(booked)+' vai atrasar. ':'Horário reservado: '+fmt(booked)+'. ')+position+' Previsão: '+fmt(eta)+'. '+(arrival.getTime()<=now+60000?'Venha agora.':'Chegue às '+fmt(arrival)+'.')+' Apresente seu código na chegada.';
    await webpush.sendNotification({endpoint:row.endpoint,keys:{p256dh:row.p256dh,auth:row.auth_key}},JSON.stringify({title,body,tag:'lacorte-booking-'+row.booking_id}),{TTL:1800,urgency:'high'});
