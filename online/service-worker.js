@@ -1,6 +1,6 @@
 // LaCorte Online: instalacao independente e fallback offline somente da interface publica.
 // Nunca armazenar respostas da API, pedidos, sessoes ou dados pessoais.
-const CACHE = 'lacorte-online-shell-v12';
+const CACHE = 'lacorte-online-shell-v13';
 const SHELL = new URL('./', self.registration.scope).href;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -41,11 +41,11 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request, { cache: 'no-store' }));
   }
 });
-// Push de agendamento não carrega código de chegada na tela bloqueada.
+// Push da fila não carrega código de chegada na tela bloqueada.
 self.addEventListener('push', event => {
   let payload={};try{payload=event.data?.json()||{};}catch{}
   event.waitUntil(self.registration.showNotification(payload.title||'La Corte',{
-    body:payload.body||'Confira seu próximo agendamento no aplicativo.',
+    body:payload.body||'Confira sua reserva na fila pelo aplicativo.',
     icon:new URL('../assets/lacorte-mascote-192.png',self.registration.scope).href,
     tag:typeof payload.tag==='string'&&payload.tag.startsWith('lacorte-booking-')?payload.tag:'lacorte-booking-reminder',data:{url:SHELL}
   }));
