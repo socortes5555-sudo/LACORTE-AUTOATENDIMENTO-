@@ -777,6 +777,19 @@ function openQueueCallDialog(queueId, target = content, refresh = renderQueueDas
  });
 }
 // Editor local: somente a confirmação final altera os itens no banco de dados.
+function lacorteCheckoutCombos(items,catalog){
+ const parts=name=>String(name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s*\+\s*/).map(s=>s.trim().replace(/^(degrade(?:\s*\(corte\))?|corte degrade)$/,'corte')).sort();
+ let result=[...items];
+ const combos=[...catalog].filter(i=>parts(i.name).length>1).sort((a,b)=>parts(b.name).length-parts(a.name).length||Number(a.price)-Number(b.price));
+ let changed=true;
+ while(changed){changed=false;for(const combo of combos){
+ const wanted=parts(combo.name);const pool=result.map(i=>parts(i.name));let chosen=null;
+ function match(pos,left,ids){if(!left.length){if(ids.length>1)chosen=ids;return;}if(chosen)return;for(let j=pos;j<pool.length;j++){let rest=[...left];if(pool[j].every(p=>{const k=rest.indexOf(p);if(k<0)return false;rest.splice(k,1);return true;}))match(j+1,rest,[...ids,j]);if(chosen)return;}}
+ match(0,wanted,[]);
+ if(chosen&&!result.some((i,j)=>String(i.id)===String(combo.id)&&!chosen.includes(j))){result=result.filter((_,j)=>!chosen.includes(j));result.push(combo);changed=true;break;}
+ }}
+ return result;
+}
 function mountCheckoutServiceEditor(container,checkout,onChange){
  const originals=new Map((checkout.items||[]).map(i=>[String(i.id),i]));
  const catalog=new Map((checkout.catalog||[]).map(i=>[String(i.id),i]));
@@ -789,7 +802,7 @@ function mountCheckoutServiceEditor(container,checkout,onChange){
   select.replaceChildren(new Option('Selecione um serviço',''));for(const [id,item] of new Map([...catalog,...originals]))if(!selected.has(id))select.add(new Option(item.name+' — '+money(Number(item.price)),id));
   select.disabled=add.disabled=disabled;error.textContent='';
  }
- add.onclick=()=>{const id=select.value,item=originals.get(id)||catalog.get(id);if(!item){error.textContent='Selecione um serviço.';return;}if(selected.size>=25){error.textContent='Máximo de 25 serviços.';return;}selected.set(id,item);draw();onChange()};
+ add.onclick=()=>{const id=select.value,item=originals.get(id)||catalog.get(id);if(!item){error.textContent='Selecione um serviço.';return;}if(selected.size>=25){error.textContent='Máximo de 25 serviços.';return;}selected.set(id,item);selected=new Map(lacorteCheckoutCombos([...selected.values()],[...catalog.values()]).map(i=>[String(i.id),i]));draw();onChange()};
  draw();return {ids:()=>[...selected.keys()],items:()=>[...selected.values()],subtotal:()=>[...selected.values()].reduce((sum,i)=>sum+Math.round(Number(i.price)*100),0)/100,setDisabled(value){disabled=value;draw();}};
 }
 async function openPaymentMethodDialog(queueId, target = content, refresh = renderQueueDashboard){
