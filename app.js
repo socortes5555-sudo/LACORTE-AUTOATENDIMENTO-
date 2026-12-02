@@ -1383,6 +1383,7 @@ async function renderStaffBookings(){
       const h=document.createElement('h3');h.textContent=label(r.starts_at)+' • '+r.customer_name;
       const lines=document.createElement('p');lines.textContent=r.services+' · '+money(Number(r.amount))+' · '+r.barber_name;
       const status=document.createElement('p');status.textContent=({pending:'Aguardando Pix',paid:'PAGO — aguarda chegada',arrived:r.queue_status==='completed'?'Concluído':r.queue_status==='cancelled'?'Atendimento cancelado':'Chegada validada • Senha #'+r.ticket_number,expired:'Reserva expirada — verificar pagamento',cancelled:'Cancelado'})[r.status]||r.status;card.append(h,lines,status);
+      if(r.advanced_from_at){const note=document.createElement('p');note.textContent='Antecipado de '+label(r.advanced_from_at)+' para '+label(r.starts_at)+(r.ticket_number?' • Senha #'+r.ticket_number:'');card.append(note);}
       const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn btn-primary';b.textContent=text;b.onclick=async()=>{b.disabled=true;error.textContent='';try{await fn()}catch(e){error.textContent=e.message;alert(e.message)}finally{b.disabled=false}};card.append(b)};
       if(isAdmin&&r.status==='pending')button('Confirmar Pix e liberar código',async()=>{if(!confirm('Confirma que recebeu '+money(Number(r.amount))+' na conta?'))return;await rpc('confirm',{id:r.id});await load()});
       if(isAdmin&&['pending','expired'].includes(r.status))button('Cancelar pedido não pago',async()=>{if(!confirm('Cancelar somente se não houve pagamento?'))return;await rpc('cancel',{id:r.id});await load()});
@@ -1390,6 +1391,9 @@ async function renderStaffBookings(){
         if(r.forecast_updated_at){const forecast=document.createElement('p');forecast.style.color='#ff9b46';forecast.textContent='Previsão atual: '+label(r.estimated_at||r.starts_at)+' • '+(Number(r.people_ahead)||0)+' atendimento(s) à frente';card.append(forecast);}
         const input=document.createElement('input');input.placeholder='Código apresentado pelo cliente';input.maxLength=10;input.autocomplete='off';input.setAttribute('aria-label','Código de chegada');card.append(input);
         button('Validar código e iniciar atendimento',async()=>{const code=input.value.trim().toUpperCase();if(!code)throw new Error('Informe o código do cliente.');const result=await rpc('arrive',{id:r.id,code});alert('Chegada validada. Pagamento confirmado. Atendimento #'+result.ticket_number+' iniciado para '+r.barber_name+'.');if(isAdmin)renderAdminQueue();else renderBarberQueue()});
+        if(new Date(r.starts_at)>new Date()&&new Date(r.starts_at).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})===localQueueDate()){
+          button('Antecipar atendimento',async()=>{const code=input.value.trim().toUpperCase();if(!code)throw new Error('Informe o código do cliente.');if(!confirm('Antecipar esta reserva para agora? O sistema só libera se a fila estiver vazia e houver disponibilidade.'))return;const result=await rpc('advance',{id:r.id,code});alert('Atendimento antecipado! Nova senha #'+result.ticket_number+' • '+r.barber_name+' • Pix já confirmado.');if(isAdmin)renderAdminQueue();else renderBarberQueue();});
+        }
       }
       list.append(card);
     }
