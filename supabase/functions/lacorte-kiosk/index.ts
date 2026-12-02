@@ -119,6 +119,7 @@ Deno.serve(async (req: Request) => {
     if (digits.startsWith("55") && digits.length >= 12) digits = digits.slice(2);
     const phone = [10, 11].includes(digits.length) ? "+55" + digits : "";
     const birthDate = String(payload.birth_date || "");
+    const cpf = String(payload.cpf || "");
     if (firstName.length < 2 || firstName.length > 80 || lastName.length < 2 || lastName.length > 100) {
       return reply(400, { error: "Informe nome e sobrenome válidos." });
     }
@@ -133,20 +134,11 @@ Deno.serve(async (req: Request) => {
     if (existingError) return reply(500, { error: "Não foi possível verificar o telefone. Tente novamente." });
     if (phoneExists === true) return reply(409, { error: "Esse telefone já possui cadastro. Toque em “Já tenho cadastro” para localizar seus dados." });
 
-    const { data: customer, error: insertError } = await admin
-      .from("customers")
-      .insert({
-        first_name: firstName,
-        last_name: lastName,
-        phone,
-        birth_date: birthDate,
-        email: null,
-        user_id: null,
-        must_change_password: false,
-      })
-      .select("id,first_name,last_name,phone,birth_date")
-      .single();
+    const { data: customer, error: insertError } = await admin.rpc("lacorte_kiosk_register_cpf", {
+      p_first_name: firstName, p_last_name: lastName, p_phone: phone, p_birth_date: birthDate, p_cpf: cpf,
+    });
     if (insertError) {
+      if (insertError.message === "Informe um CPF válido.") return reply(400, { error: insertError.message });
       if (insertError.code === "23505") return reply(409, { error: "Esse telefone já possui cadastro. Toque em “Já tenho cadastro” para localizar seus dados." });
       return reply(400, { error: "Não foi possível salvar seu cadastro. Confira os dados e tente novamente." });
     }

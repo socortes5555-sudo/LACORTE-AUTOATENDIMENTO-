@@ -189,8 +189,8 @@ function renderReturningCustomerLookup(){
 
 function renderProfile(){
   state.step=2;
-  setHeader("PRIMEIRO CADASTRO","Faça seu cadastro","Preencha somente estes quatro dados. Não precisa de e-mail nem confirmação.");
-  content.innerHTML = '<form id="profile-form"><label for="first_name">Nome</label><input id="first_name" name="first_name" required maxlength="80" autocomplete="given-name" placeholder="Seu nome"><label for="last_name">Sobrenome</label><input id="last_name" name="last_name" required maxlength="100" autocomplete="family-name" placeholder="Seu sobrenome"><label for="phone">Telefone com DDD</label><input id="phone" name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"><label for="birth_date">Data de aniversário</label><input id="birth_date" name="birth_date" type="date" required><p id="app-message" class="muted" role="status">'+safe(state.message)+'</p><button class="btn btn-primary" type="submit">SALVAR CADASTRO E CONTINUAR</button><button class="btn btn-secondary" id="back-entry-choice" type="button">VOLTAR</button></form>';
+  setHeader("PRIMEIRO CADASTRO","Faça seu cadastro","Preencha seus dados, incluindo o CPF. Não precisa de e-mail nem confirmação.");
+  content.innerHTML = '<form id="profile-form"><label for="first_name">Nome</label><input id="first_name" name="first_name" required maxlength="80" autocomplete="given-name" placeholder="Seu nome"><label for="last_name">Sobrenome</label><input id="last_name" name="last_name" required maxlength="100" autocomplete="family-name" placeholder="Seu sobrenome"><label for="phone">Telefone com DDD</label><input id="phone" name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"><label for="cpf">CPF</label><input id="cpf" name="cpf" type="password" inputmode="numeric" autocomplete="off" required minlength="11" maxlength="14" placeholder="Somente números"><small class="muted">Consulta exclusiva do administrador.</small><label for="birth_date">Data de aniversário</label><input id="birth_date" name="birth_date" type="date" required><p id="app-message" class="muted" role="status">'+safe(state.message)+'</p><button class="btn btn-primary" type="submit">SALVAR CADASTRO E CONTINUAR</button><button class="btn btn-secondary" id="back-entry-choice" type="button">VOLTAR</button></form>';
   actions.replaceChildren();
   document.querySelector("#back-entry-choice").addEventListener("click",renderLogin);
   document.querySelector("#profile-form").addEventListener("submit",async function(event){
@@ -200,7 +200,8 @@ function renderProfile(){
       first_name:document.querySelector("#first_name").value.trim(),
       last_name:document.querySelector("#last_name").value.trim(),
       phone:document.querySelector("#phone").value.trim(),
-      birth_date:document.querySelector("#birth_date").value
+      birth_date:document.querySelector("#birth_date").value,
+      cpf:document.querySelector("#cpf").value.trim()
     };
     const button=this.querySelector('button[type="submit"]');
     button.disabled=true;showMessage("Salvando seu cadastro...");
@@ -698,13 +699,13 @@ async function openWalkInDialog(refresh){
   if(!['admin','barber'].includes(state.role)||content.querySelector('.payment-dialog-backdrop')) return;
   const overlay=document.createElement('div');
   overlay.className='payment-dialog-backdrop';
-  overlay.innerHTML='<section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-title"><h3 id="walkin-title">Adicionar cliente avulso</h3><form><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" name="anonymous" style="width:auto;min-height:0;flex:none"> Atendimento sem cadastro</label><p class="muted" data-anonymous-note hidden>Registre somente o serviço e o pagamento. Não será criado um cliente.</p><div data-person><label>Nome<input name="name" required maxlength="100" autocomplete="name"></label><label>Telefone com DDD<input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"></label></div><fieldset style="border:0;margin-top:14px;padding:0"><legend>Serviços do atendimento</legend><div data-options>Carregando serviços...</div></fieldset><p data-total></p><p role="alert" data-error></p><div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button type="submit" class="btn btn-primary" disabled>Adicionar à fila</button></div></form></section>';
+  overlay.innerHTML='<section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-title"><h3 id="walkin-title">Adicionar cliente avulso</h3><form><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" name="anonymous" style="width:auto;min-height:0;flex:none"> Atendimento sem cadastro</label><p class="muted" data-anonymous-note hidden>Registre somente o serviço e o pagamento. Não será criado um cliente.</p><div data-person><label>Nome<input name="name" required maxlength="100" autocomplete="name"></label><label>Telefone com DDD<input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"></label><label>CPF<input name="cpf" type="password" inputmode="numeric" autocomplete="off" required minlength="11" maxlength="14" placeholder="Somente números"></label><small class="muted">CPF protegido. Consulta exclusiva do administrador.</small></div><fieldset style="border:0;margin-top:14px;padding:0"><legend>Serviços do atendimento</legend><div data-options>Carregando serviços...</div></fieldset><p data-total></p><p role="alert" data-error></p><div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button type="submit" class="btn btn-primary" disabled>Adicionar à fila</button></div></form></section>';
   content.append(overlay);
   const form=overlay.querySelector('form'),submit=form.querySelector('[type=submit]'),close=form.querySelector('[data-close]'),error=form.querySelector('[data-error]');
   let busy=false;
   const requestId=crypto.randomUUID();
   const anonymous=form.elements.anonymous;
-  function syncMode(){const enabled=anonymous.checked;form.querySelector('[data-person]').hidden=enabled;form.querySelector('[data-anonymous-note]').hidden=!enabled;for(const field of [form.elements.name,form.elements.phone]){field.required=!enabled;field.disabled=enabled||busy;}submit.textContent=enabled?'Registrar serviço':'Adicionar à fila';}
+  function syncMode(){const enabled=anonymous.checked;form.querySelector('[data-person]').hidden=enabled;form.querySelector('[data-anonymous-note]').hidden=!enabled;for(const field of [form.elements.name,form.elements.phone,form.elements.cpf]){field.required=!enabled;field.disabled=enabled||busy;}submit.textContent=enabled?'Registrar serviço':'Adicionar à fila';}
   anonymous.addEventListener('change',syncMode);syncMode();
   close.onclick=()=>{if(!busy)overlay.remove();};
   overlay.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy)overlay.remove();});
@@ -726,7 +727,7 @@ async function openWalkInDialog(refresh){
       if((!noCustomer&&(name.length<2||!/^\d{10,11}$/.test(phone)))||!ids.length||ids.length>13){error.textContent=noCustomer?'Selecione de 1 a 13 serviços.':'Informe nome, telefone com DDD e até 13 serviços.';return;}
       busy=true;Array.from(form.elements).forEach(el=>el.disabled=true);error.textContent='Adicionando à fila...';
       try{
-        const response=noCustomer?await db.rpc('lacorte_staff_add_unregistered',{p_service_ids:ids,p_request_id:requestId}):await db.rpc('lacorte_staff_add_walkin',{p_name:name,p_phone:phone,p_service_ids:ids,p_request_id:requestId});
+        const response=noCustomer?await db.rpc('lacorte_staff_add_unregistered',{p_service_ids:ids,p_request_id:requestId}):await db.rpc('lacorte_walkin_cpf',{p_name:name,p_phone:phone,p_service_ids:ids,p_request_id:requestId,p_cpf:form.elements.cpf.value});
         if(response.error)throw response.error;
         overlay.remove();
         if(noCustomer&&response.data?.status==='in_progress'){
@@ -1409,7 +1410,7 @@ async function renderStaffBookings(){
   const list=target.querySelector('[data-booking-list]'),date=target.querySelector('[data-booking-date]'),error=target.querySelector('[data-booking-error]');
   const schedule=document.createElement('p');schedule.className='muted';schedule.textContent='Segunda a sábado • 09:00 às 12:00 • 14:00 às 20:00';date.closest('label').before(schedule);
   void db.from('lacorte_shop_settings').select('opening_days,opening_time,lunch_start,lunch_end,closing_time').eq('id',1).single().then(({data:s})=>{if(s&&schedule.isConnected){const f=v=>String(v).slice(0,5);schedule.textContent=s.opening_days+' • '+f(s.opening_time)+' às '+f(s.lunch_start)+' • '+f(s.lunch_end)+' às '+f(s.closing_time);}});
-  let rows=[];
+  let rows=[],bookingCpfById={};
   const label=value=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   const rpc=async(action,payload={})=>{const res=await db.rpc('lacorte_booking_action',{p_action:action,p_payload:payload});if(res.error)throw new Error(reservationText(res.error.message));return res.data};
   function draw(){
@@ -1420,6 +1421,7 @@ async function renderStaffBookings(){
       const h=document.createElement('h3');h.textContent=label(r.starts_at)+' • '+r.customer_name;
       const lines=document.createElement('p');lines.textContent=r.services+' · '+money(Number(r.amount))+' · '+r.barber_name;
       const status=document.createElement('p');status.textContent=({pending:'Aguardando Pix',paid:'PAGO — aguarda chegada',arrived:r.queue_status==='completed'?'Concluído':r.queue_status==='cancelled'?'Atendimento cancelado':'Chegada validada • Senha #'+r.ticket_number,expired:'Reserva expirada — verificar pagamento',cancelled:'Cancelado'})[r.status]||r.status;card.append(h,lines,status);
+      if(isAdmin){const cpf=document.createElement('p');cpf.textContent='CPF: '+(bookingCpfById[r.id]||'Não informado');card.append(cpf);}
       if(r.advanced_from_at){const note=document.createElement('p');note.textContent='Antecipado de '+label(r.advanced_from_at)+' para '+label(r.starts_at)+(r.ticket_number?' • Senha #'+r.ticket_number:'');card.append(note);}
       const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn btn-primary';b.textContent=text;b.onclick=async()=>{b.disabled=true;error.textContent='';try{await fn()}catch(e){error.textContent=e.message;alert(e.message)}finally{b.disabled=false}};card.append(b)};
       if(isAdmin&&r.status==='pending')button('Confirmar Pix e liberar código',async()=>{if(!confirm('Confirma que recebeu '+money(Number(r.amount))+' na conta?'))return;await rpc('confirm',{id:r.id});await load()});
@@ -1435,7 +1437,7 @@ async function renderStaffBookings(){
       list.append(card);
     }
   }
-  async function load(){try{rows=await rpc('staff');draw()}catch(e){error.textContent=e.message;list.textContent='Não foi possível carregar as reservas da fila.'}}
+  async function load(){try{rows=await rpc('staff');bookingCpfById={};if(isAdmin&&rows.length){const c=await db.rpc('lacorte_admin_booking_cpfs',{p_booking_ids:rows.map(r=>r.id)});if(c.error)throw c.error;bookingCpfById=Object.fromEntries((c.data||[]).map(x=>[x.booking_id,x.cpf]));}draw()}catch(e){error.textContent=e.message;list.textContent='Não foi possível carregar as reservas da fila.'}}
   date.onchange=draw;target.querySelector('[data-booking-refresh]').onclick=load;await load();
 }
 

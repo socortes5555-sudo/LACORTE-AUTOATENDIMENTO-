@@ -7,7 +7,7 @@ const app=read('app.js'),sql=read('supabase/migrations/20261202135937_lacorte_ed
 test('editor adiciona e altera o serviço com preços originais e novos',()=>{
  function node(){return {children:[],value:'',replaceChildren(...children){this.children=children;this.value='';},append(...children){this.children.push(...children);},add(el){this.children.push(el);}};}
  const nodes=Object.fromEntries(['lines','select','add','error'].map(k=>[k,node()]));const container={querySelector:s=>nodes[s.match(/data-service-(\w+)/)[1]]};
- const context={document:{createElement:node},Option:function(label,value){this.label=label;this.value=value},money:n=>'R$ '+n};vm.createContext(context);vm.runInContext(app.slice(app.indexOf('function mountCheckoutServiceEditor'),app.indexOf('async function openPaymentMethodDialog')),context);
+ const context={document:{createElement:node},Option:function(label,value){this.label=label;this.value=value},money:n=>'R$ '+n};vm.createContext(context);vm.runInContext(app.slice(app.indexOf('function lacorteCheckoutCombos'),app.indexOf('async function openPaymentMethodDialog')),context);
  let edits=0;const editor=context.mountCheckoutServiceEditor(container,{items:[{id:'combo',name:'Corte + barba',price:80}],catalog:[{id:'combo',name:'Combo',price:85},{id:'sobrancelha',name:'Sobrancelha',price:15},{id:'corte',name:'Corte',price:45}]},()=>edits++);
  nodes.select.value='sobrancelha';nodes.add.onclick();assert.equal(editor.subtotal(),95);nodes.lines.children[0].children[1].onclick();assert.equal(editor.subtotal(),15);nodes.select.value='corte';nodes.add.onclick();assert.equal(editor.subtotal(),60);assert.equal(edits,3);
 });

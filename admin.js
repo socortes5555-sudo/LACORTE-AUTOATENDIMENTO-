@@ -66,6 +66,9 @@ async function renderAdminReports(view="reports", target){
     if(lookups[3].error) throw new Error("Não foi possível consultar os produtos vendidos: "+lookups[3].error.message);
     const barberById = {};
     (barberResult.data || []).forEach(function(barber){barberById[barber.id]=barber.name;});
+    const cpfResult = view === "history" && queueIds.length ? await db.from("lacorte_completed_service_cpfs").select("queue_id,cpf").in("queue_id",queueIds) : {data:[],error:null};
+    if(cpfResult.error) throw new Error("Não foi possível consultar os CPFs do histórico.");
+    const cpfByQueue=Object.fromEntries((cpfResult.data||[]).map(x=>[x.queue_id,x.cpf]));
     const customerById = {};
     (lookups[0].data || []).forEach(function(customer){customerById[customer.id]=customer;});
     const itemsByQueue = {};
@@ -162,6 +165,7 @@ async function renderAdminReports(view="reports", target){
         '<span class="admin-history-status">'+safe(statusLabel(row.status))+'</span></div>'+
         '<details><summary>Detalhes</summary><div class="admin-history-details">'+
         '<span><b>Barbeiro</b> '+safe(barber)+'</span>'+
+        (row.status==="completed" ? '<span><b>CPF</b> '+safe(cpfByQueue[row.id]||"Não informado")+'</span>' : '')+
         '<span><b>Desconto</b> '+money(Number(row.discount_amount || 0))+'</span>'+
         '<span><b>Pagamento</b> '+safe(paymentLabelForRow(row))+'</span>'+
         '<span><b>Data</b> '+safe(formatDateTime(row.completed_at || row.created_at))+'</span>'+
@@ -280,6 +284,9 @@ async function renderAdminCustomers(target){
     if(results[1].error) throw new Error("Não foi possível carregar o histórico: "+results[1].error.message);
     if(results[2].error) throw new Error("Não foi possível carregar os barbeiros: "+results[2].error.message);
     const customers = results[0].data || [];
+    const cpfResult=customers.length ? await db.from("lacorte_customer_cpfs").select("customer_id,cpf").in("customer_id",customers.map(c=>c.id)) : {data:[],error:null};
+    if(cpfResult.error)throw new Error("Não foi possível consultar os CPFs dos clientes.");
+    const cpfByCustomer=Object.fromEntries((cpfResult.data||[]).map(x=>[x.customer_id,x.cpf]));
     const queueRows = results[1].data || [];
     const barberNames = {};
     (results[2].data || []).forEach(function(b){barberNames[b.id]=b.name;});
@@ -290,7 +297,7 @@ async function renderAdminCustomers(target){
     });
     const attendedCustomers = customers.filter(function(customer){return (history[customer.id] || []).some(function(row){return row.status==="completed";});});
     let html = "";
-    html += '<section class="summary"><h3>BASE DE CLIENTES</h3><p class="muted">'+attendedCustomers.length+' cadastro(s) carregado(s). Pesquise por nome, telefone ou e-mail.</p><label for="customer-admin-search">BUSCAR CLIENTE</label><input id="customer-admin-search" type="search" placeholder="Digite nome, telefone ou e-mail"></section>';
+    html += '<section class="summary"><h3>BASE DE CLIENTES</h3><p class="muted">'+attendedCustomers.length+' cadastro(s) carregado(s). Pesquise por nome, telefone, CPF ou e-mail.</p><label for="customer-admin-search">BUSCAR CLIENTE</label><input id="customer-admin-search" type="search" placeholder="Digite nome, telefone, CPF ou e-mail"></section>';
     if(!attendedCustomers.length) html += '<section class="summary"><p class="muted">Nenhum cliente com atendimento finalizado.</p></section>';
     attendedCustomers.forEach(function(customer){
       const fullName=(customer.first_name||"")+" "+(customer.last_name||"");
@@ -299,9 +306,9 @@ async function renderAdminCustomers(target){
       const spent=completed.reduce(function(sum,row){return sum+Number(row.total_amount||0);},0);
       const visitCount=new Set(rows.map(row=>row.group_id||row.id)).size;
       const lastVisit=rows.length?rows[0].created_at:null;
-      const searchText=(fullName+" "+(customer.phone||"")+" "+(customer.email||"")).toLocaleLowerCase("pt-BR");
+      const searchText=(fullName+" "+(customer.phone||"")+" "+(customer.email||"")+" "+(cpfByCustomer[customer.id]||"")).toLocaleLowerCase("pt-BR");
       html += '<details class="summary admin-customer-card" data-customer-card data-search="'+safe(searchText)+'"><summary><strong>'+safe(fullName.trim()||"Cliente sem nome")+'</strong><span class="admin-customer-chevron" aria-hidden="true">⌄</span></summary>';
-      html += '<div class="admin-customer-details"><div class="admin-customer-stats"><div><span>VISITAS</span><strong>'+visitCount+'</strong></div><div><span>VALOR CONCLUÍDO</span><strong>'+money(spent)+'</strong></div></div><div class="summary-row"><span>Telefone</span><strong>'+safe(customer.phone||"—")+'</strong></div><div class="summary-row"><span>E-mail</span><strong>'+safe(customer.email||"—")+'</strong></div><div class="summary-row"><span>Aniversário</span><strong>'+safe(customer.birth_date||"—")+'</strong></div><div class="summary-row"><span>Cadastro</span><strong>'+formatDateTime(customer.created_at)+'</strong></div><div class="summary-row"><span>Última entrada</span><strong>'+formatDateTime(lastVisit)+'</strong></div><form class="admin-form customer-edit-form" data-customer-form="' + safe(customer.id) + '"><h4>EDITAR CADASTRO</h4><label>Nome</label><input name="first_name" required maxlength="80" value="' + safe(customer.first_name||"") + '"><label>Sobrenome</label><input name="last_name" required maxlength="100" value="' + safe(customer.last_name||"") + '"><label>Telefone</label><input name="phone" type="tel" required maxlength="20" value="' + safe(customer.phone||"") + '"><label>E-mail</label><input name="email" type="email" value="' + safe(customer.email||"") + '"><label>Aniversário</label><input name="birth_date" type="date" value="' + safe(customer.birth_date||"") + '"><button class="btn btn-secondary" type="submit">SALVAR CADASTRO</button><p class="muted" data-customer-save-status role="status"></p></form><button type="button" class="btn btn-secondary" data-delete-customer="' + safe(customer.id) + '">EXCLUIR CLIENTE</button><h4>HISTÓRICO DE ATENDIMENTOS</h4>';
+      html += '<div class="admin-customer-details"><div class="admin-customer-stats"><div><span>VISITAS</span><strong>'+visitCount+'</strong></div><div><span>VALOR CONCLUÍDO</span><strong>'+money(spent)+'</strong></div></div><div class="summary-row"><span>Telefone</span><strong>'+safe(customer.phone||"—")+'</strong></div><div class="summary-row"><span>CPF</span><strong>'+safe(cpfByCustomer[customer.id]||"Não informado")+'</strong></div><div class="summary-row"><span>E-mail</span><strong>'+safe(customer.email||"—")+'</strong></div><div class="summary-row"><span>Aniversário</span><strong>'+safe(customer.birth_date||"—")+'</strong></div><div class="summary-row"><span>Cadastro</span><strong>'+formatDateTime(customer.created_at)+'</strong></div><div class="summary-row"><span>Última entrada</span><strong>'+formatDateTime(lastVisit)+'</strong></div><form class="admin-form customer-edit-form" data-customer-form="' + safe(customer.id) + '"><h4>EDITAR CADASTRO</h4><label>Nome</label><input name="first_name" required maxlength="80" value="' + safe(customer.first_name||"") + '"><label>Sobrenome</label><input name="last_name" required maxlength="100" value="' + safe(customer.last_name||"") + '"><label>Telefone</label><input name="phone" type="tel" required maxlength="20" value="' + safe(customer.phone||"") + '"><label>E-mail</label><input name="email" type="email" value="' + safe(customer.email||"") + '"><label>Aniversário</label><input name="birth_date" type="date" value="' + safe(customer.birth_date||"") + '"><button class="btn btn-secondary" type="submit">SALVAR CADASTRO</button><p class="muted" data-customer-save-status role="status"></p></form><button type="button" class="btn btn-secondary" data-delete-customer="' + safe(customer.id) + '">EXCLUIR CLIENTE</button><h4>HISTÓRICO DE ATENDIMENTOS</h4>';
       if(!rows.length) html += '<p class="muted">Nenhuma entrada na fila registrada.</p>';
       else {
         html += '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Data</th><th>Senha</th><th>Status</th><th>Barbeiro</th><th>Valor</th></tr></thead><tbody>';
@@ -1703,6 +1710,9 @@ async function renderAdminOnlineOrders(){
    const {data,error}=await db.rpc("lacorte_whatsapp_pending");
    if(error)throw error;
    const rows=data||[];adminOnlineTrackOrders(rows);list.replaceChildren();
+   const cpfs=rows.length?await db.rpc("lacorte_admin_order_cpfs",{p_order_ids:rows.map(o=>o.order_id)}):{data:[],error:null};
+   if(cpfs.error)throw new Error("Não foi possível consultar os CPFs dos pedidos.");
+   const cpfByOrder=Object.fromEntries((cpfs.data||[]).map(x=>[x.order_id,x.cpf]));
    if(!rows.length){list.textContent="Nenhum pedido pendente.";return;}
    for(const order of rows){
     const card=document.createElement("article");card.className="summary";card.style.cssText="margin-top:12px;padding:15px;border:1px solid #48413a;border-radius:14px";
@@ -1728,7 +1738,8 @@ async function renderAdminOnlineOrders(){
      try{const {error}=await db.rpc("lacorte_whatsapp_cancel",{p_order_id:order.order_id});if(error)throw error;await loadAfterApproval();}
      catch(e){alert("Não foi possível remover o pedido: "+e.message);remove.disabled=false;button.disabled=false}
     };
-    card.append(h,info,status,button,remove);list.append(card);
+    const cpf=document.createElement("p");cpf.textContent="CPF: "+(cpfByOrder[order.order_id]||"Não informado");
+    card.append(h,info,cpf,status,button,remove);list.append(card);
    }
   }catch(e){list.textContent="Erro ao consultar pedidos: "+e.message}
   finally{busy=false}
