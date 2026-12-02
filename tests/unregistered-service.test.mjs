@@ -6,7 +6,7 @@ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const sql=readFileSync(new URL('../supabase/migrations/20261202124609_lacorte_staff_unregistered_service.sql',import.meta.url),'utf8');
 test('sem cadastro dispensa nome e telefone e encaminha ao pagamento',()=>{
   assert.match(app,/name="anonymous"/);
-  assert.match(app,/field.required=!enabled/);
+  assert.match(app,/field.required=isNew/);
   assert.match(app,/noCustomer\?await db\.rpc\('lacorte_staff_add_unregistered'/);
   assert.match(app,/renderBarberPayment\(response.data.queue_id\)/);
   assert.match(app,/openPaymentMethodDialog\(response.data.queue_id,content,refresh\)/);

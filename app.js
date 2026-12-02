@@ -699,35 +699,68 @@ async function openWalkInDialog(refresh){
   if(!['admin','barber'].includes(state.role)||content.querySelector('.payment-dialog-backdrop')) return;
   const overlay=document.createElement('div');
   overlay.className='payment-dialog-backdrop';
-  overlay.innerHTML='<section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-title"><h3 id="walkin-title">Adicionar cliente avulso</h3><form><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" name="anonymous" style="width:auto;min-height:0;flex:none"> Atendimento sem cadastro</label><p class="muted" data-anonymous-note hidden>Registre somente o serviço e o pagamento. Não será criado um cliente.</p><div data-person><label>Nome<input name="name" required maxlength="100" autocomplete="name"></label><label>Telefone com DDD<input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"></label><label>CPF<input name="cpf" type="password" inputmode="numeric" autocomplete="off" required minlength="11" maxlength="14" placeholder="Somente números"></label><small class="muted">CPF protegido. Consulta exclusiva do administrador.</small></div><fieldset style="border:0;margin-top:14px;padding:0"><legend>Serviços do atendimento</legend><div data-options>Carregando serviços...</div></fieldset><p data-total></p><p role="alert" data-error></p><div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button type="submit" class="btn btn-primary" disabled>Adicionar à fila</button></div></form></section>';
+  overlay.innerHTML='<section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-title"><h3 id="walkin-title">Adicionar cliente avulso</h3><form><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" name="anonymous" style="width:auto;min-height:0;flex:none"> Atendimento sem cadastro</label><p class="muted" data-anonymous-note hidden>Registre somente o serviço e o pagamento. Não será criado um cliente.</p><fieldset data-customer-mode style="border:0;padding:0"><legend>Cliente</legend><label style="display:flex;align-items:center;gap:10px"><input type="radio" name="customer_mode" value="existing" checked style="width:auto;min-height:0;flex:none"> Cliente já cadastrado</label><label style="display:flex;align-items:center;gap:10px"><input type="radio" name="customer_mode" value="new" style="width:auto;min-height:0;flex:none"> Novo cliente</label></fieldset><div data-existing><label>Nome ou telefone<input name="search_customer" type="search" maxlength="120" autocomplete="off" placeholder="Digite o nome ou celular"></label><button type="button" class="btn btn-secondary" data-search-customer>Buscar cliente</button><p class="muted" role="status" data-search-status>Digite pelo menos 3 letras ou 4 números.</p><div data-search-results></div></div><div data-person hidden><label>Nome<input name="name" required maxlength="100" autocomplete="name"></label><label>Telefone com DDD<input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"></label><label>CPF<input name="cpf" type="password" inputmode="numeric" autocomplete="off" required minlength="11" maxlength="14" placeholder="Somente números"></label><small class="muted">CPF protegido. Consulta exclusiva do administrador.</small></div><fieldset style="border:0;margin-top:14px;padding:0"><legend>Serviços do atendimento</legend><div data-options>Carregando serviços...</div></fieldset><p data-total></p><p role="alert" data-error></p><div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button type="submit" class="btn btn-primary" disabled>Adicionar à fila</button></div></form></section>';
   content.append(overlay);
   const form=overlay.querySelector('form'),submit=form.querySelector('[type=submit]'),close=form.querySelector('[data-close]'),error=form.querySelector('[data-error]');
-  let busy=false;
+  let busy=false,selectedCustomer=null,searchSequence=0,searchTimer,catalog=[];
   const requestId=crypto.randomUUID();
   const anonymous=form.elements.anonymous;
-  function syncMode(){const enabled=anonymous.checked;form.querySelector('[data-person]').hidden=enabled;form.querySelector('[data-anonymous-note]').hidden=!enabled;for(const field of [form.elements.name,form.elements.phone,form.elements.cpf]){field.required=!enabled;field.disabled=enabled||busy;}submit.textContent=enabled?'Registrar serviço':'Adicionar à fila';}
-  anonymous.addEventListener('change',syncMode);syncMode();
+  const searchInput=form.elements.search_customer,searchButton=form.querySelector('[data-search-customer]'),searchStatus=form.querySelector('[data-search-status]'),searchResults=form.querySelector('[data-search-results]');
+  const existingMode=()=>!anonymous.checked&&form.elements.customer_mode.value==='existing';
+  const selected=()=>Array.from(form.querySelectorAll('[name=service]:checked')).map(i=>i.value);
+  const update=()=>{const ids=selected();form.querySelector('[data-total]').textContent='Total: '+money(catalog.filter(s=>ids.includes(s.id)).reduce((sum,s)=>sum+Number(s.price),0));submit.disabled=busy||!ids.length||(existingMode()&&!selectedCustomer);};
+  function syncMode(){
+    const enabled=anonymous.checked,existing=existingMode(),isNew=!enabled&&!existing;
+    form.querySelector('[data-customer-mode]').hidden=enabled;form.querySelector('[data-person]').hidden=!isNew;form.querySelector('[data-existing]').hidden=!existing;form.querySelector('[data-anonymous-note]').hidden=!enabled;
+    for(const radio of form.querySelectorAll('[name=customer_mode]'))radio.disabled=enabled||busy;
+    for(const field of [form.elements.name,form.elements.phone,form.elements.cpf]){field.required=isNew;field.disabled=!isNew||busy;}
+    searchInput.disabled=!existing||busy;searchButton.disabled=!existing||busy;
+    submit.textContent=enabled?'Registrar serviço':'Adicionar à fila';update();
+  }
+  function clearSearch(){searchSequence++;clearTimeout(searchTimer);selectedCustomer=null;searchResults.replaceChildren();update();}
+  async function searchCustomer(){
+    clearSearch();if(!overlay.isConnected||!existingMode()||busy)return;
+    const q=searchInput.value.trim(),numeric=/^[0-9+(). -]+$/.test(q);
+    if(numeric?q.replace(/\D/g,'').length<4:q.length<3){searchStatus.textContent='Digite pelo menos 3 letras ou 4 números.';return;}
+    const sequence=searchSequence;searchStatus.textContent='Buscando clientes...';
+    try{
+      const result=await db.rpc('lacorte_search_walkin_customer',{p_query:q});
+      if(sequence!==searchSequence||!overlay.isConnected||!existingMode())return;
+      if(result.error)throw result.error;
+      const rows=result.data||[];searchStatus.textContent=rows.length?'Selecione o cadastro correto.':'Nenhum cliente encontrado. Se for novo, selecione Novo cliente.';
+      for(const row of rows){
+        const button=document.createElement('button');button.type='button';button.className='btn btn-secondary';button.style.marginBottom='6px';button.textContent=row.customer_name+(row.phone?' • '+row.phone:'');
+        button.onclick=()=>{if(busy)return;selectedCustomer=row.customer_id;searchResults.replaceChildren();searchStatus.textContent='Cliente selecionado: '+row.customer_name+(row.phone?' • '+row.phone:'');update();};
+        searchResults.append(button);
+      }
+    }catch(err){if(sequence===searchSequence&&overlay.isConnected)searchStatus.textContent='Não foi possível buscar: '+err.message;}
+  }
+  searchInput.addEventListener('input',()=>{clearSearch();searchStatus.textContent='Digite o nome ou telefone para localizar.';searchTimer=setTimeout(searchCustomer,300);});
+  searchInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchCustomer();}});
+  searchButton.onclick=searchCustomer;
+  form.addEventListener('change',e=>{if(e.target===anonymous||e.target.name==='customer_mode'){clearSearch();searchStatus.textContent='Digite pelo menos 3 letras ou 4 números.';syncMode();}else update();});
+  syncMode();
   close.onclick=()=>{if(!busy)overlay.remove();};
   overlay.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy)overlay.remove();});
-  form.elements.name.focus();
+  searchInput.focus();
   try{
     const result=await db.from('services').select('id,name,price').eq('active',true).order('name');
     if(result.error)throw result.error;
-    const catalog=result.data||[];
+    catalog=result.data||[];
     if(!overlay.isConnected)return;
     form.querySelector('[data-options]').innerHTML=catalog.map(s=>'<label style="display:flex;align-items:center;gap:10px;margin:6px 0"><input style="width:auto;min-height:0;flex:none" type="checkbox" name="service" value="'+safe(s.id)+'">'+safe(s.name)+' — '+money(Number(s.price))+'</label>').join('')||'Nenhum serviço disponível.';
-    const selected=()=>Array.from(form.querySelectorAll('[name=service]:checked')).map(i=>i.value);
-    const update=()=>{const ids=selected();form.querySelector('[data-total]').textContent='Total: '+money(catalog.filter(s=>ids.includes(s.id)).reduce((sum,s)=>sum+Number(s.price),0));submit.disabled=busy||!ids.length;};
-    form.addEventListener('change',update);update();
+    update();
     form.onsubmit=async e=>{
       e.preventDefault();if(busy)return;
       let phone=form.elements.phone.value.replace(/\D/g,'');if(/^55\d{10,11}$/.test(phone))phone=phone.slice(2);
       const name=form.elements.name.value.trim(),ids=selected();
-      const noCustomer=anonymous.checked;
-      if((!noCustomer&&(name.length<2||!/^\d{10,11}$/.test(phone)))||!ids.length||ids.length>13){error.textContent=noCustomer?'Selecione de 1 a 13 serviços.':'Informe nome, telefone com DDD e até 13 serviços.';return;}
-      busy=true;Array.from(form.elements).forEach(el=>el.disabled=true);error.textContent='Adicionando à fila...';
+      const noCustomer=anonymous.checked,existing=existingMode();
+      if(!ids.length||ids.length>13){error.textContent='Selecione de 1 a 13 serviços.';return;}
+      if(existing&&!selectedCustomer){error.textContent='Localize e selecione o cliente.';return;}
+      if(!noCustomer&&!existing&&(name.length<2||!/^\d{10,11}$/.test(phone))){error.textContent='Informe nome e telefone com DDD.';return;}
+      busy=true;clearTimeout(searchTimer);Array.from(form.elements).forEach(el=>el.disabled=true);error.textContent='Adicionando à fila...';
       try{
-        const response=noCustomer?await db.rpc('lacorte_staff_add_unregistered',{p_service_ids:ids,p_request_id:requestId}):await db.rpc('lacorte_walkin_cpf',{p_name:name,p_phone:phone,p_service_ids:ids,p_request_id:requestId,p_cpf:form.elements.cpf.value});
+        const response=noCustomer?await db.rpc('lacorte_staff_add_unregistered',{p_service_ids:ids,p_request_id:requestId}):existing?await db.rpc('lacorte_add_existing_walkin',{p_customer_id:selectedCustomer,p_service_ids:ids,p_request_id:requestId}):await db.rpc('lacorte_walkin_cpf',{p_name:name,p_phone:phone,p_service_ids:ids,p_request_id:requestId,p_cpf:form.elements.cpf.value});
         if(response.error)throw response.error;
         overlay.remove();
         if(noCustomer&&response.data?.status==='in_progress'){
