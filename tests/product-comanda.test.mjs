@@ -46,7 +46,8 @@ test('o barbeiro inclui produtos na comanda antes de confirmar o pagamento', () 
   assert.match(barber, /async function renderBarberPayment/);
   assert.match(barber, /data-add-product/);
   assert.match(barber, /data-product-cart/);
-  assert.match(barber, /lacorte_finish_service_details_with_products/);
+  assert.match(barber, /lacorte_finish_checkout_edited/);
+  assert.match(readFileSync('supabase/migrations/20261202135937_lacorte_edit_services_at_checkout.sql','utf8'), /perform private\.lacorte_finish_service_details_with_products_internal/);
   assert.match(barber, /p_products:cart\.map/);
   assert.match(barber, /lacorte_queue_product_items/);
 });
