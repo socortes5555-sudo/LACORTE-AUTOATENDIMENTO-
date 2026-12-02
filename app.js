@@ -776,13 +776,29 @@ function openQueueCallDialog(queueId, target = content, refresh = renderQueueDas
   refresh();
  });
 }
+// Editor local: somente a confirmação final altera os itens no banco de dados.
+function mountCheckoutServiceEditor(container,checkout,onChange){
+ const originals=new Map((checkout.items||[]).map(i=>[String(i.id),i]));
+ const catalog=new Map((checkout.catalog||[]).map(i=>[String(i.id),i]));
+ let selected=new Map(originals),disabled=false;
+ container.className='summary';container.innerHTML='<h3>Serviços realizados</h3><div data-service-lines></div><label>Adicionar serviço<select data-service-select></select></label><button type="button" class="btn btn-outline" data-service-add>+ Adicionar serviço</button><p class="muted" data-service-error role="status"></p>';
+ const lines=container.querySelector('[data-service-lines]'),select=container.querySelector('[data-service-select]'),add=container.querySelector('[data-service-add]'),error=container.querySelector('[data-service-error]');
+ function draw(){
+  lines.replaceChildren();for(const [id,item] of selected){const row=document.createElement('div');row.className='summary-row';const label=document.createElement('span');label.textContent=item.name+' · '+money(Number(item.price));const remove=document.createElement('button');remove.type='button';remove.className='btn btn-outline';remove.textContent='Remover';remove.disabled=disabled;remove.onclick=()=>{selected.delete(id);draw();onChange()};row.append(label,remove);lines.append(row);}
+  if(!selected.size)lines.textContent='Selecione pelo menos um serviço realizado.';
+  select.replaceChildren(new Option('Selecione um serviço',''));for(const [id,item] of new Map([...catalog,...originals]))if(!selected.has(id))select.add(new Option(item.name+' — '+money(Number(item.price)),id));
+  select.disabled=add.disabled=disabled;error.textContent='';
+ }
+ add.onclick=()=>{const id=select.value,item=originals.get(id)||catalog.get(id);if(!item){error.textContent='Selecione um serviço.';return;}if(selected.size>=25){error.textContent='Máximo de 25 serviços.';return;}selected.set(id,item);draw();onChange()};
+ draw();return {ids:()=>[...selected.keys()],items:()=>[...selected.values()],subtotal:()=>[...selected.values()].reduce((sum,i)=>sum+Math.round(Number(i.price)*100),0)/100,setDisabled(value){disabled=value;draw();}};
+}
 async function openPaymentMethodDialog(queueId, target = content, refresh = renderQueueDashboard){
  if(state.role === "barber") return renderBarberPayment(queueId);
- const queueResult=await db.from("lacorte_queue").select("gross_amount,total_amount,discount_amount,observation").eq("id",queueId).single();
+ const [queueResult,checkoutResult]=await Promise.all([db.from("lacorte_queue").select("gross_amount,total_amount,discount_amount,observation").eq("id",queueId).single(),db.rpc('lacorte_checkout_context',{p_queue_id:queueId})]);
  if(!target.isConnected || state.role === null) return;
- if(queueResult.error){alert("Não foi possível carregar o valor do atendimento: "+queueResult.error.message);return;}
+ if(queueResult.error||checkoutResult.error){alert("Não foi possível carregar o atendimento: "+(queueResult.error||checkoutResult.error).message);return;}
  const queue=queueResult.data||{};
- const gross=Number(queue.gross_amount ?? queue.total_amount ?? 0);
+ const checkout=checkoutResult.data||{},prepaid=Number(checkout.prepaid_amount||0);let gross=(checkout.items||[]).reduce((sum,i)=>sum+Number(i.price),0);
  const previousDiscount=Number(queue.discount_amount||0);
  const initialNet=Math.max(0,gross-previousDiscount);
  const overlay=document.createElement("div");
@@ -802,10 +818,14 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   '<div class="actions"><button class="btn btn-secondary" data-close>VOLTAR</button><button class="btn btn-primary" data-confirm>CONFIRMAR FINALIZAÇÃO</button></div>'+
   '<p class="muted" id="payment-error" role="alert"></p></section>';
  target.append(overlay);
- if(reservationText(queue.observation).includes('Reserva na fila paga via Pix')){const paid=document.createElement('p');paid.textContent='Serviço já pago por Pix. Não cobre novamente; apenas registre a finalização.';overlay.querySelector('.payment-dialog h3').after(paid);}
+ const serviceSection=document.createElement('section');overlay.querySelector('.payment-dialog h3').after(serviceSection);
+ const prepaidInfo=document.createElement('p');prepaidInfo.className='muted';serviceSection.after(prepaidInfo);
+ const refundLabel=document.createElement('label');refundLabel.hidden=true;refundLabel.innerHTML='<input type="checkbox" data-refund-confirmed> Confirme a devolução manual da diferença do Pix ao cliente.';prepaidInfo.after(refundLabel);const refundCheck=refundLabel.querySelector('input');
  const discountInput=overlay.querySelector("#payment-discount");
  const amountInputs=Array.from(overlay.querySelectorAll("[data-payment]"));
  const confirmButton=overlay.querySelector("[data-confirm]");
+ const pixInput=amountInputs.find(i=>i.dataset.payment==='pix');let previousNet=initialNet;
+ const editor=mountCheckoutServiceEditor(serviceSection,checkout,()=>{const auto=amountInputs.every(i=>i===pixInput||!Number(i.value))&&Math.abs(Number(pixInput.value||0)-previousNet)<.005;gross=editor.subtotal();discountInput.max=gross.toFixed(2);if(auto)pixInput.value=Math.max(0,gross-Number(discountInput.value||0)).toFixed(2);updatePaymentPreview();});
  function amounts(){
   return amountInputs.map(input=>({method:input.dataset.payment,amount:Math.round((Number(input.value)||0)*100)/100})).filter(x=>x.amount>0);
  }
@@ -813,16 +833,19 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   const discount=Math.round((Number(discountInput.value)||0)*100)/100;
   const net=Math.max(0,Math.round((gross-discount)*100)/100);
   const entered=Math.round(amounts().reduce((sum,x)=>sum+x.amount,0)*100)/100;
+  previousNet=net;overlay.querySelector('#payment-gross').textContent=money(gross);
+  const refund=Math.max(0,Math.round((prepaid-net)*100)/100),pixRequired=Math.min(prepaid,net);prepaidInfo.textContent=prepaid>0?'Pix já recebido: '+money(prepaid)+' • '+(refund>0?'Devolver: '+money(refund):'Restante a cobrar: '+money(Math.max(0,net-prepaid))):'';prepaidInfo.hidden=prepaid<=0;refundLabel.hidden=refund<=0;refundLabel.style.display=refund>0?'block':'none';if(refund<=0)refundCheck.checked=false;
   overlay.querySelector("#payment-net").textContent=money(net);
   overlay.querySelector("#payment-entered").textContent=money(entered);
   const balance=Math.round((net-entered)*100)/100;
   const message=balance===0?"Valores conferem.":balance>0?"Falta receber "+money(balance):"Há "+money(Math.abs(balance))+" a mais que o total.";
   overlay.querySelector("#payment-balance").textContent=message;
   overlay.querySelector("#payment-balance").style.color=balance===0?"#8ed6a2":"#ff9b55";
-  confirmButton.disabled=balance!==0||discount<0||discount>gross;
+  confirmButton.disabled=balance!==0||discount<0||discount>gross||!editor.ids().length||Number(pixInput.value||0)+.001<pixRequired||(refund>0&&!refundCheck.checked);
  }
  discountInput.addEventListener("input",updatePaymentPreview);
  amountInputs.forEach(input=>input.addEventListener("input",updatePaymentPreview));
+ refundCheck.onchange=updatePaymentPreview;
  overlay.querySelector("[data-close]").addEventListener("click",()=>overlay.remove());
  confirmButton.addEventListener("click",async function(){
   const discount=Math.round((Number(discountInput.value)||0)*100)/100;
@@ -832,8 +855,9 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   if(discount<0||discount>gross||sum!==net){overlay.querySelector("#payment-error").textContent="Confira o desconto e a soma dos pagamentos.";return;}
   if(net>0&&!payments.length){overlay.querySelector("#payment-error").textContent="Informe pelo menos uma forma de pagamento.";return;}
   this.disabled=true;
-  const result=await db.rpc("lacorte_finish_service_with_payments",{p_queue_id:queueId,p_discount_amount:discount,p_payments:payments});
-  if(result.error){this.disabled=false;overlay.querySelector("#payment-error").textContent="Não foi possível finalizar: "+result.error.message;return;}
+  editor.setDisabled(true);
+  const result=await db.rpc('lacorte_finish_checkout_edited',{p_queue_id:queueId,p_service_ids:editor.ids(),p_discount_amount:discount,p_payments:payments,p_observation:reservationText(queue.observation)||null,p_products:[],p_refund_confirmed:refundCheck.checked});
+  if(result.error){this.disabled=false;editor.setDisabled(false);overlay.querySelector("#payment-error").textContent="Não foi possível finalizar: "+result.error.message;return;}
   overlay.remove();
   refresh();
  });
