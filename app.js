@@ -692,6 +692,42 @@ function bindProfilePhotoEditor(form,settings,fallback = "B1"){
   };
 }
 
+async function openWalkInDialog(refresh){
+  if(!['admin','barber'].includes(state.role)||content.querySelector('.payment-dialog-backdrop')) return;
+  const overlay=document.createElement('div');
+  overlay.className='payment-dialog-backdrop';
+  overlay.innerHTML='<section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-title"><h3 id="walkin-title">Adicionar cliente avulso</h3><form><label>Nome<input name="name" required maxlength="100" autocomplete="name"></label><label>Telefone com DDD<input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"></label><fieldset style="border:0;margin-top:14px;padding:0"><legend>Serviços do atendimento</legend><div data-options>Carregando serviços...</div></fieldset><p data-total></p><p role="alert" data-error></p><div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button type="submit" class="btn btn-primary" disabled>Adicionar à fila</button></div></form></section>';
+  content.append(overlay);
+  const form=overlay.querySelector('form'),submit=form.querySelector('[type=submit]'),close=form.querySelector('[data-close]'),error=form.querySelector('[data-error]');
+  let busy=false;
+  const requestId=crypto.randomUUID();
+  close.onclick=()=>{if(!busy)overlay.remove();};
+  overlay.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy)overlay.remove();});
+  form.elements.name.focus();
+  try{
+    const result=await db.from('services').select('id,name,price').eq('active',true).order('name');
+    if(result.error)throw result.error;
+    const catalog=result.data||[];
+    if(!overlay.isConnected)return;
+    form.querySelector('[data-options]').innerHTML=catalog.map(s=>'<label style="display:flex;align-items:center;gap:10px;margin:6px 0"><input style="width:auto;min-height:0;flex:none" type="checkbox" name="service" value="'+safe(s.id)+'">'+safe(s.name)+' — '+money(Number(s.price))+'</label>').join('')||'Nenhum serviço disponível.';
+    const selected=()=>Array.from(form.querySelectorAll('[name=service]:checked')).map(i=>i.value);
+    const update=()=>{const ids=selected();form.querySelector('[data-total]').textContent='Total: '+money(catalog.filter(s=>ids.includes(s.id)).reduce((sum,s)=>sum+Number(s.price),0));submit.disabled=busy||!ids.length;};
+    form.addEventListener('change',update);update();
+    form.onsubmit=async e=>{
+      e.preventDefault();if(busy)return;
+      let phone=form.elements.phone.value.replace(/\D/g,'');if(/^55\d{10,11}$/.test(phone))phone=phone.slice(2);
+      const name=form.elements.name.value.trim(),ids=selected();
+      if(name.length<2||!/^\d{10,11}$/.test(phone)||!ids.length||ids.length>13){error.textContent='Informe nome, telefone com DDD e até 13 serviços.';return;}
+      busy=true;Array.from(form.elements).forEach(el=>el.disabled=true);error.textContent='Adicionando à fila...';
+      try{
+        const response=await db.rpc('lacorte_staff_add_walkin',{p_name:name,p_phone:phone,p_service_ids:ids,p_request_id:requestId});
+        if(response.error)throw response.error;
+        overlay.remove();refresh();
+      }catch(err){busy=false;Array.from(form.elements).forEach(el=>el.disabled=false);update();error.textContent='Não foi possível adicionar: '+err.message;}
+    };
+  }catch(err){error.textContent='Não foi possível carregar os serviços: '+err.message;}
+}
+
 function openQueueCallDialog(queueId, target = content, refresh = renderQueueDashboard){
  const canDecline=state.role==="barber";
  const overlay=document.createElement('div');
