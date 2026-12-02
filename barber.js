@@ -30,7 +30,7 @@ function barberDateLabel(date = localQueueDate(), weekday = false){
 function professionalNavigation(view){
   professionalView = view || professionalView;
   return '<nav class="professional-nav" aria-label="Navegação profissional">'+
-    [['queue','Fila','users'],['history','Atendimentos','scissors'],['reports','Relatórios','chart']].map(([key,label,icon])=>
+    [['queue','Fila','users'],['bookings','Agenda','calendar'],['history','Atendimentos','scissors'],['reports','Relatórios','chart']].map(([key,label,icon])=>
       '<button type="button" class="professional-nav-item'+(professionalView===key?' active':'')+'" data-professional-view="'+key+'"'+(professionalView===key?' aria-current="page"':'')+'>'+barberIcon(icon)+'<span>'+label+'</span></button>').join('')+'</nav>';
 }
 function bindProfessionalNavigation(){
@@ -39,6 +39,7 @@ function bindProfessionalNavigation(){
     if(view==='profile') renderBarberProfile();
     else if(view==='history') renderBarberHistory();
     else if(view==='reports') renderBarberReports();
+    else if(view==='bookings') renderStaffBookings();
     else renderBarberQueue();
   });
 }
@@ -84,6 +85,7 @@ async function renderBarberQueue(){
     addWalkIn.type='button';addWalkIn.className='btn btn-primary';addWalkIn.textContent='+ Adicionar cliente avulso';
     main.querySelector('.professional-page-tools').before(addWalkIn);
     addWalkIn.onclick=()=>openWalkInDialog(renderBarberQueue);
+    void appendUpcomingBookingNotice(main);
     main.querySelector('[data-refresh-queue]').onclick=renderBarberQueue;
     main.querySelectorAll('[data-start]').forEach(button=>button.onclick=()=>openQueueCallDialog(button.dataset.start,content,renderBarberQueue));
     main.querySelectorAll('[data-finish]').forEach(button=>button.onclick=()=>renderBarberPayment(button.dataset.finish));
@@ -177,6 +179,7 @@ async function renderBarberPayment(queueId){
     main.innerHTML='<h1>Finalizar atendimento</h1><section class="barber-payment-customer"><div><h2>#'+safe(queueTicketNumber(row))+' • '+safe(row.participant_name||names[row.customer_id]||'Cliente')+'</h2><p>'+safe((services[row.id]||[]).join(' + ')||'Serviço não informado')+'</p></div><div><span>Total</span><strong data-payment-total>'+money(gross)+'</strong></div></section>'+productSection+'<form class="barber-payment-form"><h2>Forma de pagamento</h2><div class="barber-payment-methods">'+
       Object.entries({pix:'PIX',dinheiro:'Dinheiro',credito:'Crédito',debito:'Débito'}).map(([key,label])=>'<button type="button" data-method="'+key+'" aria-pressed="'+(key===selected)+'">'+barberIcon(key==='pix'?'pix':key==='dinheiro'?'cash':'card')+'<span>'+label+'</span><span class="barber-method-check">✓</span></button>').join('')+'</div><button type="button" class="barber-split-toggle" aria-expanded="false">Dividir pagamento</button><div class="payment-split-fields" hidden>'+Object.entries({pix:'PIX',dinheiro:'Dinheiro',credito:'Crédito',debito:'Débito'}).map(([key,label])=>'<label>'+label+' (R$)<input type="number" min="0" step="0.01" inputmode="decimal" data-payment="'+key+'" aria-label="Valor em '+label+'"></label>').join('')+'</div><div class="barber-payment-extras"><label>Desconto (R$)<input name="discount" type="number" min="0" max="'+gross+'" step="0.01" inputmode="decimal" value="'+Number(row.discount_amount||0)+'"></label><label>Observação<input name="observation" maxlength="300" placeholder="Opcional" value="'+safe(row.observation||'')+'"></label></div><div class="barber-payment-totals"><div><span>Valor recebido</span><strong data-net></strong></div><div><span>Sua comissão'+safe(barberCommissionLabel([row]))+'</span><strong data-commission></strong></div></div><p class="barber-payment-balance" role="status" aria-live="polite"></p><button class="btn btn-primary" type="submit">Confirmar e concluir</button><button class="barber-payment-back" type="button">Voltar ao atendimento</button><p role="alert" data-error></p></form>';
     const form=main.querySelector('.barber-payment-form');
+    if(String(row.observation||'').includes('Agendamento pago via Pix')){const paid=document.createElement('p');paid.className='summary';paid.textContent='Serviços já pagos por Pix. Não cobre novamente; registre a finalização. Produtos adicionais podem ser cobrados separadamente.';form.before(paid);}
     const addForm=main.querySelector('[data-add-product]');
     const cartContainer=main.querySelector('[data-product-cart]');
     const discount=form.elements.discount,parts=[...form.querySelectorAll('[data-payment]')],submit=form.querySelector('[type=submit]'),balance=form.querySelector('[role=status]');

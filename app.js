@@ -777,7 +777,7 @@ function openQueueCallDialog(queueId, target = content, refresh = renderQueueDas
 }
 async function openPaymentMethodDialog(queueId, target = content, refresh = renderQueueDashboard){
  if(state.role === "barber") return renderBarberPayment(queueId);
- const queueResult=await db.from("lacorte_queue").select("gross_amount,total_amount,discount_amount").eq("id",queueId).single();
+ const queueResult=await db.from("lacorte_queue").select("gross_amount,total_amount,discount_amount,observation").eq("id",queueId).single();
  if(!target.isConnected || state.role === null) return;
  if(queueResult.error){alert("Não foi possível carregar o valor do atendimento: "+queueResult.error.message);return;}
  const queue=queueResult.data||{};
@@ -801,6 +801,7 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   '<div class="actions"><button class="btn btn-secondary" data-close>VOLTAR</button><button class="btn btn-primary" data-confirm>CONFIRMAR FINALIZAÇÃO</button></div>'+
   '<p class="muted" id="payment-error" role="alert"></p></section>';
  target.append(overlay);
+ if(String(queue.observation||'').includes('Agendamento pago via Pix')){const paid=document.createElement('p');paid.textContent='Serviço já pago por Pix. Não cobre novamente; apenas registre a finalização.';overlay.querySelector('.payment-dialog h3').after(paid);}
  const discountInput=overlay.querySelector("#payment-discount");
  const amountInputs=Array.from(overlay.querySelectorAll("[data-payment]"));
  const confirmButton=overlay.querySelector("[data-confirm]");
@@ -1348,6 +1349,8 @@ function profileAvatar(photo,crop = {},fallback = "B1"){
 }
 
 function renderQueueDashboard(){
+  if(state.role === "admin" && adminView === "bookings") return renderStaffBookings();
+  if(state.role === "barber" && professionalView === "bookings") return renderStaffBookings();
   if(state.role === "admin" && adminView === "manage") return renderAdminManagement();
   if(state.role === "admin" && adminView === "plans") return renderAdminPlans();
   if(state.role === "admin" && adminView === "reports") return renderAdminReports();
@@ -1358,6 +1361,48 @@ function renderQueueDashboard(){
   if(state.role === "admin" && adminView === "settings") return renderAdminDisplaySettings();
   if(state.role === "admin") return renderAdminOverview();
   renderBarberQueue();
+}
+
+async function renderStaffBookings(){
+  if(!['admin','barber'].includes(state.role))return;
+  const isAdmin=state.role==='admin';
+  const target=isAdmin?openAdminSection(null,'bookings','Agendamentos','Horários reservados e confirmação de chegada.'):openBarberScreen('bookings','Agendamentos');
+  target.innerHTML='<section class="summary"><h2>Agenda de atendimentos</h2><p class="muted">Confirme o Pix recebido antes de liberar o código. A chegada só pode ser validada com o código do cliente.</p><label>Filtrar por data<input type="date" data-booking-date></label><button type="button" class="btn btn-outline" data-booking-refresh>Atualizar</button><p data-booking-error role="alert"></p><div data-booking-list>Carregando...</div></section>';
+  const list=target.querySelector('[data-booking-list]'),date=target.querySelector('[data-booking-date]'),error=target.querySelector('[data-booking-error]');
+  let rows=[];
+  const label=value=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const rpc=async(action,payload={})=>{const res=await db.rpc('lacorte_booking_action',{p_action:action,p_payload:payload});if(res.error)throw res.error;return res.data};
+  function draw(){
+    if(!target.isConnected)return;list.replaceChildren();const shown=rows.filter(r=>!date.value||new Date(r.starts_at).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})===date.value);
+    if(!shown.length){list.textContent='Nenhum agendamento neste período.';return;}
+    for(const r of shown){
+      const card=document.createElement('article');card.className='summary';card.style.marginTop='12px';
+      const h=document.createElement('h3');h.textContent=label(r.starts_at)+' • '+r.customer_name;
+      const lines=document.createElement('p');lines.textContent=r.services+' · '+money(Number(r.amount))+' · '+r.barber_name;
+      const status=document.createElement('p');status.textContent=({pending:'Aguardando Pix',paid:'PAGO — aguarda chegada',arrived:r.queue_status==='completed'?'Concluído':r.queue_status==='cancelled'?'Atendimento cancelado':'Chegada validada • Senha #'+r.ticket_number,expired:'Reserva expirada — verificar pagamento',cancelled:'Cancelado'})[r.status]||r.status;card.append(h,lines,status);
+      const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn btn-primary';b.textContent=text;b.onclick=async()=>{b.disabled=true;error.textContent='';try{await fn()}catch(e){error.textContent=e.message;alert(e.message)}finally{b.disabled=false}};card.append(b)};
+      if(isAdmin&&r.status==='pending')button('Confirmar Pix e liberar código',async()=>{if(!confirm('Confirma que recebeu '+money(Number(r.amount))+' na conta?'))return;await rpc('confirm',{id:r.id});await load()});
+      if(isAdmin&&['pending','expired'].includes(r.status))button('Cancelar pedido não pago',async()=>{if(!confirm('Cancelar somente se não houve pagamento?'))return;await rpc('cancel',{id:r.id});await load()});
+      if(r.status==='paid'){
+        const input=document.createElement('input');input.placeholder='Código apresentado pelo cliente';input.maxLength=10;input.autocomplete='off';input.setAttribute('aria-label','Código de chegada');card.append(input);
+        button('Validar código e iniciar atendimento',async()=>{const code=input.value.trim().toUpperCase();if(!code)throw new Error('Informe o código do cliente.');const result=await rpc('arrive',{id:r.id,code});alert('Chegada validada. Pagamento confirmado. Atendimento #'+result.ticket_number+' iniciado para '+r.barber_name+'.');if(isAdmin)renderAdminQueue();else renderBarberQueue()});
+      }
+      list.append(card);
+    }
+  }
+  async function load(){try{rows=await rpc('staff');draw()}catch(e){error.textContent=e.message;list.textContent='Não foi possível carregar a agenda.'}}
+  date.onchange=draw;target.querySelector('[data-booking-refresh]').onclick=load;await load();
+}
+
+async function appendUpcomingBookingNotice(target){
+  try{
+    const res=await db.rpc('lacorte_booking_action',{p_action:'staff',p_payload:{}});if(res.error||!target.isConnected)return;
+    const upcoming=(res.data||[]).filter(r=>r.status==='paid'&&new Date(r.starts_at)-Date.now()>=-900000&&new Date(r.starts_at)-Date.now()<=3600000);
+    if(!upcoming.length)return;
+    const banner=document.createElement('section');banner.className='summary';banner.style.borderLeft='4px solid #ff7900';const title=document.createElement('h3');title.textContent='Horários reservados próximos';banner.append(title);
+    for(const r of upcoming){const p=document.createElement('p');p.textContent=new Date(r.starts_at).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})+' • '+r.customer_name+' • '+r.barber_name+' • Pix confirmado';banner.append(p);}
+    const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent='Abrir agendamentos';b.onclick=renderStaffBookings;banner.append(b);target.prepend(banner);
+  }catch(e){console.warn('Agenda indisponível',e)}
 }
 
 async function loadTotemBackground(){
