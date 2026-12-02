@@ -11,6 +11,6 @@ test('atraso estende tolerância e atualizações não geram push duplicado',()=
  assert.match(sql,/arrival_deadline=greatest/);assert.match(sql,/v_now>coalesce\(v_booking.arrival_deadline/);assert.match(sql,/claim_token/);assert.match(sql,/notified_estimated_at=d.claimed_estimated_at/);assert.match(sql,/abs\(extract\(epoch/);
 });
 test('push e telas informam nova previsão e chegada',()=>{
- const push=read('supabase/functions/lacorte-booking-push/index.ts');assert.match(push,/lacorte_booking_push_claim_v2/);assert.match(push,/Atraso no agendamento/);assert.match(push,/Chegue às/);assert.match(push,/atendimentos à frente/);
+ const push=read('supabase/functions/lacorte-booking-push/index.ts');assert.match(push,/lacorte_booking_push_claim_v2/);assert.match(push,/Atraso na fila/);assert.match(push,/Chegue às/);assert.match(push,/atendimentos à frente/);
  assert.match(read('online/index.html'),/Previsão atual:/);assert.match(read('online/service-worker.js'),/payload.tag/);assert.match(read('app.js'),/Previsão atual:/);
 });

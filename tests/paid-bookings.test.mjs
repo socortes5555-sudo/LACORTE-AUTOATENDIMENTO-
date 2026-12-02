@@ -15,7 +15,7 @@ test('código é exclusivo, só existe após confirmação de Pix e é exigido p
  assert.match(booking,/case when p_action='mine' and k.status in \('paid','arrived'\) then k.code end/);
 });
 test('cliente escolhe dia e horário antes de pagar e vê o código; equipe valida na agenda',()=>{
- assert.match(online,/Agendar atendimento/);assert.match(online,/bookingRpc\('request'/);assert.match(online,/Código: '\+r.code/);
+ assert.match(online,/Reservar horário na fila/);assert.match(online,/bookingRpc\('request'/);assert.match(online,/Código: '\+r.code/);
  assert.match(staff,/Validar código e iniciar atendimento/);assert.match(staff,/rpc\('arrive',\{id:r.id,code\}\)/);
 });
 test('lembrete usa servidor, janela de trinta minutos e controle de duplicação',()=>{
