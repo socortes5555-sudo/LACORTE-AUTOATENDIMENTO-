@@ -63,14 +63,19 @@ test('the public kiosk response and customer browser storage never contain CPF',
   assert.doesNotMatch(kiosk, /customer:\s*\{[^}]*\bcpf\s*:/s);
 });
 
-test('barber and online customer clients cannot query private CPF tables or admin CPF RPCs', () => {
-  for (const source of [barber, online, app, kiosk]) {
+test('CPF access stays in administrator-only screens and guarded staff booking views', () => {
+  for (const source of [barber, online, kiosk]) {
     assert.doesNotMatch(source, /lacorte_customer_cpfs|lacorte_completed_service_cpfs|lacorte_admin_order_cpfs|lacorte_admin_booking_cpfs/);
   }
+  assert.doesNotMatch(app, /lacorte_customer_cpfs|lacorte_completed_service_cpfs|lacorte_admin_order_cpfs/);
+  const bookingView = app.slice(app.indexOf('async function renderStaffBookings(){'), app.indexOf('async function appendUpcomingBookingNotice('));
+  assert.ok(bookingView.length > 0);
+  assert.match(bookingView, /if\(isAdmin&&rows\.length\).*lacorte_admin_booking_cpfs/s);
+  assert.match(bookingView, /if\(isAdmin\)\{const cpf=document\.createElement\('p'\);cpf\.textContent='CPF: '/);
+
   assert.match(admin, /lacorte_customer_cpfs/);
   assert.match(admin, /lacorte_completed_service_cpfs/);
   assert.match(admin, /lacorte_admin_order_cpfs/);
-  assert.match(admin, /lacorte_admin_booking_cpfs/);
   assert.match(admin, /safe\(cpfByQueue\[row\.id\]\|\|"Não informado"\)/);
   assert.match(admin, /safe\(cpfByCustomer\[customer\.id\]\|\|"Não informado"\)/);
   assert.match(admin, /cpf\.textContent="CPF: "\+\(cpfByOrder\[order\.order_id\]\|\|"Não informado"\)/);
