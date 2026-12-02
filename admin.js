@@ -1471,7 +1471,7 @@ function lcAdminSidebar(){
  const item=(key,label,icon)=>'<button type="button" class="lc-admin-nav-item'+(adminView===key?' active':'')+'" data-admin-view="'+key+'"'+(adminView===key?' aria-current="page"':'')+'>'+lcAdminIcon(icon)+'<span>'+label+'</span></button>';
  const settings=loadAdminDisplaySettings();
  return '<aside class="lc-admin-sidebar" id="admin-sidebar"><div class="lc-admin-brand"><img src="assets/lacorte-logo.svg?v=modelo28" alt="La Corte Barbearia"><span>ADMINISTRAÇÃO</span></div><nav class="lc-admin-nav" aria-label="Menu administrativo">'+
- item('queue','Painel geral','overview')+item('online-orders','Pedidos online','history')+item('bookings','Agendamentos','calendar')+item('fila','Fila','clients')+item('history','Histórico','history')+item('customers','Clientes','clients')+item('services','Serviços','services')+item('manage','Equipe','management')+item('plans','Planos','overview')+item('reports','Relatórios','reports')+item('settings','Configurações','settings')+
+ item('queue','Painel geral','overview')+item('online-orders','Pedidos online','history')+item('bookings','Reservas da fila','calendar')+item('fila','Fila','clients')+item('history','Histórico','history')+item('customers','Clientes','clients')+item('services','Serviços','services')+item('manage','Equipe','management')+item('plans','Planos','overview')+item('reports','Relatórios','reports')+item('settings','Configurações','settings')+
  '</nav><div class="lc-admin-sidebar-bottom"><button class="lc-admin-user" type="button" data-admin-view="settings" aria-label="Abrir meu perfil">'+profileAvatar(settings.photo,settings.crop)+'<span><strong>'+safe(adminOwnerName())+'</strong><small>Administrador • Barbeiro 1</small></span></button><button class="lc-admin-logout" type="button" data-admin-logout aria-label="Sair da conta">'+lcAdminIcon('logout')+'</button></div></aside>';
 }
 function mountAdminPage(title,description=''){
@@ -1754,7 +1754,7 @@ function startAdminOnlineWatch(){
    const ids=new Set((data||[]).map(x=>x.order_id));
    const button=content.querySelector('[data-admin-view="online-orders"] span');
    if(button)button.textContent="Pedidos online"+(ids.size?" ("+ids.size+")":"");
-   const bookingButton=content.querySelector('[data-admin-view="bookings"] span');if(bookingButton)bookingButton.textContent='Agendamentos'+(adminPendingBookings.length?' ('+adminPendingBookings.length+')':'');
+   const bookingButton=content.querySelector('[data-admin-view="bookings"] span');if(bookingButton)bookingButton.textContent='Reservas da fila'+(adminPendingBookings.length?' ('+adminPendingBookings.length+')':'');
   }catch(e){console.warn("Não foi possível consultar pedidos online",e)}finally{polling=false}
  };
  poll();adminOnlineWatchTimer=setInterval(poll,1000);
