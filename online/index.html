@@ -277,6 +277,8 @@ async function refreshBookings(){
    details.textContent=r.services+' — '+money(r.amount)+' · duração prevista '+Math.round((new Date(r.ends_at)-new Date(r.starts_at))/60000)+' min';
    status.textContent=({pending:'Aguardando confirmação do Pix até '+bookingDateLabel(r.hold_until),paid:'Pagamento confirmado — apresente seu código na chegada.',arrived:r.queue_status==='completed'?'Atendimento concluído.':r.queue_status==='cancelled'?'Atendimento cancelado.':'Chegada validada'+(r.ticket_number?' • Senha #'+r.ticket_number:''),expired:'Reserva expirada. Fale com a barbearia se já pagou.',cancelled:'Reserva cancelada.'})[r.status]||r.status;
    card.append(title,details,status);
+   if(r.advanced_from_at){const note=document.createElement('strong');note.style.cssText='display:block;color:#ff9b46;margin:10px 0';note.textContent='Atendimento antecipado de '+bookingDateLabel(r.advanced_from_at)+' para '+bookingDateLabel(r.starts_at)+(r.ticket_number?' • Nova senha #'+r.ticket_number:'');card.append(note);}
+   if(r.status==='arrived'&&r.queue_status==='in_progress'&&r.ticket_number&&el('queueTicket').hidden){renderQueueDesign(r,3);renderQueueFacts({queue_status:'in_progress',people_ahead:0,estimated_minutes:0});el('queueStatus').textContent=(r.advanced_from_at?'Atendimento antecipado. ':'Chegada validada. ')+'Senha #'+r.ticket_number+' • Pix confirmado • Em atendimento.';}
    if(r.code&&r.status==='paid'){
     const code=document.createElement('strong');code.style.cssText='display:block;font-size:24px;color:#ff9b46;letter-spacing:2px';code.textContent='Código: '+r.code;card.append(code);
     const eta=new Date(r.estimated_at||r.starts_at),booked=new Date(r.starts_at),arrival=new Date(Math.max(Date.now(),eta.getTime()-5*60000));
