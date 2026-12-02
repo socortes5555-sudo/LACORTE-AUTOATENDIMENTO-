@@ -1,6 +1,6 @@
 // LaCorte Online: instalacao independente e fallback offline somente da interface publica.
 // Nunca armazenar respostas da API, pedidos, sessoes ou dados pessoais.
-const CACHE = 'lacorte-online-shell-v13';
+const CACHE = 'lacorte-online-shell-v14';
 const SHELL = new URL('./', self.registration.scope).href;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
