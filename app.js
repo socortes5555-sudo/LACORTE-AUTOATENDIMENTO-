@@ -497,6 +497,7 @@ function queueTicketNumber(row){
 }
 
 function queuePersonLabel(row,registeredName){
+  if(!row.customer_id) return 'Atendimento sem cadastro';
   return row.participant_name ?
     "Pessoa "+row.participant_index+" — "+row.participant_name+" · Cadastro "+registeredName : registeredName;
 }
@@ -537,9 +538,9 @@ async function loadCatalogs(){
 async function loadQueueRows(){
  const result=await db.from('lacorte_queue').select('id,customer_id,barber_id,queue_date,queue_number,group_ticket_number,group_id,participant_index,participant_name,status,total_amount,commission_percent,commission_amount,payment_method,created_at,started_at,completed_at').in('status',['waiting','in_progress']).eq('queue_date',localQueueDate()).order('queue_date',{ascending:true}).order('queue_number',{ascending:true});
  if(result.error)throw new Error('Erro ao consultar fila: '+result.error.message);const rows=(result.data||[]).filter(row=>row.queue_date===localQueueDate());if(!rows.length)return [];
- const customerIds=Array.from(new Set(rows.map(r=>r.customer_id))),queueIds=rows.map(r=>r.id);
+ const customerIds=Array.from(new Set(rows.map(r=>r.customer_id).filter(Boolean))),queueIds=rows.map(r=>r.id);
  const lookups=await Promise.all([
-  db.from('customers').select('id,first_name,last_name').in('id',customerIds),
+  customerIds.length?db.from('customers').select('id,first_name,last_name').in('id',customerIds):{data:[],error:null},
   db.from('lacorte_queue_items').select('queue_id,service_name,unit_price').in('queue_id',queueIds),
   db.from('lacorte_queue_declines').select('queue_id,barber_id,declined_at,resolved_at,resolved_by,resolution_reason').in('queue_id',queueIds)
  ]);
@@ -696,11 +697,14 @@ async function openWalkInDialog(refresh){
   if(!['admin','barber'].includes(state.role)||content.querySelector('.payment-dialog-backdrop')) return;
   const overlay=document.createElement('div');
   overlay.className='payment-dialog-backdrop';
-  overlay.innerHTML='<section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-title"><h3 id="walkin-title">Adicionar cliente avulso</h3><form><label>Nome<input name="name" required maxlength="100" autocomplete="name"></label><label>Telefone com DDD<input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"></label><fieldset style="border:0;margin-top:14px;padding:0"><legend>Serviços do atendimento</legend><div data-options>Carregando serviços...</div></fieldset><p data-total></p><p role="alert" data-error></p><div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button type="submit" class="btn btn-primary" disabled>Adicionar à fila</button></div></form></section>';
+  overlay.innerHTML='<section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-title"><h3 id="walkin-title">Adicionar cliente avulso</h3><form><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" name="anonymous" style="width:auto;min-height:0;flex:none"> Atendimento sem cadastro</label><p class="muted" data-anonymous-note hidden>Registre somente o serviço e o pagamento. Não será criado um cliente.</p><div data-person><label>Nome<input name="name" required maxlength="100" autocomplete="name"></label><label>Telefone com DDD<input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"></label></div><fieldset style="border:0;margin-top:14px;padding:0"><legend>Serviços do atendimento</legend><div data-options>Carregando serviços...</div></fieldset><p data-total></p><p role="alert" data-error></p><div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button type="submit" class="btn btn-primary" disabled>Adicionar à fila</button></div></form></section>';
   content.append(overlay);
   const form=overlay.querySelector('form'),submit=form.querySelector('[type=submit]'),close=form.querySelector('[data-close]'),error=form.querySelector('[data-error]');
   let busy=false;
   const requestId=crypto.randomUUID();
+  const anonymous=form.elements.anonymous;
+  function syncMode(){const enabled=anonymous.checked;form.querySelector('[data-person]').hidden=enabled;form.querySelector('[data-anonymous-note]').hidden=!enabled;for(const field of [form.elements.name,form.elements.phone]){field.required=!enabled;field.disabled=enabled||busy;}submit.textContent=enabled?'Registrar serviço':'Adicionar à fila';}
+  anonymous.addEventListener('change',syncMode);syncMode();
   close.onclick=()=>{if(!busy)overlay.remove();};
   overlay.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy)overlay.remove();});
   form.elements.name.focus();
@@ -717,13 +721,18 @@ async function openWalkInDialog(refresh){
       e.preventDefault();if(busy)return;
       let phone=form.elements.phone.value.replace(/\D/g,'');if(/^55\d{10,11}$/.test(phone))phone=phone.slice(2);
       const name=form.elements.name.value.trim(),ids=selected();
-      if(name.length<2||!/^\d{10,11}$/.test(phone)||!ids.length||ids.length>13){error.textContent='Informe nome, telefone com DDD e até 13 serviços.';return;}
+      const noCustomer=anonymous.checked;
+      if((!noCustomer&&(name.length<2||!/^\d{10,11}$/.test(phone)))||!ids.length||ids.length>13){error.textContent=noCustomer?'Selecione de 1 a 13 serviços.':'Informe nome, telefone com DDD e até 13 serviços.';return;}
       busy=true;Array.from(form.elements).forEach(el=>el.disabled=true);error.textContent='Adicionando à fila...';
       try{
-        const response=await db.rpc('lacorte_staff_add_walkin',{p_name:name,p_phone:phone,p_service_ids:ids,p_request_id:requestId});
+        const response=noCustomer?await db.rpc('lacorte_staff_add_unregistered',{p_service_ids:ids,p_request_id:requestId}):await db.rpc('lacorte_staff_add_walkin',{p_name:name,p_phone:phone,p_service_ids:ids,p_request_id:requestId});
         if(response.error)throw response.error;
-        overlay.remove();refresh();
-      }catch(err){busy=false;Array.from(form.elements).forEach(el=>el.disabled=false);update();error.textContent='Não foi possível adicionar: '+err.message;}
+        overlay.remove();
+        if(noCustomer&&response.data?.status==='in_progress'){
+          if(state.role==='barber')await renderBarberPayment(response.data.queue_id);
+          else await openPaymentMethodDialog(response.data.queue_id,content,refresh);
+        }else refresh();
+      }catch(err){busy=false;Array.from(form.elements).forEach(el=>el.disabled=false);syncMode();update();error.textContent='Não foi possível adicionar: '+err.message;}
     };
   }catch(err){error.textContent='Não foi possível carregar os serviços: '+err.message;}
 }
