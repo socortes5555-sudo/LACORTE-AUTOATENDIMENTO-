@@ -853,16 +853,16 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
  if(!target.isConnected || state.role === null) return;
  if(queueResult.error||checkoutResult.error){alert("Não foi possível carregar o atendimento: "+(queueResult.error||checkoutResult.error).message);return;}
  const queue=queueResult.data||{};
- const barberResult=await db.from("barbers").select("id,name").eq("id",queue.barber_id).single();
+ const barberResult=await db.from("barbers").select("id,name").eq("active",true).order("name");
  if(!target.isConnected||state.role!=="admin")return;
- if(barberResult.error||!barberResult.data){alert("Não foi possível identificar o barbeiro responsável.");return;}
+ if(barberResult.error||!barberResult.data?.length){alert("Não foi possível identificar o barbeiro responsável.");return;}
  const checkout=checkoutResult.data||{},prepaid=Number(checkout.prepaid_amount||0);let gross=(checkout.items||[]).reduce((sum,i)=>sum+Number(i.price),0);
  const previousDiscount=Number(queue.discount_amount||0);
  const initialNet=Math.max(0,gross-previousDiscount);
  const overlay=document.createElement("div");
  overlay.className="payment-dialog-backdrop";
  overlay.innerHTML='<section class="payment-dialog"><h3>FINALIZAR ATENDIMENTO</h3>'+
-  '<label>Barbeiro responsável pelo atendimento<select data-finish-barber required><option value="">Selecione o barbeiro</option><option value="'+safe(barberResult.data.id)+'">'+safe(barberResult.data.name)+'</option></select></label>'+
+  '<label>Barbeiro responsável pelo atendimento<select data-finish-barber required><option value="">Selecione o barbeiro</option>'+barberResult.data.map(b=>'<option value="'+safe(b.id)+'"'+(String(b.id)===String(queue.barber_id)?' selected':'')+'>'+safe(b.name)+'</option>').join('')+'</select></label>'+
   '<div class="summary-row"><span>Valor dos serviços</span><strong id="payment-gross">'+money(gross)+'</strong></div>'+
   '<label for="payment-discount">Desconto (R$)</label><input id="payment-discount" type="number" min="0" max="'+gross.toFixed(2)+'" step="0.01" value="'+previousDiscount.toFixed(2)+'">'+
   '<div class="summary-row"><span>Total a receber</span><strong id="payment-net">'+money(initialNet)+'</strong></div>'+
@@ -901,7 +901,7 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   const message=balance===0?"Valores conferem.":balance>0?"Falta receber "+money(balance):"Há "+money(Math.abs(balance))+" a mais que o total.";
   overlay.querySelector("#payment-balance").textContent=message;
   overlay.querySelector("#payment-balance").style.color=balance===0?"#8ed6a2":"#ff9b55";
-  confirmButton.disabled=finishBarber.value!==String(queue.barber_id)||balance!==0||discount<0||discount>gross||!editor.ids().length||Number(pixInput.value||0)+.001<pixRequired||(refund>0&&!refundCheck.checked);
+  confirmButton.disabled=!barberResult.data.some(b=>String(b.id)===finishBarber.value)||balance!==0||discount<0||discount>gross||!editor.ids().length||Number(pixInput.value||0)+.001<pixRequired||(refund>0&&!refundCheck.checked);
  }
  finishBarber.addEventListener("change",updatePaymentPreview);
  discountInput.addEventListener("input",updatePaymentPreview);
@@ -909,7 +909,7 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
  refundCheck.onchange=updatePaymentPreview;
  overlay.querySelector("[data-close]").addEventListener("click",()=>overlay.remove());
  confirmButton.addEventListener("click",async function(){
-  if(finishBarber.value!==String(queue.barber_id))return;
+  if(!barberResult.data.some(b=>String(b.id)===finishBarber.value))return;
   const discount=Math.round((Number(discountInput.value)||0)*100)/100;
   const payments=amounts();
   const net=Math.round((gross-discount)*100)/100;
@@ -918,7 +918,7 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   if(net>0&&!payments.length){overlay.querySelector("#payment-error").textContent="Informe pelo menos uma forma de pagamento.";return;}
   this.disabled=true;
   editor.setDisabled(true);
-  const result=await db.rpc('lacorte_finish_checkout_edited',{p_queue_id:queueId,p_service_ids:editor.ids(),p_discount_amount:discount,p_payments:payments,p_observation:reservationText(queue.observation)||null,p_products:[],p_refund_confirmed:refundCheck.checked});
+  const result=await db.rpc('lacorte_admin_finish_checkout',{p_queue_id:queueId,p_barber_id:finishBarber.value,p_service_ids:editor.ids(),p_discount_amount:discount,p_payments:payments,p_observation:reservationText(queue.observation)||null,p_products:[],p_refund_confirmed:refundCheck.checked});
   if(result.error){this.disabled=false;editor.setDisabled(false);overlay.querySelector("#payment-error").textContent="Não foi possível finalizar: "+result.error.message;return;}
   overlay.remove();
   refresh();
