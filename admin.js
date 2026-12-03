@@ -1243,14 +1243,14 @@ async function renderAdminQueue(target){
         : '';
       const isProgress=row.status==="in_progress";
       const canStart=row.status==="waiting"&&!row.barber_id&&!needsAdminResolution;
-      const canFinish=isProgress&&row.barber_id===state.barberId;
+      const canFinish=isProgress&&Boolean(row.barber_id);
       const action=canStart
         ? '<button type="button" class="is-primary" data-start="'+safe(row.id)+'">Iniciar</button>'
         : canFinish
           ? '<button type="button" class="is-primary" data-finish="'+safe(row.id)+'">Finalizar</button>'
           : isProgress ? '<span class="lc-queue-assigned">Em atendimento</span>' : '';
       return '<article class="lc-queue-row"><div class="lc-queue-ticket">#'+safe(queueTicketNumber(row))+'</div>'+
-        '<div class="lc-queue-details"><strong>'+safe(queuePersonLabel(row,name))+'</strong><span>'+service+'</span>'+declinedBy+resolutionNotice+resolvedBy+'</div>'+
+        '<div class="lc-queue-details"><strong>'+safe(queuePersonLabel(row,name))+'</strong><span>'+service+(isProgress?" • "+safe(activeBarbers.find(barber=>String(barber.id)===String(row.barber_id))?.name||"Barbeiro responsável"):"")+'</span>'+declinedBy+resolutionNotice+resolvedBy+'</div>'+
         '<div class="lc-queue-actions"><strong class="lc-queue-value">'+money(Number(row.total_amount||0))+'</strong>'+action+resolutionAction+
         (row.status==='waiting' ? '<button type="button" class="is-secondary" data-absent="'+safe(row.id)+'">Retirar da fila</button>' : '')+
         (row.status==="in_progress" ? '<button type="button" class="is-secondary" data-cancel="'+safe(row.id)+'">Cancelar atendimento</button>' : '')+
