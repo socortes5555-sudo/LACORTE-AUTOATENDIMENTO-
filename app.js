@@ -702,6 +702,14 @@ async function openWalkInDialog(refresh){
   overlay.innerHTML='<section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-title"><h3 id="walkin-title">Adicionar cliente avulso</h3><form><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" name="anonymous" style="width:auto;min-height:0;flex:none"> Atendimento sem cadastro</label><p class="muted" data-anonymous-note hidden>Registre somente o serviço e o pagamento. Não será criado um cliente.</p><fieldset data-customer-mode style="border:0;padding:0"><legend>Cliente</legend><label style="display:flex;align-items:center;gap:10px"><input type="radio" name="customer_mode" value="existing" checked style="width:auto;min-height:0;flex:none"> Cliente já cadastrado</label><label style="display:flex;align-items:center;gap:10px"><input type="radio" name="customer_mode" value="new" style="width:auto;min-height:0;flex:none"> Novo cliente</label></fieldset><div data-existing><label>Nome ou telefone<input name="search_customer" type="search" maxlength="120" autocomplete="off" placeholder="Digite o nome ou celular"></label><button type="button" class="btn btn-secondary" data-search-customer>Buscar cliente</button><p class="muted" role="status" data-search-status>Digite pelo menos 3 letras ou 4 números.</p><div data-search-results></div></div><div data-person hidden><label>Nome<input name="name" required maxlength="100" autocomplete="name"></label><label>Telefone com DDD<input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"></label><label>CPF<input name="cpf" type="password" inputmode="numeric" autocomplete="off" required minlength="11" maxlength="14" placeholder="Somente números"></label><small class="muted">CPF protegido. Consulta exclusiva do administrador.</small></div><fieldset style="border:0;margin-top:14px;padding:0"><legend>Serviços do atendimento</legend><div data-options>Carregando serviços...</div></fieldset><p data-total></p><p role="alert" data-error></p><div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button type="submit" class="btn btn-primary" disabled>Adicionar à fila</button></div></form></section>';
   content.append(overlay);
   const form=overlay.querySelector('form'),submit=form.querySelector('[type=submit]'),close=form.querySelector('[data-close]'),error=form.querySelector('[data-error]');
+  if(state.role==='admin'){
+    const cpf=form.elements.cpf, toggle=document.createElement('button');
+    toggle.type='button';toggle.className='btn btn-outline';toggle.setAttribute('aria-label','Mostrar CPF');toggle.setAttribute('aria-pressed','false');
+    const drawEye=()=>{const visible=cpf.type==='text';toggle.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'+(visible?'<path d="M3 3 21 21"/>':'')+'</svg>';toggle.setAttribute('aria-label',visible?'Ocultar CPF':'Mostrar CPF');toggle.setAttribute('aria-pressed',String(visible));};
+    toggle.onclick=()=>{cpf.type=cpf.type==='password'?'text':'password';drawEye();};
+    cpf.after(toggle);drawEye();
+    form.addEventListener('change',e=>{if(e.target.name==='customer_mode'||e.target.name==='anonymous'){cpf.type='password';drawEye();}});
+  }
   let busy=false,selectedCustomer=null,searchSequence=0,searchTimer,catalog=[];
   const requestId=crypto.randomUUID();
   const anonymous=form.elements.anonymous;
@@ -841,16 +849,20 @@ function mountCheckoutServiceEditor(container,checkout,onChange){
 }
 async function openPaymentMethodDialog(queueId, target = content, refresh = renderQueueDashboard){
  if(state.role === "barber") return renderBarberPayment(queueId);
- const [queueResult,checkoutResult]=await Promise.all([db.from("lacorte_queue").select("gross_amount,total_amount,discount_amount,observation").eq("id",queueId).single(),db.rpc('lacorte_checkout_context',{p_queue_id:queueId})]);
+ const [queueResult,checkoutResult]=await Promise.all([db.from("lacorte_queue").select("gross_amount,total_amount,discount_amount,observation,barber_id").eq("id",queueId).single(),db.rpc('lacorte_checkout_context',{p_queue_id:queueId})]);
  if(!target.isConnected || state.role === null) return;
  if(queueResult.error||checkoutResult.error){alert("Não foi possível carregar o atendimento: "+(queueResult.error||checkoutResult.error).message);return;}
  const queue=queueResult.data||{};
+ const barberResult=await db.from("barbers").select("id,name").eq("id",queue.barber_id).single();
+ if(!target.isConnected||state.role!=="admin")return;
+ if(barberResult.error||!barberResult.data){alert("Não foi possível identificar o barbeiro responsável.");return;}
  const checkout=checkoutResult.data||{},prepaid=Number(checkout.prepaid_amount||0);let gross=(checkout.items||[]).reduce((sum,i)=>sum+Number(i.price),0);
  const previousDiscount=Number(queue.discount_amount||0);
  const initialNet=Math.max(0,gross-previousDiscount);
  const overlay=document.createElement("div");
  overlay.className="payment-dialog-backdrop";
  overlay.innerHTML='<section class="payment-dialog"><h3>FINALIZAR ATENDIMENTO</h3>'+
+  '<label>Barbeiro responsável pelo atendimento<select data-finish-barber required><option value="">Selecione o barbeiro</option><option value="'+safe(barberResult.data.id)+'">'+safe(barberResult.data.name)+'</option></select></label>'+
   '<div class="summary-row"><span>Valor dos serviços</span><strong id="payment-gross">'+money(gross)+'</strong></div>'+
   '<label for="payment-discount">Desconto (R$)</label><input id="payment-discount" type="number" min="0" max="'+gross.toFixed(2)+'" step="0.01" value="'+previousDiscount.toFixed(2)+'">'+
   '<div class="summary-row"><span>Total a receber</span><strong id="payment-net">'+money(initialNet)+'</strong></div>'+
@@ -871,6 +883,7 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
  const discountInput=overlay.querySelector("#payment-discount");
  const amountInputs=Array.from(overlay.querySelectorAll("[data-payment]"));
  const confirmButton=overlay.querySelector("[data-confirm]");
+ const finishBarber=overlay.querySelector("[data-finish-barber]");
  const pixInput=amountInputs.find(i=>i.dataset.payment==='pix');let previousNet=initialNet;
  const editor=mountCheckoutServiceEditor(serviceSection,checkout,()=>{const auto=amountInputs.every(i=>i===pixInput||!Number(i.value))&&Math.abs(Number(pixInput.value||0)-previousNet)<.005;gross=editor.subtotal();discountInput.max=gross.toFixed(2);if(auto)pixInput.value=Math.max(0,gross-Number(discountInput.value||0)).toFixed(2);updatePaymentPreview();});
  function amounts(){
@@ -888,13 +901,15 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   const message=balance===0?"Valores conferem.":balance>0?"Falta receber "+money(balance):"Há "+money(Math.abs(balance))+" a mais que o total.";
   overlay.querySelector("#payment-balance").textContent=message;
   overlay.querySelector("#payment-balance").style.color=balance===0?"#8ed6a2":"#ff9b55";
-  confirmButton.disabled=balance!==0||discount<0||discount>gross||!editor.ids().length||Number(pixInput.value||0)+.001<pixRequired||(refund>0&&!refundCheck.checked);
+  confirmButton.disabled=finishBarber.value!==String(queue.barber_id)||balance!==0||discount<0||discount>gross||!editor.ids().length||Number(pixInput.value||0)+.001<pixRequired||(refund>0&&!refundCheck.checked);
  }
+ finishBarber.addEventListener("change",updatePaymentPreview);
  discountInput.addEventListener("input",updatePaymentPreview);
  amountInputs.forEach(input=>input.addEventListener("input",updatePaymentPreview));
  refundCheck.onchange=updatePaymentPreview;
  overlay.querySelector("[data-close]").addEventListener("click",()=>overlay.remove());
  confirmButton.addEventListener("click",async function(){
+  if(finishBarber.value!==String(queue.barber_id))return;
   const discount=Math.round((Number(discountInput.value)||0)*100)/100;
   const payments=amounts();
   const net=Math.round((gross-discount)*100)/100;
