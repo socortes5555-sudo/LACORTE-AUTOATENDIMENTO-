@@ -37,18 +37,19 @@ async function renderAdminReports(view="reports", target){
   if(state.role !== "admin") return;
   const embedded = target;
   target = openAdminSection(target, view, view === "history" ? "Histórico de atendimentos" : "Relatórios e faturamento",
-    view === "history" ? "Consulte os registros de todos os atendimentos da barbearia." : "Acompanhe resultados, serviços e comissões por período.",
+    view === "history" ? "Consulte os atendimentos concluídos da barbearia." : "Acompanhe resultados, serviços e comissões por período.",
     "Relatórios exclusivos do administrador • Valores financeiros consideram somente atendimentos concluídos.");
   const isCurrent = showAdminLoading(target, "Carregando relatórios...");
   let range;
   try {
     range = reportDateRange();
-    const queueResult = await db.from("lacorte_queue")
+    let queueQuery = db.from("lacorte_queue")
       .select("id,customer_id,barber_id,queue_date,queue_number,group_ticket_number,group_id,participant_index,participant_name,status,total_amount,gross_amount,discount_amount,commission_percent,commission_amount,payment_method,created_at,completed_at,cancelled_at,cancel_reason")
-      .gte("queue_date",range.start).lte("queue_date",range.end)
-      .order("queue_date",{ascending:true}).order("created_at",{ascending:true});
+      .gte("queue_date",range.start).lte("queue_date",range.end);
+    queueQuery = view === "history" ? queueQuery.eq("status","completed") : queueQuery.neq("status","cancelled");
+    const queueResult = await queueQuery.order("queue_date",{ascending:true}).order("created_at",{ascending:true});
     if(queueResult.error) throw new Error("Não foi possível consultar os atendimentos: "+queueResult.error.message);
-    const rows = queueResult.data || [];
+    const rows = (queueResult.data || []).filter(row=>view==="history"?row.status==="completed":row.status!=="cancelled");
     const completedRows = rows.filter(function(row){return row.status === "completed";});
     const barberResult = await db.from("barbers").select("id,name,active").order("name");
     if(barberResult.error) throw new Error("Não foi possível consultar os barbeiros: "+barberResult.error.message);
@@ -103,8 +104,7 @@ async function renderAdminReports(view="reports", target){
     const counts = {
       completed:completedRows.length,
       waiting:rows.filter(function(row){return row.status==="waiting";}).length,
-      in_progress:rows.filter(function(row){return row.status==="in_progress";}).length,
-      cancelled:rows.filter(function(row){return row.status==="cancelled";}).length
+      in_progress:rows.filter(function(row){return row.status==="in_progress";}).length
     };
     const daily = {};
     const cursorDates = [];
@@ -189,7 +189,7 @@ async function renderAdminReports(view="reports", target){
       '<button class="btn btn-primary" type="submit">APLICAR PERÍODO</button></form>';
 
     if(view === "history"){
-      html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>REGISTROS DO PERÍODO</h3><p class="muted">Todos os atendimentos da barbearia, com status e responsável.</p></div><strong>'+rows.length+' registro(s)</strong></div>'+
+      html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>REGISTROS DO PERÍODO</h3><p class="muted">Somente atendimentos concluídos, com responsável.</p></div><strong>'+rows.length+' registro(s)</strong></div>'+
         (rows.length
           ? '<div class="admin-history-records">'+history+'</div>'+(rows.length>adminHistoryLimit?'<button type="button" class="btn btn-secondary" data-more-history>Carregar mais atendimentos</button>':'')
           : '<p class="muted">Nenhum atendimento encontrado neste período.</p>')+
@@ -224,8 +224,7 @@ async function renderAdminReports(view="reports", target){
       const statusItems=[
         {label:"Aguardando",value:counts.waiting},
         {label:"Em atendimento",value:counts.in_progress},
-        {label:"Concluídos",value:counts.completed},
-        {label:"Cancelados",value:counts.cancelled}
+        {label:"Concluídos",value:counts.completed}
       ];
       html += '<section class="summary report-chart"><h3>STATUS DOS ATENDIMENTOS</h3>'+reportPieChart(statusItems,function(value){return String(value)+" atend.";})+'</section>';
     }
