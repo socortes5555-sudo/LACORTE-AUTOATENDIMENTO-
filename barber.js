@@ -126,7 +126,7 @@ async function renderBarberHistory(){
     const period=barberHistoryPeriod;
     const day=barberHistoryDate||localQueueDate();
     const range=period==='today'?{start:day,end:day,label:barberDateLabel(day)}:reportDateRange(period);
-    const rows=(await loadBarberReportRows(range,false)).filter(row=>["completed","cancelled"].includes(row.status));
+    const rows=(await loadBarberReportRows(range)).filter(row=>row.status==="completed");
     const {names,services}=await loadBarberHistoryDetails(rows);
     if(!main.isConnected) return;
     rows.sort((a,b)=>String(b.completed_at||b.created_at).localeCompare(String(a.completed_at||a.created_at)));
