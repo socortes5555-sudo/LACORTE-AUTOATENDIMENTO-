@@ -397,6 +397,14 @@ function renderBarberProfile(){
 }
 
 let barberReportPeriod = "today";
+let barberCustomReportRange = null;
+function barberReportRange(period){
+  if(period!=="custom") return reportDateRange(period);
+  const today=localQueueDate();
+  const {start,end}=barberCustomReportRange||{start:today,end:today};
+  if(!start||!end||start>end||end>today) throw new Error("Informe um período válido.");
+  return {start,end,label:"Período personalizado"};
+}
 let barberHistoryPeriod = "today";
 
 async function loadBarberReportRows(range, completedOnly = true){
@@ -428,7 +436,7 @@ async function renderBarberReports(){
   const loading = content.firstElementChild;
   try{
     const period = barberReportPeriod;
-    const range = reportDateRange(period);
+    const range = barberReportRange(period);
     const done = await loadBarberReportRows(range);
     const queueIds = done.map(row=>row.id);
     const serviceNames = {}, paymentsByQueue = {};
@@ -461,7 +469,7 @@ async function renderBarberReports(){
       }
       (serviceNames[row.id]||[]).forEach(name=>serviceCounts[name]=(serviceCounts[name]||0)+1);
     }
-    const periods = {today:"Dia",week:"Semana",fortnight:"Quinzena",month:"Mês"};
+    const periods = {today:"Dia",week:"Semana",fortnight:"Quinzena",month:"Mês",custom:"Personalizado"};
     const tabs = Object.entries(periods).map(([key,label])=>'<button type="button" data-barber-period="'+key+
       '" aria-pressed="'+(period===key)+'">'+label+'</button>').join("");
     const dateLabel = date=>date.slice(8)+"/"+date.slice(5,7)+"/"+date.slice(0,4);
@@ -479,10 +487,11 @@ async function renderBarberReports(){
       safe(name)+'</span><strong>'+count+'</strong></div><meter min="0" max="'+highest+'" value="'+count+
       '" aria-label="'+safe(name)+', '+count+' serviço(s)"></meter></div>').join("") ||
       '<p class="barber-chart-empty">Nenhum serviço concluído neste período.</p>';
+    const dateFields=period==="custom"?'<form data-barber-custom-range class="report-filter"><div class="report-date-fields"><label>Data inicial<input type="date" name="start" required max="'+safe(localQueueDate())+'" value="'+safe(range.start)+'"></label><label>Data final<input type="date" name="end" required max="'+safe(localQueueDate())+'" value="'+safe(range.end)+'"></label></div><p class="muted" role="alert" data-range-error></p><button type="submit" class="btn btn-primary">Aplicar período</button></form>':"";
     let html = '<section class="summary barber-report-filter"><div><span class="eyebrow">SEUS RESULTADOS</span>'+
       '<h3>'+periods[period]+'</h3><p>'+safe(range.label)+' · '+dateLabel(range.start)+
       (range.start===range.end ? "" : " a "+dateLabel(range.end))+'</p></div>'+
-      '<nav class="barber-periods" aria-label="Período dos relatórios">'+tabs+'</nav></section>'+
+      '<nav class="barber-periods" aria-label="Período dos relatórios">'+tabs+'</nav>'+dateFields+'</section>'+
       '<div class="report-kpis barber-report-kpis">'+metrics+'</div>'+
       '<div class="barber-chart-grid">'+
       '<section class="summary barber-chart"><div class="barber-chart-heading"><div><h3>Formas de pagamento</h3>'+
@@ -496,6 +505,12 @@ async function renderBarberReports(){
       professionalNavigation("reports")+'<main class="professional-main"><h1>Meus relatórios</h1>'+html+'</main>');
     if(state.role === "admin") bindAdminNavigation();
     else bindProfessionalNavigation();
+    const customForm=content.querySelector("[data-barber-custom-range]");
+    if(customForm) customForm.addEventListener("submit",event=>{
+      event.preventDefault();const start=customForm.elements.start.value,end=customForm.elements.end.value;
+      if(!start||!end||start>end||end>localQueueDate()){customForm.querySelector("[data-range-error]").textContent="Confira as datas do período.";return;}
+      barberCustomReportRange={start,end};renderBarberReports();
+    });
     content.querySelectorAll("[data-barber-period]").forEach(button=>{
       button.addEventListener("click",()=>{
         barberReportPeriod = button.dataset.barberPeriod;
