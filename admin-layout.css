@@ -99,3 +99,16 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:11px}fieldset{min-wi
 .lacorte-team-compact button,.lacorte-team-compact .admin-check{grid-column:1/-1}
 .lacorte-team-compact[hidden],.admin-reveal-content[hidden]{display:none!important}
 @media(max-width:520px){.lacorte-team-compact{grid-template-columns:1fr}}
+
+/* Avulsos: cartões de serviço no estilo do totem, com seleção por toque. */
+.payment-dialog[aria-labelledby="walkin-title"]{width:min(860px,100%);padding:clamp(14px,3vw,24px)}
+.payment-dialog[aria-labelledby="walkin-title"] label,.payment-dialog[aria-labelledby="walkin-title"] legend,.payment-dialog[aria-labelledby="walkin-title"] .muted{font-size:14px;line-height:1.45}
+.payment-dialog[aria-labelledby="walkin-title"] .btn{font-size:14px;min-height:44px}
+.payment-dialog[aria-labelledby="walkin-title"] [data-options]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.payment-dialog[aria-labelledby="walkin-title"] [data-options] label{display:grid!important;grid-template-columns:18px minmax(0,1fr);align-items:center!important;gap:5px 9px!important;min-height:84px;padding:10px;margin:0!important;border:1px solid #555;border-radius:11px;background:#242424;color:#f7f7f7;font-size:15px;font-weight:700;cursor:pointer;overflow-wrap:anywhere}
+.payment-dialog[aria-labelledby="walkin-title"] [data-options] label:has(input:checked){border-color:#ff8128;box-shadow:inset 0 0 0 1px #ff8128;background:#302116}
+.payment-dialog[aria-labelledby="walkin-title"] [data-options] input{width:18px!important;height:18px;min-height:18px!important;padding:0;accent-color:#ff8128;grid-row:1}
+.walkin-service-price{grid-column:2;color:#ffad65;font-size:15px}
+.payment-dialog[aria-labelledby="walkin-title"] [data-total]{font-size:18px;font-weight:700;color:#ffad65;margin-top:14px}
+@media(min-width:720px){.payment-dialog[aria-labelledby="walkin-title"] [data-options]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:350px){.payment-dialog[aria-labelledby="walkin-title"] [data-options]{grid-template-columns:1fr}}
