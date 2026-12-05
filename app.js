@@ -1470,7 +1470,7 @@ async function renderStaffBookings(){
     if(!shown.length){list.textContent='Nenhuma reserva na fila neste período.';return;}
     for(const r of shown){
       const card=document.createElement('article');card.className='summary';card.style.marginTop='12px';
-      const h=document.createElement('h3');h.textContent=label(r.starts_at)+' • '+r.customer_name;
+      const h=document.createElement('h3');h.textContent=label(r.advanced_from_at||r.starts_at)+' • '+r.customer_name;
       const lines=document.createElement('p');lines.textContent=r.services+' · '+money(Number(r.amount))+' · '+r.barber_name;
       const status=document.createElement('p');status.textContent=({pending:'Aguardando Pix',paid:'PAGO — aguarda chegada',arrived:r.queue_status==='completed'?'Concluído':r.queue_status==='cancelled'?'Atendimento cancelado':'Chegada validada • Senha #'+r.ticket_number,expired:'Reserva expirada — verificar pagamento',cancelled:'Cancelado'})[r.status]||r.status;card.append(h,lines,status);
       if(isAdmin){const cpf=document.createElement('p');cpf.textContent='CPF: '+(bookingCpfById[r.id]||'Não informado');card.append(cpf);}
@@ -1479,7 +1479,7 @@ async function renderStaffBookings(){
       if(isAdmin&&r.status==='pending')button('Confirmar Pix e liberar código',async()=>{if(!confirm('Confirma que recebeu '+money(Number(r.amount))+' na conta?'))return;await rpc('confirm',{id:r.id});await load()});
       if(isAdmin&&['pending','expired'].includes(r.status))button('Cancelar pedido não pago',async()=>{if(!confirm('Cancelar somente se não houve pagamento?'))return;await rpc('cancel',{id:r.id});await load()});
       if(r.status==='paid'){
-        if(r.forecast_updated_at){const forecast=document.createElement('p');forecast.style.color='#ff7900';forecast.textContent='Previsão atual: '+label(r.estimated_at||r.starts_at)+' • '+(Number(r.people_ahead)||0)+' atendimento(s) à frente';card.append(forecast);}
+        if(r.forecast_updated_at){const forecast=document.createElement('p');forecast.style.color='#ff7900';forecast.textContent='Horário fixo: '+label(r.starts_at)+' • Só iniciar serviços que terminem antes da reserva.'+(r.estimated_at&&new Date(r.estimated_at)>new Date(r.starts_at)?' Atenção: atendimento em andamento pode causar atraso.':'');card.append(forecast);}
         const input=document.createElement('input');input.placeholder='Código apresentado pelo cliente';input.maxLength=10;input.autocomplete='off';input.setAttribute('aria-label','Código de chegada');card.append(input);
         button('Validar código e iniciar atendimento',async()=>{const code=input.value.trim().toUpperCase();if(!code)throw new Error('Informe o código do cliente.');const result=await rpc('arrive',{id:r.id,code});alert('Chegada validada. Pagamento confirmado. Atendimento #'+result.ticket_number+' iniciado para '+r.barber_name+'.');if(isAdmin)renderAdminQueue();else renderBarberQueue()});
         if(new Date(r.starts_at)>new Date()&&new Date(r.starts_at).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})===localQueueDate()){
@@ -1499,7 +1499,7 @@ async function appendUpcomingBookingNotice(target){
     const upcoming=(res.data||[]).filter(r=>r.status==='paid'&&new Date(r.arrival_deadline||r.starts_at)>=new Date()&&new Date(r.starts_at)-Date.now()<=3600000);
     if(!upcoming.length)return;
     const banner=document.createElement('section');banner.className='summary';banner.style.borderLeft='4px solid #ff7900';const title=document.createElement('h3');title.textContent='Horários reservados próximos';banner.append(title);
-    for(const r of upcoming){const p=document.createElement('p');const fmt=v=>new Date(v).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});p.textContent=fmt(r.starts_at)+(r.estimated_at&&new Date(r.estimated_at)>new Date(r.starts_at)?' → previsão '+fmt(r.estimated_at):'')+' • '+r.customer_name+' • '+r.barber_name+' • Pix confirmado';banner.append(p);}
+    for(const r of upcoming){const p=document.createElement('p');const fmt=v=>new Date(v).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});p.textContent=fmt(r.starts_at)+(r.estimated_at&&new Date(r.estimated_at)>new Date(r.starts_at)?' • atenção: possível atraso':' • horário fixo')+' • '+r.customer_name+' • '+r.barber_name+' • Pix confirmado';banner.append(p);}
     const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent='Abrir reservas da fila';b.onclick=renderStaffBookings;banner.append(b);target.prepend(banner);
   }catch(e){console.warn('Reservas da fila indisponíveis',e)}
 }
