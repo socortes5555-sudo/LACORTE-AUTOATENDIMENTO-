@@ -1,6 +1,6 @@
 // LaCorte Online: instalacao independente e fallback offline somente da interface publica.
 // Nunca armazenar respostas da API, pedidos, sessoes ou dados pessoais.
-const CACHE = 'lacorte-online-shell-v15';
+const CACHE = 'lacorte-online-shell-v16';
 const SHELL = new URL('./', self.registration.scope).href;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -17,7 +17,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key.startsWith('lacorte-online-shell-') && key !== CACHE) await caches.delete(key);
+      if (/^lacorte[-_]/i.test(key) && key !== CACHE) await caches.delete(key);
     }
     await self.clients.claim();
   })());
@@ -38,7 +38,7 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (request.destination === 'script' || request.destination === 'style' || url.pathname.endsWith('.webmanifest')) {
-    event.respondWith(fetch(request, { cache: 'no-store' }));
+    event.respondWith(fetch(request, { cache: /^[a-f0-9]{16}$/i.test(url.searchParams.get('v')||'') ? 'default' : 'no-store' }));
   }
 });
 // Push da fila não carrega código de chegada na tela bloqueada.
