@@ -930,6 +930,18 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
  updatePaymentPreview();
 }
 
+// Persist only the current section, never credentials or operational data.
+const staffViews={admin:['queue','fila','online-orders','bookings','history','customers','services','manage','plans','reports','settings','visual'],barber:['queue','bookings','history','reports','profile']};
+function staffViewKey(){return state.user?.id&&state.role?'lacorte-staff-view:'+state.user.id+':'+state.role:null;}
+function rememberStaffView(view){const key=staffViewKey();if(key&&staffViews[state.role]?.includes(view))try{sessionStorage.setItem(key,view)}catch{}}
+function restoreStaffView(){const key=staffViewKey();let saved='queue';try{if(key)saved=sessionStorage.getItem(key)||'queue'}catch{}if(!staffViews[state.role]?.includes(saved))saved='queue';
+ if(state.role==='admin'){adminView=saved;if(saved==='fila')return renderAdminQueue();if(saved==='online-orders')return renderAdminOnlineOrders();return renderQueueDashboard();}
+ professionalView=saved;if(saved==='history')return renderBarberHistory();if(saved==='reports')return renderBarberReports();if(saved==='profile')return renderBarberProfile();return renderQueueDashboard();
+}
+function showStaffStartup(message='Restaurando seu acesso...'){
+ setAppMode(false);setHeader('LACORTE','Carregando painel','Aguarde a verificação da sessão.');
+ content.textContent=message;actions.replaceChildren();notice.textContent='';
+}
 async function routeAuthenticatedUser(user){
   barberProfile = {};
   barberProfileError = "";
@@ -966,7 +978,8 @@ async function routeAuthenticatedUser(user){
 
   if (isStaffRole) {
     const profileCheck=await db.from("barbers").select("active").eq("id",roleResult.data.barber_id).maybeSingle();
-    if(profileCheck.error||!profileCheck.data||profileCheck.data.active!==true){
+    if(profileCheck.error){showStaffStartup('Não foi possível consultar o perfil. Verifique a conexão e atualize a página.');return;}
+    if(!profileCheck.data||profileCheck.data.active!==true){
       await db.auth.signOut({scope:"local"});
       state.user=null;state.role=null;state.barberId=null;
       renderStaffLogin("Seu acesso profissional está desativado. Procure o administrador.");
@@ -975,8 +988,7 @@ async function routeAuthenticatedUser(user){
     state.role = roleResult.data.role;
     state.barberId = roleResult.data.barber_id;
     try {
-      await loadCatalogs();
-      if(state.role === "barber") await loadBarberProfile();
+      await Promise.all([loadCatalogs(),state.role === 'barber'?loadBarberProfile():Promise.resolve()]);
       subscribeToQueueRealtime();
     } catch (error) {
       setAppMode(true);
@@ -985,7 +997,7 @@ async function routeAuthenticatedUser(user){
       dashboardActions();
       return;
     }
-    renderQueueDashboard();
+    restoreStaffView();
     return;
   }
 
@@ -1309,15 +1321,16 @@ async function initLaCorte(){
     return;
   }
   if(STAFF_PORTAL){
+    showStaffStartup();
     if(!await handleStaffAuthCallback()){
       const staffSession=await db.auth.getSession();
-      if(staffSession.error){renderStaffLogin("Não foi possível verificar a sessão. Entre novamente.");return;}
+      if(staffSession.error){showStaffStartup("Não foi possível verificar a sessão. Verifique a conexão e atualize a página.");return;}
       if(staffSession.data&&staffSession.data.session) await routeAuthenticatedUser(staffSession.data.session.user);
       else if(new URLSearchParams(window.location.search).get("setup")==="1") renderStaffPasswordSetup();
       else renderStaffLogin();
     }
     db.auth.onAuthStateChange(function(event){
-      if(event==="SIGNED_OUT"){stopQueueRealtime();renderStaffLogin();}
+      if(event==="SIGNED_OUT"){const key=staffViewKey();try{if(key)sessionStorage.removeItem(key)}catch{}stopQueueRealtime();renderStaffLogin();}
     });
     return;
   }
