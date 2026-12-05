@@ -173,9 +173,14 @@ async function renderAdminReports(view="reports", target){
         (productLines ? '<ul aria-label="Produtos vendidos">'+productLines+'</ul>' : '')+
         '</div></details>'+ (row.status!=="cancelled" ? '<button type="button" class="btn btn-secondary" data-cancel-appointment="'+safe(row.id)+'">Cancelar atendimento</button>' : '')+'</article>';
     };
-    const historyGroups = view === "history" ? Array.from(new Set(["barbeiro-1","barbeiro-2", ...((barberResult.data||[]).map(b=>b.id)), ...rows.map(row=>row.barber_id||"unassigned")])).filter(id=>id==="barbeiro-1"||id==="barbeiro-2"||rows.some(row=>(row.barber_id||"unassigned")===id)).map(id=>({id,name:id==="barbeiro-1"?"Meus atendimentos":(id==="unassigned"?"Sem barbeiro identificado":(barberById[id]||id)),rows:rows.filter(row=>(row.barber_id||"unassigned")===id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))})) : [];
+    // The owner and José always occupy the first row; other professionals never displace them.
+    const team = barberResult.data || [];
+    const jose = team.find(b=>String(b.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/\s+/).includes("jose")) || team.find(b=>b.id==="barbeiro-2");
+    const primaryIds = ["barbeiro-1", jose?.id || "barbeiro-2"];
+    const otherIds = [...new Set(rows.map(row=>row.barber_id||"unassigned"))].filter(id=>!primaryIds.includes(id));
+    const historyGroups = view === "history" ? [...primaryIds,...otherIds].map(id=>({id,name:id==="barbeiro-1"?"Meus atendimentos":(id==="unassigned"?"Sem barbeiro identificado":(barberById[id]||(id===primaryIds[1]?"José":id))),rows:rows.filter(row=>(row.barber_id||"unassigned")===id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))})) : [];
     const visibleHistoryGroups=historyGroups;
-    const history = visibleHistoryGroups.map(group=>'<section class="admin-history-group" style="min-width:0;width:100%;box-sizing:border-box"><div class="admin-history-heading"><div><h3>'+safe(group.name)+'</h3><p class="muted">'+group.rows.length+' atendimento(s) concluído(s)</p></div><strong>'+money(group.rows.reduce((sum,row)=>sum+Number(row.total_amount||0),0))+'</strong></div>'+(group.rows.length?'<div class="admin-history-records">'+group.rows.slice(0,adminHistoryLimit).map(renderHistoryRecord).join("")+'</div>':'<p class="muted">Nenhum atendimento neste período.</p>')+'</section>').join("");
+    const history = visibleHistoryGroups.map((group,index)=>'<section class="admin-history-group" style="min-width:0;width:100%;box-sizing:border-box;grid-column:'+(index===0?'1':index===1?'2':'1 / -1')+';grid-row:'+(index<2?'1':index)+'"><div class="admin-history-heading"><div><h3>'+safe(group.name)+'</h3><p class="muted">'+group.rows.length+' atendimento(s) concluído(s)</p></div><strong>'+money(group.rows.reduce((sum,row)=>sum+Number(row.total_amount||0),0))+'</strong></div>'+(group.rows.length?'<div class="admin-history-records">'+group.rows.slice(0,adminHistoryLimit).map(renderHistoryRecord).join("")+'</div>':'<p class="muted">Nenhum atendimento neste período.</p>')+'</section>').join("");
 
     const periodOptions = '<option value="today" '+(adminReportFilters.period==="today"?"selected":"")+'>Hoje</option>'+
       '<option value="week" '+(adminReportFilters.period==="week"?"selected":"")+'>Esta semana</option>'+
