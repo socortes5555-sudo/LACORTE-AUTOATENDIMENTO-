@@ -904,7 +904,7 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   const balance=Math.round((net-entered)*100)/100;
   const message=balance===0?"Valores conferem.":balance>0?"Falta receber "+money(balance):"Há "+money(Math.abs(balance))+" a mais que o total.";
   overlay.querySelector("#payment-balance").textContent=message;
-  overlay.querySelector("#payment-balance").style.color=balance===0?"#8ed6a2":"#ff9b55";
+  overlay.querySelector("#payment-balance").style.color=balance===0?"#8ed6a2":"#ff7900";
   confirmButton.disabled=!barberResult.data.some(b=>String(b.id)===finishBarber.value)||balance!==0||discount<0||discount>gross||!editor.ids().length||Number(pixInput.value||0)+.001<pixRequired||(refund>0&&!refundCheck.checked);
  }
  finishBarber.addEventListener("change",updatePaymentPreview);
@@ -1479,7 +1479,7 @@ async function renderStaffBookings(){
       if(isAdmin&&r.status==='pending')button('Confirmar Pix e liberar código',async()=>{if(!confirm('Confirma que recebeu '+money(Number(r.amount))+' na conta?'))return;await rpc('confirm',{id:r.id});await load()});
       if(isAdmin&&['pending','expired'].includes(r.status))button('Cancelar pedido não pago',async()=>{if(!confirm('Cancelar somente se não houve pagamento?'))return;await rpc('cancel',{id:r.id});await load()});
       if(r.status==='paid'){
-        if(r.forecast_updated_at){const forecast=document.createElement('p');forecast.style.color='#ff9b46';forecast.textContent='Previsão atual: '+label(r.estimated_at||r.starts_at)+' • '+(Number(r.people_ahead)||0)+' atendimento(s) à frente';card.append(forecast);}
+        if(r.forecast_updated_at){const forecast=document.createElement('p');forecast.style.color='#ff7900';forecast.textContent='Previsão atual: '+label(r.estimated_at||r.starts_at)+' • '+(Number(r.people_ahead)||0)+' atendimento(s) à frente';card.append(forecast);}
         const input=document.createElement('input');input.placeholder='Código apresentado pelo cliente';input.maxLength=10;input.autocomplete='off';input.setAttribute('aria-label','Código de chegada');card.append(input);
         button('Validar código e iniciar atendimento',async()=>{const code=input.value.trim().toUpperCase();if(!code)throw new Error('Informe o código do cliente.');const result=await rpc('arrive',{id:r.id,code});alert('Chegada validada. Pagamento confirmado. Atendimento #'+result.ticket_number+' iniciado para '+r.barber_name+'.');if(isAdmin)renderAdminQueue();else renderBarberQueue()});
         if(new Date(r.starts_at)>new Date()&&new Date(r.starts_at).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})===localQueueDate()){
