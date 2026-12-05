@@ -96,7 +96,7 @@
   --text:#f7f5f2;
   --muted:#aaa;
   --lc-orange:#ff7900;
-  --lc-orange-bright:#ff8a00;
+  --lc-orange-bright:#ff7900;
   --lc-bg:#090909;
   --lc-surface:#151515;
   --lc-surface-raised:#1c1c1c;
@@ -374,7 +374,7 @@ body:has(#entry-choice) #entry-choice #step-content .entry-choice{
   width:min(100%, 180px);
   min-height:44px;
   padding:8px;
-  background:linear-gradient(155deg,#ffa000,#f05a00);
+  background:linear-gradient(155deg,#ff7900,#ff7900);
 }
 body:has(#entry-choice) #entry-choice #step-content .entry-choice .choice-title{
   display:block;
