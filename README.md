@@ -2,7 +2,7 @@
 
 Aplicação web da LaCorte para autoatendimento de clientes, organização de uma fila compartilhada e administração da operação.
 
-O sistema é orientado a **fila de atendimento por ordem de entrada**. Não é um sistema de agendamento de horários.
+A jornada presencial do totem é orientada à **fila compartilhada por ordem de entrada**. O sistema também possui uma modalidade separada de **Reserva na fila** para atendimentos com horário reservado; as duas jornadas têm regras distintas.
 
 ## Identidade visual
 
@@ -42,7 +42,7 @@ A aplicação utiliza a chave pública/publicável do Supabase no navegador. Cha
 
 **Verificação por código:** a implementação de OTP por e-mail permanece no PR #19, separada da versão publicada. A descrição atual do PR prevê cadastro novo confirmado por código e retorno de clientes pela busca de nome/telefone, com envio ao e-mail já vinculado; isso ainda precisa de revisão integrada e teste real de entrega antes da ativação. Cadastros antigos sem e-mail exigem uma opção separada e segura para vincular um endereço. Consulte [docs/customer-verification-rollout.md](docs/customer-verification-rollout.md).
 
-O cliente não escolhe barbeiro. A entrada é registrada na fila compartilhada, e o profissional assume o próximo atendimento disponível. Não há seleção de data ou horário de agendamento.
+O cliente do totem não escolhe barbeiro. Na jornada presencial, a entrada é registrada na fila compartilhada, e o profissional assume o próximo atendimento disponível. Essa jornada não exige agendamento prévio.
 
 ## Estado atual da confirmação do cliente
 
@@ -51,6 +51,21 @@ O cliente não escolhe barbeiro. A entrada é registrada na fila compartilhada, 
 - A migração aditiva do índice único de e-mails ativos já consta no histórico do banco. Nenhum cadastro foi removido para preparar essa mudança.
 - OTP por WhatsApp continua desativado: não há provedor oficial gratuito configurado.
 - A ativação exige SMTP próprio e modelo Magic Link com `{{ .Token }}`, além de envio real de teste para endereço externo à equipe. Consulte o [roteiro de implantação](docs/customer-verification-rollout.md).
+
+
+## Reserva na fila (modalidade online)
+
+Além da entrada presencial por ordem de chegada, a área online oferece uma modalidade separada de **Reserva na fila**:
+
+- O cliente autenticado escolhe serviços, profissional disponível e um horário compatível com a duração prevista.
+- A disponibilidade considera o expediente e os intervalos configurados, sem sobrepor reservas incompatíveis.
+- A reserva fica temporária enquanto aguarda o envio do comprovante Pix dentro do prazo informado.
+- A confirmação do pagamento é manual pela equipe; o sistema não deve ser tratado como gateway bancário nem confirmar pagamento apenas pelo relato do cliente.
+- Após a confirmação, o cliente recebe um código individual para apresentar na chegada.
+- A equipe valida o código e as condições da fila antes de antecipar o atendimento reservado.
+- Avisos de horário e possíveis atrasos são informativos; a reserva mantém seu horário original, e qualquer alteração deve seguir as regras administrativas.
+
+A Reserva na fila não muda a regra do totem presencial: clientes que chegam sem reserva continuam entrando na fila compartilhada por ordem de chegada. Não se deve confundir posição na fila presencial com horário reservado.
 
 ## Painel do profissional
 
