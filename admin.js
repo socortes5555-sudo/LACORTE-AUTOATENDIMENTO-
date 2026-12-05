@@ -1,5 +1,6 @@
 /* LaCorte — administrador. Funções exclusivas e layout aprovado. */
 let adminHistoryLimit = 20;
+let adminHistoryBarber = "all";
 let adminReportFilters = { period: "month", start: "", end: "" };
 
 function summarizeAdminProductSales(completedRows, itemsByQueue){
@@ -140,9 +141,7 @@ async function renderAdminReports(view="reports", target){
       const c=customerById[row.customer_id] || {};
       return queuePersonLabel(row,((c.first_name || "Cliente")+" "+(c.last_name || "")).trim());
     };
-    const history = view === "history" ? rows.slice().sort(function(a,b){
-      return String(b.created_at).localeCompare(String(a.created_at));
-    }).slice(0,adminHistoryLimit).map(function(row){
+    const renderHistoryRecord = function(row){
       const items = itemsByQueue[row.id] || [];
       const services = items.map(function(item){
         return '<li>'+safe(item.service_name)+' · '+money(Number(item.unit_price || 0))+'</li>';
@@ -159,7 +158,7 @@ async function renderAdminReports(view="reports", target){
       const barber = barberById[row.barber_id] || row.barber_id || "Aguardando atribuição";
       return '<article class="admin-history-record">'+
         '<div class="admin-history-row"><strong>#'+Number(queueTicketNumber(row))+'</strong>'+
-        '<div><strong>'+safe(customerName(row))+'</strong><small>'+safe(itemSummary)+'</small></div>'+
+        '<div><strong>'+safe(customerName(row))+'</strong><small>'+safe(items.map(item=>item.service_name).join(" + ")||itemSummary)+'</small></div>'+
         '<strong>'+money(Number(row.total_amount || 0))+'</strong>'+
         '<span>'+safe(paymentLabelForRow(row))+'</span>'+
         '<span class="admin-history-status">'+safe(statusLabel(row.status))+'</span></div>'+
@@ -174,7 +173,10 @@ async function renderAdminReports(view="reports", target){
         (services ? '<ul aria-label="Serviços">'+services+'</ul>' : '')+
         (productLines ? '<ul aria-label="Produtos vendidos">'+productLines+'</ul>' : '')+
         '</div></details>'+ (row.status!=="cancelled" ? '<button type="button" class="btn btn-secondary" data-cancel-appointment="'+safe(row.id)+'">Cancelar atendimento</button>' : '')+'</article>';
-    }).join("") : "";
+    };
+    const historyGroups = view === "history" ? Array.from(new Set(["barbeiro-1", ...((barberResult.data||[]).map(b=>b.id)), ...rows.map(row=>row.barber_id||"unassigned")])).filter(id=>id==="barbeiro-1"||id==="barbeiro-2"||rows.some(row=>(row.barber_id||"unassigned")===id)).map(id=>({id,name:id==="barbeiro-1"?"Meus atendimentos":(id==="unassigned"?"Sem barbeiro identificado":(barberById[id]||id)),rows:rows.filter(row=>(row.barber_id||"unassigned")===id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))})) : [];
+    const visibleHistoryGroups=historyGroups.filter(group=>adminHistoryBarber==="all"||group.id===adminHistoryBarber);
+    const history = visibleHistoryGroups.map(group=>'<section class="admin-history-group"><div class="admin-history-heading"><div><h3>'+safe(group.name)+'</h3><p class="muted">'+group.rows.length+' atendimento(s) concluído(s)</p></div><strong>'+money(group.rows.reduce((sum,row)=>sum+Number(row.total_amount||0),0))+'</strong></div>'+(group.rows.length?'<div class="admin-history-records">'+group.rows.slice(0,adminHistoryLimit).map(renderHistoryRecord).join("")+'</div>':'<p class="muted">Nenhum atendimento neste período.</p>')+'</section>').join("");
 
     const periodOptions = '<option value="today" '+(adminReportFilters.period==="today"?"selected":"")+'>Hoje</option>'+
       '<option value="week" '+(adminReportFilters.period==="week"?"selected":"")+'>Esta semana</option>'+
@@ -189,10 +191,9 @@ async function renderAdminReports(view="reports", target){
       '<button class="btn btn-primary" type="submit">APLICAR PERÍODO</button></form>';
 
     if(view === "history"){
-      html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>REGISTROS DO PERÍODO</h3><p class="muted">Somente atendimentos concluídos, com responsável.</p></div><strong>'+rows.length+' registro(s)</strong></div>'+
-        (rows.length
-          ? '<div class="admin-history-records">'+history+'</div>'+(rows.length>adminHistoryLimit?'<button type="button" class="btn btn-secondary" data-more-history>Carregar mais atendimentos</button>':'')
-          : '<p class="muted">Nenhum atendimento encontrado neste período.</p>')+
+      html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>REGISTROS POR BARBEIRO</h3><p class="muted">Somente atendimentos concluídos, separados por responsável.</p></div></div>'+
+        '<label for="history-barber">Filtrar por barbeiro</label><select id="history-barber"><option value="all">Todos (separados)</option>'+historyGroups.map(group=>'<option value="'+safe(group.id)+'"'+(adminHistoryBarber===group.id?' selected':'')+'>'+safe(group.name)+'</option>').join("")+'</select>'+
+        history+(visibleHistoryGroups.some(group=>group.rows.length>adminHistoryLimit)?'<button type="button" class="btn btn-secondary" data-more-history>Carregar mais atendimentos</button>':'')+
         '</section>';
     } else {
       html += '<div class="report-kpis">'+
@@ -231,6 +232,7 @@ async function renderAdminReports(view="reports", target){
 
     if(!isCurrent()) return;
     target.innerHTML = html;
+    const historyBarber=target.querySelector("#history-barber");if(historyBarber)historyBarber.onchange=()=>{adminHistoryBarber=historyBarber.value;adminHistoryLimit=20;renderAdminReports(view,embedded);};
     const moreHistory=target.querySelector("[data-more-history]");if(moreHistory) moreHistory.onclick=()=>{adminHistoryLimit+=20;renderAdminReports(view,embedded);};
     target.querySelectorAll("[data-cancel-appointment]").forEach(button=>button.addEventListener("click",()=>openCancelAppointmentDialog(button.dataset.cancelAppointment,()=>renderAdminReports(view,embedded))));
     const filter = target.querySelector("#report-filter");
