@@ -51,7 +51,7 @@ function mountBarberHeader(){
   const back=header.querySelector('.barber-header-back');if(back) back.onclick=renderBarberQueue;
 }
 function openBarberScreen(view,title){
-  setAppMode(true);professionalView=view;mountBarberHeader();
+  setAppMode(true);professionalView=view;rememberStaffView(view==='payment'?'queue':view);mountBarberHeader();
   setHeader('PAINEL DO BARBEIRO',title,'');
   content.innerHTML=professionalNavigation(view)+'<main class="professional-main" aria-label="'+safe(title)+'"></main>';
   actions.replaceChildren();notice.textContent='';bindProfessionalNavigation();
@@ -426,6 +426,7 @@ async function loadBarberReportRows(range, completedOnly = true){
 async function renderBarberReports(){
   if(!(state.role === "barber" || (state.role === "admin" && state.barberId))) return renderQueueDashboard();
   professionalView = "reports";
+  rememberStaffView("reports");
   setAppMode(true);
   if(state.role === "barber") mountBarberHeader();
   setHeader("PAINEL DO PROFISSIONAL","Meus resultados","Acompanhe seus atendimentos, faturamento e comissão.");
