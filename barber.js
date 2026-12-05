@@ -497,7 +497,7 @@ async function renderBarberReports(){
       '<section class="summary barber-chart"><div class="barber-chart-heading"><div><h3>Formas de pagamento</h3>'+
       '<p>Participação no valor recebido</p></div></div>'+
       reportPieChart(paymentItems,money,"Nenhum pagamento recebido neste período.",
-        ["#ff8128","#58d2b2","#839cff","#d19bff","#8c8c8c"])+'</section>'+
+        ["#ff7900","#58d2b2","#839cff","#d19bff","#8c8c8c"])+'</section>'+
       '<section class="summary barber-chart"><div class="barber-chart-heading"><div><h3>Serviços realizados</h3>'+
       '<p>Quantidade de cada serviço concluído</p></div></div>'+servicesHtml+'</section></div>';
     if(!loading.isConnected) return;
