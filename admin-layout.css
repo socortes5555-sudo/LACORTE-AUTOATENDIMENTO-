@@ -115,3 +115,6 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 
 /* Legibilidade: os indicadores e rótulos podem quebrar sem cortar conteúdo. */
 .lc-metric-card strong{white-space:normal;overflow-wrap:anywhere}.lc-metric-card span{min-height:0}.lc-admin-nav-item,.admin-overview-queue .btn{white-space:normal}.admin-payment-legend>div{min-width:0;overflow-wrap:anywhere}.lc-queue-actions button{min-height:42px}
+
+/* Histórico separado por profissional. */
+.admin-history-group{margin-top:20px;padding:16px;border:1px solid #55402e;border-radius:12px;background:#191919;min-width:0}.admin-history-group .admin-history-heading{flex-wrap:wrap;gap:8px}.admin-history-group .admin-history-heading>strong{color:#ffad65;font-size:18px}.admin-history-group .admin-history-row small{overflow-wrap:anywhere}.admin-history-panel #history-barber{margin:6px 0 2px;max-width:360px}.admin-history-group .admin-history-record{min-width:0}@media(max-width:600px){.admin-history-group{padding:10px}.admin-history-group .admin-history-row{grid-template-columns:35px minmax(0,1fr) auto}.admin-history-group .admin-history-row>span{grid-column:auto}.admin-history-group .admin-history-status{justify-self:start}}
