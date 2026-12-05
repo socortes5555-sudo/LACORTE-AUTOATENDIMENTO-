@@ -145,3 +145,27 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 .lc-revenue-hint{margin:8px 0 0}
 .lc-barber-revenue-bars{display:grid;gap:18px;margin-top:20px}.lc-barber-revenue-row>div:first-child{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:baseline}.lc-barber-revenue-row>div:first-child>strong:last-child{color:#ff7900}.lc-barber-revenue-track{height:15px;border-radius:8px;background:#303030;overflow:hidden;margin-top:8px}.lc-barber-revenue-track span{display:block;background:#ff7900;height:100%;border-radius:8px}
 @media(max-width:760px){.lc-admin-comparison-grid>.lc-admin-card+.lc-admin-card{display:block}.lc-revenue-bars{grid-template-columns:repeat(var(--day-count),minmax(105px,1fr))}}
+
+/* Visão geral compacta: gráficos lado a lado, valores visíveis. */
+.lc-admin-compact-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;min-width:0}
+.lc-admin-compact-charts>.lc-admin-card{padding:14px;min-width:0}
+.lc-admin-compact-charts>.lc-admin-card>h2{font-size:17px;margin-bottom:8px}
+.lc-admin-compact-charts .muted{font-size:12px;line-height:1.35}
+.lc-admin-compact-charts .lc-revenue-total{margin:8px 0 2px;font-size:12px}
+.lc-admin-compact-charts .lc-revenue-total strong{font-size:17px}
+.lc-admin-compact-charts .lc-revenue-scroll{padding:4px 0 3px}
+.lc-admin-compact-charts .lc-revenue-bars{gap:6px;padding:4px;grid-template-columns:repeat(var(--day-count),minmax(88px,1fr))}
+.lc-admin-compact-charts .lc-revenue-day{grid-template-rows:92px auto;gap:4px;font-size:12px}
+.lc-admin-compact-charts .lc-revenue-track{height:69px;background:repeating-linear-gradient(to top,transparent 0,transparent 22px,#ffffff10 22px,#ffffff10 23px)}
+.lc-admin-compact-charts .lc-revenue-bar{width:min(54%,48px)}
+.lc-admin-compact-charts .lc-revenue-bar strong{font-size:12px;bottom:calc(100% + 3px)}
+.lc-admin-compact-charts .lc-revenue-hint{margin:3px 0 0}
+.lc-admin-compact-charts .lc-barber-revenue-bars{margin-top:10px;gap:10px}
+.lc-admin-compact-charts .lc-barber-revenue-row{font-size:13px}
+.lc-admin-compact-charts .lc-barber-revenue-track{height:10px;margin-top:5px}
+.lc-admin-compact-charts .admin-payment-chart{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;min-height:0}
+.lc-admin-compact-charts .admin-donut{width:100px;height:100px}.lc-admin-compact-charts .admin-donut>div{width:74px;height:74px}.lc-admin-compact-charts .admin-donut strong{font-size:12px}.lc-admin-compact-charts .admin-donut span{font-size:10px}
+.lc-admin-compact-charts .admin-payment-legend{width:100%;gap:5px}.lc-admin-compact-charts .admin-payment-legend>div{font-size:12px}
+@media(min-width:1300px){.lc-admin-compact-charts .admin-payment-chart{grid-template-columns:100px minmax(0,1fr);align-items:center}}
+@media(max-width:800px){.lc-admin-compact-charts{grid-template-columns:repeat(2,minmax(0,1fr))}.lc-admin-compact-charts>article:last-child{grid-column:1/-1}.lc-admin-compact-charts .admin-payment-chart{grid-template-columns:100px minmax(0,1fr);justify-items:stretch}}
+@media(max-width:480px){.lc-admin-compact-charts{grid-template-columns:minmax(0,1fr)}.lc-admin-compact-charts>article:last-child{grid-column:auto}}
