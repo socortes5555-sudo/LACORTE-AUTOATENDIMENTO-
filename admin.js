@@ -175,7 +175,7 @@ async function renderAdminReports(view="reports", target){
     };
     const historyGroups = view === "history" ? Array.from(new Set(["barbeiro-1","barbeiro-2", ...((barberResult.data||[]).map(b=>b.id)), ...rows.map(row=>row.barber_id||"unassigned")])).filter(id=>id==="barbeiro-1"||id==="barbeiro-2"||rows.some(row=>(row.barber_id||"unassigned")===id)).map(id=>({id,name:id==="barbeiro-1"?"Meus atendimentos":(id==="unassigned"?"Sem barbeiro identificado":(barberById[id]||id)),rows:rows.filter(row=>(row.barber_id||"unassigned")===id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))})) : [];
     const visibleHistoryGroups=historyGroups;
-    const history = visibleHistoryGroups.map(group=>'<section class="admin-history-group"><div class="admin-history-heading"><div><h3>'+safe(group.name)+'</h3><p class="muted">'+group.rows.length+' atendimento(s) concluído(s)</p></div><strong>'+money(group.rows.reduce((sum,row)=>sum+Number(row.total_amount||0),0))+'</strong></div>'+(group.rows.length?'<div class="admin-history-records">'+group.rows.slice(0,adminHistoryLimit).map(renderHistoryRecord).join("")+'</div>':'<p class="muted">Nenhum atendimento neste período.</p>')+'</section>').join("");
+    const history = visibleHistoryGroups.map(group=>'<section class="admin-history-group" style="min-width:0;width:100%;box-sizing:border-box"><div class="admin-history-heading"><div><h3>'+safe(group.name)+'</h3><p class="muted">'+group.rows.length+' atendimento(s) concluído(s)</p></div><strong>'+money(group.rows.reduce((sum,row)=>sum+Number(row.total_amount||0),0))+'</strong></div>'+(group.rows.length?'<div class="admin-history-records">'+group.rows.slice(0,adminHistoryLimit).map(renderHistoryRecord).join("")+'</div>':'<p class="muted">Nenhum atendimento neste período.</p>')+'</section>').join("");
 
     const periodOptions = '<option value="today" '+(adminReportFilters.period==="today"?"selected":"")+'>Hoje</option>'+
       '<option value="week" '+(adminReportFilters.period==="week"?"selected":"")+'>Esta semana</option>'+
@@ -191,7 +191,7 @@ async function renderAdminReports(view="reports", target){
 
     if(view === "history"){
       html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>REGISTROS POR BARBEIRO</h3><p class="muted">Somente atendimentos concluídos, separados por responsável.</p></div></div>'+
-        '<div class="admin-history-split">'+history+'</div>'+(visibleHistoryGroups.some(group=>group.rows.length>adminHistoryLimit)?'<button type="button" class="btn btn-secondary" data-more-history>Carregar mais atendimentos</button>':'')+
+        '<div class="admin-history-split" style="display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:start;gap:0;width:100%;min-width:0">'+history+'</div>'+(visibleHistoryGroups.some(group=>group.rows.length>adminHistoryLimit)?'<button type="button" class="btn btn-secondary" data-more-history>Carregar mais atendimentos</button>':'')+
         '</section>';
     } else {
       html += '<div class="report-kpis">'+
