@@ -181,7 +181,9 @@ Deno.serve(async (req: Request) => {
     if (!match) return reply(404, { error: "Cadastro não encontrado. Confira os dados ou procure a equipe." });
     const { data: customer, error: customerError } = await admin
       .from("customers")
-      .select("id,first_name,last_name,phone,birth_date")
+      // A identificação só precisa dos dados exibidos e do ID para assinar o token.
+      // Não consultar data de nascimento ou outros dados pessoais nesta etapa.
+      .select("id,first_name,last_name,phone")
       .eq("id", match.id)
       .single();
     if (customerError || !customer) return reply(500, { error: "Não foi possível carregar os dados do cadastro." });
