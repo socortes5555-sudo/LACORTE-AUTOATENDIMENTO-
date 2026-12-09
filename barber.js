@@ -224,6 +224,45 @@ async function renderBarberPayment(queueId){
     }
     if(addForm){
       const productSelect=addForm.elements.product,quantityInput=addForm.elements.quantity;
+      // A leitura não altera o estoque: somente o checkout confirmado o faz.
+      const scanButton=document.createElement('button');
+      scanButton.type='button';scanButton.className='btn btn-outline';
+      scanButton.textContent='Ler código de barras';
+      addForm.append(scanButton);
+      scanButton.onclick=async function(){
+        const entered=await new Promise(resolve=>{
+          const overlay=document.createElement('div');
+          overlay.className='payment-dialog-backdrop';
+          overlay.innerHTML='<section class="payment-dialog" role="dialog" aria-modal="true" aria-label="Leitor de código de barras"><h3>LER CÓDIGO DE BARRAS</h3><video autoplay muted playsinline style="width:100%;max-height:45vh;background:#111"></video><p data-scan-status role="status">Aponte a câmera para o código de barras.</p><label>Código manual<input data-manual-code inputmode="numeric" autocomplete="off"></label><div class="payment-dialog-actions"><button type="button" class="btn btn-outline" data-cancel>Cancelar</button><button type="button" class="btn btn-primary" data-use-code>Usar código</button></div></section>';
+          document.body.append(overlay);
+          const video=overlay.querySelector('video'),status=overlay.querySelector('[data-scan-status]');
+          let stream=null,closed=false,frame=0,detector=null,busy=false;
+          const finish=value=>{if(closed)return;closed=true;cancelAnimationFrame(frame);if(stream)stream.getTracks().forEach(t=>t.stop());overlay.remove();resolve(value);};
+          overlay.querySelector('[data-cancel]').onclick=()=>finish(null);
+          overlay.querySelector('[data-use-code]').onclick=()=>finish(overlay.querySelector('[data-manual-code]').value.trim());
+          overlay.querySelector('[data-manual-code]').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(e.target.value.trim());}};
+          (async()=>{
+            if(!navigator.mediaDevices?.getUserMedia||typeof BarcodeDetector==='undefined'){status.textContent='Leitor automático indisponível neste navegador. Digite o código abaixo.';return;}
+            try{
+              const formats=await BarcodeDetector.getSupportedFormats();
+              const supported=['ean_13','ean_8','upc_a','upc_e','code_128'].filter(f=>formats.includes(f));
+              if(!supported.length){status.textContent='Formato não suportado. Digite o código.';return;}
+              detector=new BarcodeDetector({formats:supported});
+              stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+              if(closed){stream.getTracks().forEach(t=>t.stop());return;}
+              video.srcObject=stream;await video.play();
+              const loop=async()=>{if(closed)return;if(!busy&&video.readyState>=2){busy=true;try{const found=await detector.detect(video);if(found.length&&found[0].rawValue){finish(found[0].rawValue);return;}}catch(e){status.textContent='Não foi possível ler. Digite o código.';}finally{busy=false;}}if(!closed)frame=requestAnimationFrame(loop);};
+              frame=requestAnimationFrame(loop);
+            }catch(e){status.textContent='Câmera não autorizada ou indisponível. Digite o código.';}
+          })();
+        });
+        if(!entered)return;
+        const matches=products.filter(p=>String(p.sku||'').trim()===String(entered).trim());
+        if(matches.length!==1){productError.textContent=matches.length?'Código duplicado no cadastro. Corrija antes de vender.':'Produto não cadastrado ou sem estoque: '+entered;return;}
+        productSelect.value=matches[0].id;
+        productSelect.dispatchEvent(new Event('change'));
+        addForm.requestSubmit();
+      };
       productSelect.onchange=function(){
         const product=products.find(item=>item.id===productSelect.value);
         quantityInput.max=String(Math.min(99,Number(product?.stock_quantity||99)));
