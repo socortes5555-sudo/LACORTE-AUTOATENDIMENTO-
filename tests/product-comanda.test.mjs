@@ -42,14 +42,13 @@ test('a comissão de produto é configurável e o padrão permanece zero', () =>
   assert.match(admin, /commission_percent:commissionPercent/);
 });
 
-test('o barbeiro inclui produtos na comanda antes de confirmar o pagamento', () => {
+test('o barbeiro finaliza serviços sem consultar ou incluir produtos na comanda', () => {
   assert.match(barber, /async function renderBarberPayment/);
-  assert.match(barber, /data-add-product/);
-  assert.match(barber, /data-product-cart/);
+  assert.doesNotMatch(barber, /data-add-product|data-product-cart|db\.from\('lacorte_products'\)/);
   assert.match(barber, /lacorte_finish_checkout_edited/);
-  assert.match(readFileSync('supabase/migrations/20261202135937_lacorte_edit_services_at_checkout.sql','utf8'), /perform private\.lacorte_finish_service_details_with_products_internal/);
-  assert.match(barber, /p_products:cart\.map/);
+  assert.match(barber, /p_products:\[\]/);
   assert.match(barber, /lacorte_queue_product_items/);
+  assert.match(admin, /data-admin-product-sale/);
 });
 
 test('as duas entradas profissionais carregam a versão nova dos painéis', () => {
