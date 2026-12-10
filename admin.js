@@ -616,14 +616,15 @@ async function renderAdminManagement(view=adminView, target){
   }
 }
 
-function productPhotoField(){
-  return '<div class="admin-product-photo"><button class="btn btn-outline" type="button" data-choose-photo>Escolher foto</button>'+
+function productPhotoField(product){
+  const savedPhoto = /^https:\/\//i.test(product?.image_url || '') ? product.image_url : '';
+  return '<div class="admin-product-photo"><img class="admin-product-photo-preview" data-product-photo-preview alt="Prévia da foto do produto" referrerpolicy="no-referrer" width="144" height="144"'+
+    (savedPhoto?' src="'+safe(savedPhoto)+'"':' hidden')+'><button class="btn btn-outline" type="button" data-choose-photo>Escolher foto</button>'+
     '<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+
     '<small class="muted" role="status" data-photo-name>Foto do produto (opcional)</small></div>';
 }
 
-async function uploadAdminProductPhoto(file, path){
-  const preview = await prepareTotemImage(file, 900);
+async function uploadAdminProductPhoto(preview, path){
   const bytes = Uint8Array.from(atob(preview.split(",")[1]), character => character.charCodeAt(0));
   const bucket = db.storage.from("lacorte-product-photos");
   const result = await bucket.upload(path, new Blob([bytes], {type:"image/webp"}), {
@@ -686,11 +687,10 @@ async function renderAdminProducts(target){
       products.forEach(function(product){
         html += '<article class="summary admin-item"><form class="admin-form" data-product-form="' + safe(product.id) + '">' +
           '<h4>' + safe(product.name) + '</h4>' +
-          (/^https:\/\//i.test(product.image_url || '') ? '<img width="96" loading="lazy" referrerpolicy="no-referrer" src="' + safe(product.image_url) + '" alt="' + safe(product.name) + '">' : '') +
           '<label>Nome</label><input name="name" maxlength="100" required value="' + safe(product.name) + '">' +
           '<label>Descrição</label><textarea name="description" maxlength="240" rows="2">' + safe(product.description || '') + '</textarea>' +
           '<label>SKU / código</label><input name="sku" maxlength="40" value="' + safe(product.sku || '') + '">' +
-          productPhotoField() + '<label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required value="' + Number(product.price || 0).toFixed(2) + '">' +
+          productPhotoField(product) + '<label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required value="' + Number(product.price || 0).toFixed(2) + '">' +
           '<label>Comissão do profissional na venda (%)</label><input name="commission_percent" type="number" min="0" max="100" step="0.01" required value="' + Number(product.commission_percent || 0).toFixed(2) + '">' +
           '<label class="admin-check"><input name="active" type="checkbox" ' + (product.active ? 'checked' : '') + '> Produto ativo</label>' +
           '<p><strong>Estoque atual:</strong> ' + Number(product.stock_quantity || 0) + ' unidade(s)</p>' +
@@ -733,16 +733,47 @@ async function renderAdminProducts(target){
       const photo = form.elements.photo;
       const choosePhoto = form.querySelector("[data-choose-photo]");
       const photoName = form.querySelector("[data-photo-name]");
+      const preview = form.querySelector("[data-product-photo-preview]");
+      const savedPhoto = preview.getAttribute("src");
+      const button = form.querySelector("button[type=submit]");
       choosePhoto.onclick = ()=>photo.click();
-      let uploadPath, uploadedUrl;
-      photo.addEventListener("change", function(){
-        photoName.textContent = photo.files[0]?.name || "Foto do produto (opcional)";
+      let uploadPath, uploadedUrl, preparedPhoto;
+      let selection = 0;
+      photo.addEventListener("change", async function(){
+        const request = ++selection;
+        const file = photo.files[0];
         uploadPath = undefined;
         uploadedUrl = undefined;
+        preparedPhoto = undefined;
+        preview.hidden = true;
+        preview.removeAttribute("src");
+        button.disabled = Boolean(file);
+        if(!file){
+          if(savedPhoto) preview.src = savedPhoto;
+          preview.hidden = !savedPhoto;
+          photoName.textContent = "Foto do produto (opcional)";
+          return;
+        }
+        photoName.textContent = "Preparando a prévia...";
+        try{
+          const image = await prepareTotemImage(file, 900);
+          if(request !== selection) return;
+          preparedPhoto = image;
+          preview.src = image;
+          preview.hidden = false;
+          photoName.textContent = "Foto selecionada. Salve o produto para confirmar.";
+        }catch(error){
+          if(request !== selection) return;
+          photo.value = "";
+          if(savedPhoto) preview.src = savedPhoto;
+          preview.hidden = !savedPhoto;
+          photoName.textContent = "Não foi possível abrir a foto. " + (error.message || "Escolha outra imagem.");
+        }finally{
+          if(request === selection) button.disabled = false;
+        }
       });
       form.addEventListener("submit", async function(event){
         event.preventDefault();
-        const button = form.querySelector("button[type=submit]");
         if(button.disabled) return;
         const fd = new FormData(form);
         const name = String(fd.get("name") || "").trim();
@@ -763,9 +794,9 @@ async function renderAdminProducts(target){
         choosePhoto.disabled = true;
         photo.disabled = true;
         try{
-          if(photo.files[0]){
+          if(preparedPhoto){
             uploadPath ||= crypto.randomUUID()+".webp";
-            uploadedUrl ||= await uploadAdminProductPhoto(photo.files[0], uploadPath);
+            uploadedUrl ||= await uploadAdminProductPhoto(preparedPhoto, uploadPath);
             values.image_url = uploadedUrl;
           }
           const result = productId
