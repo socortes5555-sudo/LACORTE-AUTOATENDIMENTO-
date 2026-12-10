@@ -46,3 +46,12 @@ test('queue group requests require a UUID request id before the database RPC', (
   assert.notEqual(validation, -1);
   assert.match(source.slice(validation, group), /Solicitação inválida/);
 });
+
+
+test('customer identification does not query birth date or CPF when neither is needed', () => {
+  const identifyStart = source.indexOf('if (payload.action === \"identify\") {', source.indexOf('if (payload.action === \"register\")') + 1);
+  const identifyEnd = source.indexOf('if (payload.action === \"plan\")', identifyStart);
+  const identify = source.slice(identifyStart, identifyEnd);
+  assert.match(identify, /\\.select\\(\"id,first_name,last_name,phone\"\\)/);
+  assert.doesNotMatch(identify, /\\.select\\([^)]*birth_date|\\.select\\([^)]*cpf/i);
+});
