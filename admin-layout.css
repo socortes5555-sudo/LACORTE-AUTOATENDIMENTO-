@@ -170,3 +170,7 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 @media(min-width:1300px){.lc-admin-compact-charts .admin-payment-chart{grid-template-columns:100px minmax(0,1fr);align-items:center}}
 @media(max-width:800px){.lc-admin-compact-charts{grid-template-columns:repeat(2,minmax(0,1fr))}.lc-admin-compact-charts>article:last-child{grid-column:1/-1}.lc-admin-compact-charts .admin-payment-chart{grid-template-columns:100px minmax(0,1fr);justify-items:stretch}}
 @media(max-width:480px){.lc-admin-compact-charts{grid-template-columns:minmax(0,1fr)}.lc-admin-compact-charts>article:last-child{grid-column:auto}}
+
+.admin-product-photo{display:grid;justify-items:start;gap:6px}
+.admin-standalone-sale .admin-history-row{grid-template-columns:auto minmax(0,1fr) auto auto}
+@media(max-width:550px){.admin-standalone-sale .admin-history-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}

@@ -33,6 +33,23 @@ function summarizeAdminProductSales(completedRows, itemsByQueue){
   return {quantity:totals.quantity,gross:totals.grossCents/100,net:totals.netCents/100,items};
 }
 
+async function loadAdminStandaloneSales(range){
+  const sales = [];
+  const pageSize = 500;
+  const start = range.start + "T00:00:00-03:00";
+  const end = reportShiftDate(range.end, 1) + "T00:00:00-03:00";
+  for(let offset=0;;offset+=pageSize){
+    const result = await db.from("lacorte_product_sales")
+      .select("id,customer_name,product_name,product_code,quantity,unit_price,total_amount,payment_method,created_at")
+      .gte("created_at", start).lt("created_at", end)
+      .order("created_at", {ascending:false}).order("id", {ascending:false})
+      .range(offset, offset+pageSize-1);
+    if(result.error) throw result.error;
+    sales.push(...result.data);
+    if(result.data.length < pageSize) return sales;
+  }
+}
+
 async function renderAdminReports(view="reports", target){
   if(state.role !== "admin") return;
   const embedded = target;
@@ -49,6 +66,7 @@ async function renderAdminReports(view="reports", target){
     queueQuery = view === "history" ? queueQuery.eq("status","completed") : queueQuery.neq("status","cancelled");
     const queueResult = await queueQuery.order("queue_date",{ascending:true}).order("created_at",{ascending:true});
     if(queueResult.error) throw new Error("Não foi possível consultar os atendimentos: "+queueResult.error.message);
+    const standaloneSales = view === "history" ? await loadAdminStandaloneSales(range) : [];
     const rows = (queueResult.data || []).filter(row=>view==="history"?row.status==="completed":row.status!=="cancelled");
     const completedRows = rows.filter(function(row){return row.status === "completed";});
     const barberResult = await db.from("barbers").select("id,name,active").order("name");
@@ -146,19 +164,19 @@ async function renderAdminReports(view="reports", target){
         return '<li>'+safe(item.service_name)+' · '+money(Number(item.unit_price || 0))+'</li>';
       }).join("");
       const soldProducts = productItemsByQueue[row.id] || [];
-      const soldProductQuantity = soldProducts.reduce(function(total,item){return total+Math.max(0,Number(item.quantity)||0);},0);
+      const soldProductQuantity = soldProducts.reduce((total,item)=>total+Number(item.quantity||0),0);
       const productLines = soldProducts.map(function(item){
         return '<li>'+Number(item.quantity)+'× '+safe(item.product_name_snapshot)+' · '+money(Number(item.unit_price || 0))+' cada · '+money(Number(item.line_total || 0))+'</li>';
       }).join("");
       const itemSummary = [
         items.length ? (items.length === 1 ? "1 serviço" : items.length + " serviços") : "",
-        soldProducts.length ? (soldProducts.length === 1 ? "1 produto" : soldProducts.length + " produtos") : ""
+        soldProductQuantity ? (soldProductQuantity === 1 ? "1 produto" : soldProductQuantity + " produtos") : ""
       ].filter(Boolean).join(" • ") || "Sem itens";
       const barber = barberById[row.barber_id] || row.barber_id || "Aguardando atribuição";
       return '<article class="admin-history-record">'+
         '<div class="admin-history-row"><strong>#'+Number(queueTicketNumber(row))+'</strong>'+
         '<div><strong>'+safe(customerName(row))+'</strong><small>'+safe(items.map(item=>item.service_name).join(" + ")||itemSummary)+'</small></div>'+
-        '<strong>'+money(Number(row.total_amount || 0))+'</strong>'+
+        '<strong>Total '+money(Number(row.total_amount || 0))+'</strong>'+
         '<span>'+safe(paymentLabelForRow(row))+'</span>'+
         '<span class="admin-history-status">'+safe(statusLabel(row.status))+'</span></div>'+
         '<details><summary>Detalhes</summary><div class="admin-history-details">'+
@@ -169,8 +187,8 @@ async function renderAdminReports(view="reports", target){
         '<span><b>Data</b> '+safe(formatDateTime(row.completed_at || row.created_at))+'</span>'+
         (row.cancelled_at ? '<span><b>Cancelado em</b> '+safe(formatDateTime(row.cancelled_at))+'</span>' : '')+
         (row.cancel_reason ? '<span><b>Motivo</b> '+safe(row.cancel_reason)+'</span>' : '')+
-        (services ? '<ul aria-label="Serviços">'+services+'</ul>' : '')+
-        (productLines ? '<ul aria-label="Produtos vendidos">'+productLines+'</ul>' : '')+
+        '<div><b>Serviços</b>'+(services?'<ul aria-label="Serviços">'+services+'</ul>':'<p>Nenhum serviço.</p>')+'</div>'+
+        '<div><b>Produtos</b>'+(productLines?'<ul aria-label="Produtos vendidos">'+productLines+'</ul>':'<p>Nenhum produto.</p>')+'</div>'+
         '</div></details>'+ (row.status!=="cancelled" ? '<button type="button" class="btn btn-secondary" data-cancel-appointment="'+safe(row.id)+'">Cancelar atendimento</button>' : '')+'</article>';
     };
     // The owner and José always occupy the first row; other professionals never displace them.
@@ -198,6 +216,15 @@ async function renderAdminReports(view="reports", target){
       html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>REGISTROS POR BARBEIRO</h3><p class="muted">Somente atendimentos concluídos, separados por responsável.</p></div></div>'+
         '<div class="admin-history-split" style="display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:start;gap:0;width:100%;min-width:0">'+history+'</div>'+(visibleHistoryGroups.some(group=>group.rows.length>adminHistoryLimit)?'<button type="button" class="btn btn-secondary" data-more-history>Carregar mais atendimentos</button>':'')+
         '</section>';
+      const standaloneTotal = standaloneSales.reduce((sum,sale)=>sum+Number(sale.total_amount),0);
+      html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>VENDAS AVULSAS DE PRODUTOS</h3><p class="muted">'+standaloneSales.length+' venda(s) no período</p></div><strong>'+money(standaloneTotal)+'</strong></div>'+
+        (standaloneSales.length ? '<div class="admin-history-records">'+standaloneSales.slice(0,adminHistoryLimit).map(sale=>
+          '<article class="admin-history-record admin-standalone-sale"><div class="admin-history-row"><strong>Produto</strong><div><strong>'+safe(sale.customer_name)+'</strong><small>'+safe(formatDateTime(sale.created_at))+'</small></div>'+
+          '<strong>Total '+money(Number(sale.total_amount))+'</strong><span>'+safe(barberPaymentLabels[sale.payment_method]||sale.payment_method)+'</span></div>'+
+          '<div class="admin-history-details"><div><b>Serviços</b><p>Nenhum serviço.</p></div><div><b>Produtos</b><ul aria-label="Produtos vendidos"><li>'+
+          Number(sale.quantity)+'× '+safe(sale.product_name)+' · Código '+safe(sale.product_code)+' · '+money(Number(sale.unit_price))+' cada</li></ul></div></div></article>'
+        ).join("")+'</div>' : '<p class="muted">Nenhuma venda avulsa neste período.</p>')+
+        (standaloneSales.length>adminHistoryLimit?'<button type="button" class="btn btn-secondary" data-more-history>Carregar mais vendas</button>':'')+'</section>';
     } else {
       html += '<div class="report-kpis">'+
         '<article class="summary"><span class="muted">Faturamento bruto</span><strong>'+money(grossRevenue)+'</strong></article>'+
@@ -235,7 +262,7 @@ async function renderAdminReports(view="reports", target){
 
     if(!isCurrent()) return;
     target.innerHTML = html;
-    const moreHistory=target.querySelector("[data-more-history]");if(moreHistory) moreHistory.onclick=()=>{adminHistoryLimit+=20;renderAdminReports(view,embedded);};
+    target.querySelectorAll("[data-more-history]").forEach(button=>button.onclick=()=>{adminHistoryLimit+=20;renderAdminReports(view,embedded);});
     target.querySelectorAll("[data-cancel-appointment]").forEach(button=>button.addEventListener("click",()=>openCancelAppointmentDialog(button.dataset.cancelAppointment,()=>renderAdminReports(view,embedded))));
     const filter = target.querySelector("#report-filter");
     filter.querySelector("#report-period").addEventListener("change",function(){
@@ -589,6 +616,25 @@ async function renderAdminManagement(view=adminView, target){
   }
 }
 
+function productPhotoField(){
+  return '<div class="admin-product-photo"><button class="btn btn-outline" type="button" data-choose-photo>Escolher foto</button>'+
+    '<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+
+    '<small class="muted" role="status" data-photo-name>Foto do produto (opcional)</small></div>';
+}
+
+async function uploadAdminProductPhoto(file, path){
+  const preview = await prepareTotemImage(file, 900);
+  const bytes = Uint8Array.from(atob(preview.split(",")[1]), character => character.charCodeAt(0));
+  const bucket = db.storage.from("lacorte-product-photos");
+  const result = await bucket.upload(path, new Blob([bytes], {type:"image/webp"}), {
+    cacheControl:"31536000", contentType:"image/webp", upsert:false
+  });
+  // A retry can find the same upload when the first response never arrived.
+  const code = String(result.error?.statusCode || result.error?.status || "");
+  if(result.error && code !== "409" && result.error.error !== "Duplicate") throw result.error;
+  return bucket.getPublicUrl(path).data.publicUrl;
+}
+
 async function renderAdminProducts(target){
   if(state.role !== "admin") return;
   const embedded = target;
@@ -626,7 +672,7 @@ async function renderAdminProducts(target){
       '<label>Nome do produto</label><input name="name" maxlength="100" required placeholder="Ex.: Pomada modeladora">' +
       '<label>Descrição</label><textarea name="description" maxlength="240" rows="2" placeholder="Detalhes do produto (opcional)"></textarea>' +
       '<label>SKU / código (opcional)</label><input name="sku" maxlength="40" placeholder="Código interno">' +
-      '<label>Foto do produto (URL HTTPS)</label><input name="image_url" type="url" maxlength="2048" placeholder="https://..."><label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required placeholder="0,00">' +
+      productPhotoField() + '<label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required placeholder="0,00">' +
       '<label>Comissão do profissional na venda (%)</label><input name="commission_percent" type="number" min="0" max="100" step="0.01" value="0" required>' +
       '<button class="btn btn-primary" type="submit">CADASTRAR PRODUTO</button></form></section>';
 
@@ -644,7 +690,7 @@ async function renderAdminProducts(target){
           '<label>Nome</label><input name="name" maxlength="100" required value="' + safe(product.name) + '">' +
           '<label>Descrição</label><textarea name="description" maxlength="240" rows="2">' + safe(product.description || '') + '</textarea>' +
           '<label>SKU / código</label><input name="sku" maxlength="40" value="' + safe(product.sku || '') + '">' +
-          '<label>Foto do produto (URL HTTPS)</label><input name="image_url" type="url" maxlength="2048" value="' + safe(product.image_url || '') + '">' + '<label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required value="' + Number(product.price || 0).toFixed(2) + '">' +
+          productPhotoField() + '<label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required value="' + Number(product.price || 0).toFixed(2) + '">' +
           '<label>Comissão do profissional na venda (%)</label><input name="commission_percent" type="number" min="0" max="100" step="0.01" required value="' + Number(product.commission_percent || 0).toFixed(2) + '">' +
           '<label class="admin-check"><input name="active" type="checkbox" ' + (product.active ? 'checked' : '') + '> Produto ativo</label>' +
           '<p><strong>Estoque atual:</strong> ' + Number(product.stock_quantity || 0) + ' unidade(s)</p>' +
@@ -682,74 +728,59 @@ async function renderAdminProducts(target){
     if(!isCurrent()) return;
     target.innerHTML = html;
 
-    const newProductForm = target.querySelector("#lc-new-product-form");
-    if(newProductForm) newProductForm.addEventListener("submit", async function(event){
-      event.preventDefault();
-      const fd = new FormData(newProductForm);
-      const name = String(fd.get("name") || "").trim();
-      const description = String(fd.get("description") || "").trim();
-      const sku = String(fd.get("sku") || "").trim();
-      const imageUrl = String(fd.get("image_url") || "").trim();
-      if(imageUrl && !/^https:\/\//i.test(imageUrl)){alert("A foto precisa ter endereço HTTPS.");return;}
-      const price = Number(fd.get("price"));
-      const commissionPercent = Number(fd.get("commission_percent") || 0);
-      if(!name || name.length > 100 || !Number.isFinite(price) || price < 0 || !Number.isFinite(commissionPercent) || commissionPercent < 0 || commissionPercent > 100) {
-        alert("Confira o nome, preço e comissão (0 a 100%) do produto.");
-        return;
-      }
-      const button = newProductForm.querySelector("button[type=submit]");
-      button.disabled = true;
-      const result = await db.from("lacorte_products").insert({
-        name:name,
-        description:description || null,
-        sku:sku || null,
-        image_url:imageUrl || null,
-        price:price,
-        commission_percent:commissionPercent,
-        active:true
+    target.querySelectorAll("#lc-new-product-form, [data-product-form]").forEach(function(form){
+      const productId = form.dataset.productForm;
+      const photo = form.elements.photo;
+      const choosePhoto = form.querySelector("[data-choose-photo]");
+      const photoName = form.querySelector("[data-photo-name]");
+      choosePhoto.onclick = ()=>photo.click();
+      let uploadPath, uploadedUrl;
+      photo.addEventListener("change", function(){
+        photoName.textContent = photo.files[0]?.name || "Foto do produto (opcional)";
+        uploadPath = undefined;
+        uploadedUrl = undefined;
       });
-      if(result.error) {
-        alert("Não foi possível cadastrar o produto. Confira se o SKU já está em uso. " + result.error.message);
-        button.disabled = false;
-        return;
-      }
-      alert("Produto cadastrado. Registre a quantidade inicial na seção de movimentação de estoque.");
-      if(target.isConnected) renderAdminProducts(embedded);
-    });
-
-    target.querySelectorAll("[data-product-form]").forEach(function(form){
       form.addEventListener("submit", async function(event){
         event.preventDefault();
+        const button = form.querySelector("button[type=submit]");
+        if(button.disabled) return;
         const fd = new FormData(form);
         const name = String(fd.get("name") || "").trim();
         const description = String(fd.get("description") || "").trim();
         const sku = String(fd.get("sku") || "").trim();
-        const imageUrl = String(fd.get("image_url") || "").trim();
-        if(imageUrl && !/^https:\/\//i.test(imageUrl)){alert("A foto precisa ter endereço HTTPS.");return;}
         const price = Number(fd.get("price"));
         const commissionPercent = Number(fd.get("commission_percent") || 0);
         if(!name || name.length > 100 || !Number.isFinite(price) || price < 0 || !Number.isFinite(commissionPercent) || commissionPercent < 0 || commissionPercent > 100) {
           alert("Confira o nome, preço e comissão (0 a 100%) do produto.");
           return;
         }
-        const button = form.querySelector("button[type=submit]");
-        button.disabled = true;
-        const result = await db.from("lacorte_products").update({
-          name:name,
-          description:description || null,
-          sku:sku || null,
-          image_url:imageUrl || null,
-          price:price,
+        const values = {
+          name, description:description || null, sku:sku || null, price,
           commission_percent:commissionPercent,
-          active:fd.get("active") === "on"
-        }).eq("id",form.dataset.productForm);
-        if(result.error) {
-          alert("Não foi possível salvar o produto: " + result.error.message);
+          active:productId ? fd.get("active") === "on" : true
+        };
+        button.disabled = true;
+        choosePhoto.disabled = true;
+        photo.disabled = true;
+        try{
+          if(photo.files[0]){
+            uploadPath ||= crypto.randomUUID()+".webp";
+            uploadedUrl ||= await uploadAdminProductPhoto(photo.files[0], uploadPath);
+            values.image_url = uploadedUrl;
+          }
+          const result = productId
+            ? await db.from("lacorte_products").update(values).eq("id",productId)
+            : await db.from("lacorte_products").insert(values);
+          if(result.error) throw new Error(result.error.code === "23505" ? "Esse código já está em uso." : result.error.message);
+          alert(productId ? "Produto atualizado." : "Produto cadastrado. Registre a quantidade inicial na seção de movimentação de estoque.");
+          if(target.isConnected) void renderAdminProducts(embedded);
+        }catch(error){
+          alert("Não foi possível salvar o produto. " + (error.message || "Tente novamente."));
+        }finally{
           button.disabled = false;
-          return;
+          choosePhoto.disabled = false;
+          photo.disabled = false;
         }
-        alert("Produto atualizado.");
-        if(target.isConnected) renderAdminProducts(embedded);
       });
     });
 
