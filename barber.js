@@ -85,7 +85,6 @@ async function renderBarberQueue(){
     addWalkIn.type='button';addWalkIn.className='btn btn-primary';addWalkIn.textContent='+ Adicionar cliente avulso';
     main.querySelector('.professional-page-tools').before(addWalkIn);
     addWalkIn.onclick=()=>openWalkInDialog(renderBarberQueue);
-    addProductSaleButton(addWalkIn);
     void appendUpcomingBookingNotice(main);
     main.querySelector('[data-refresh-queue]').onclick=renderBarberQueue;
     main.querySelectorAll('[data-start]').forEach(button=>button.onclick=()=>openQueueCallDialog(button.dataset.start,content,renderBarberQueue));
