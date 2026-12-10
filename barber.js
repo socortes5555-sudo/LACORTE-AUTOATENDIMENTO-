@@ -85,6 +85,7 @@ async function renderBarberQueue(){
     addWalkIn.type='button';addWalkIn.className='btn btn-primary';addWalkIn.textContent='+ Adicionar cliente avulso';
     main.querySelector('.professional-page-tools').before(addWalkIn);
     addWalkIn.onclick=()=>openWalkInDialog(renderBarberQueue);
+    addProductSaleButton(addWalkIn);
     void appendUpcomingBookingNotice(main);
     main.querySelector('[data-refresh-queue]').onclick=renderBarberQueue;
     main.querySelectorAll('[data-start]').forEach(button=>button.onclick=()=>openQueueCallDialog(button.dataset.start,content,renderBarberQueue));
@@ -168,7 +169,7 @@ async function renderBarberPayment(queueId){
     const row=result.data;
     if(row.status!=='in_progress'||row.barber_id!==state.barberId) throw new Error('Este atendimento não está em andamento no seu perfil.');
     const {names,services}=await loadBarberHistoryDetails([row]);
-    const [productResult,checkoutResult]=await Promise.all([db.from('lacorte_products').select('id,name,sku,price,stock_quantity,commission_percent').eq('active',true).gt('stock_quantity',0).order('name'),db.rpc('lacorte_checkout_context',{p_queue_id:queueId})]);
+    const [productResult,checkoutResult]=await Promise.all([db.from('lacorte_products').select('id,name,sku,description,image_url,price,stock_quantity,commission_percent').eq('active',true).gt('stock_quantity',0).order('name'),db.rpc('lacorte_checkout_context',{p_queue_id:queueId})]);
     if(productResult.error||checkoutResult.error) throw productResult.error||checkoutResult.error;
     if(!main.isConnected) return;
     const products=productResult.data||[];
@@ -227,23 +228,26 @@ async function renderBarberPayment(queueId){
       // Identificação manual pelo código cadastrado, sem acesso à câmera.
       const lookup=document.createElement('div');
       lookup.className='barber-product-code';
-      lookup.innerHTML='<label>Código do produto<input name="product_code" type="text" maxlength="40" autocomplete="off" placeholder="Digite o código cadastrado"></label><button type="button" class="btn btn-outline" data-lookup-product>Buscar produto</button><p data-product-details role="status"></p>';
+      lookup.innerHTML='<label>Código do produto<input name="product_code" type="text" maxlength="40" autocomplete="off" placeholder="Digite o código cadastrado"></label><button type="button" class="btn btn-outline" data-lookup-product>Buscar produto</button><div data-product-details role="status"></div>';
       addForm.prepend(lookup);
       const codeInput=lookup.querySelector('[name="product_code"]');
       const details=lookup.querySelector('[data-product-details]');
       function findByCode(){
         const code=codeInput.value.trim();
-        if(!code){details.textContent='Digite o código do produto.';return;}
+        if(!code){productSelect.value='';productSelect.dispatchEvent(new Event('change'));details.textContent='Digite o código do produto.';return;}
         const matches=products.filter(p=>String(p.sku||'').trim().toLowerCase()===code.toLowerCase());
-        if(matches.length!==1){details.textContent=matches.length?'Código duplicado. Corrija o cadastro.':'Produto não encontrado ou sem estoque.';return;}
+        if(matches.length!==1){productSelect.value='';productSelect.dispatchEvent(new Event('change'));details.textContent=matches.length?'Código duplicado. Corrija o cadastro.':'Produto não encontrado ou sem estoque.';return;}
         const product=matches[0];productSelect.value=product.id;productSelect.dispatchEvent(new Event('change'));
-        details.textContent=product.name+' • '+money(Number(product.price))+' • Estoque: '+Number(product.stock_quantity);
+        showProductCodeDetails(details,product);
       }
+      codeInput.oninput=()=>{details.replaceChildren();productSelect.value='';productSelect.dispatchEvent(new Event('change'));};
       lookup.querySelector('[data-lookup-product]').onclick=findByCode;
       codeInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findByCode();}};
       productSelect.onchange=function(){
         const product=products.find(item=>item.id===productSelect.value);
         quantityInput.max=String(Math.min(99,Number(product?.stock_quantity||99)));
+        if(product) showProductCodeDetails(details,product);
+        else details.replaceChildren();
         quantityInput.value='1';
       };
       addForm.onsubmit=function(event){

@@ -626,7 +626,7 @@ async function renderAdminProducts(target){
       '<label>Nome do produto</label><input name="name" maxlength="100" required placeholder="Ex.: Pomada modeladora">' +
       '<label>Descrição</label><textarea name="description" maxlength="240" rows="2" placeholder="Detalhes do produto (opcional)"></textarea>' +
       '<label>SKU / código (opcional)</label><input name="sku" maxlength="40" placeholder="Código interno">' +
-      '<label>Foto do produto (URL HTTPS)</label><input name="image_url" type="url" placeholder="https://..."><label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required placeholder="0,00">' +
+      '<label>Foto do produto (URL HTTPS)</label><input name="image_url" type="url" maxlength="2048" placeholder="https://..."><label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required placeholder="0,00">' +
       '<label>Comissão do profissional na venda (%)</label><input name="commission_percent" type="number" min="0" max="100" step="0.01" value="0" required>' +
       '<button class="btn btn-primary" type="submit">CADASTRAR PRODUTO</button></form></section>';
 
@@ -640,10 +640,11 @@ async function renderAdminProducts(target){
       products.forEach(function(product){
         html += '<article class="summary admin-item"><form class="admin-form" data-product-form="' + safe(product.id) + '">' +
           '<h4>' + safe(product.name) + '</h4>' +
+          (/^https:\/\//i.test(product.image_url || '') ? '<img width="96" loading="lazy" referrerpolicy="no-referrer" src="' + safe(product.image_url) + '" alt="' + safe(product.name) + '">' : '') +
           '<label>Nome</label><input name="name" maxlength="100" required value="' + safe(product.name) + '">' +
           '<label>Descrição</label><textarea name="description" maxlength="240" rows="2">' + safe(product.description || '') + '</textarea>' +
           '<label>SKU / código</label><input name="sku" maxlength="40" value="' + safe(product.sku || '') + '">' +
-          '<label>Foto do produto (URL HTTPS)</label><input name="image_url" type="url" value="' + safe(product.image_url || '') + '">' + '<label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required value="' + Number(product.price || 0).toFixed(2) + '">' +
+          '<label>Foto do produto (URL HTTPS)</label><input name="image_url" type="url" maxlength="2048" value="' + safe(product.image_url || '') + '">' + '<label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required value="' + Number(product.price || 0).toFixed(2) + '">' +
           '<label>Comissão do profissional na venda (%)</label><input name="commission_percent" type="number" min="0" max="100" step="0.01" required value="' + Number(product.commission_percent || 0).toFixed(2) + '">' +
           '<label class="admin-check"><input name="active" type="checkbox" ' + (product.active ? 'checked' : '') + '> Produto ativo</label>' +
           '<p><strong>Estoque atual:</strong> ' + Number(product.stock_quantity || 0) + ' unidade(s)</p>' +
@@ -723,8 +724,8 @@ async function renderAdminProducts(target){
         const name = String(fd.get("name") || "").trim();
         const description = String(fd.get("description") || "").trim();
         const sku = String(fd.get("sku") || "").trim();
-      const imageUrl = String(fd.get("image_url") || "").trim();
-      if(imageUrl && !/^https:\/\//i.test(imageUrl)){alert("A foto precisa ter endereço HTTPS.");return;}
+        const imageUrl = String(fd.get("image_url") || "").trim();
+        if(imageUrl && !/^https:\/\//i.test(imageUrl)){alert("A foto precisa ter endereço HTTPS.");return;}
         const price = Number(fd.get("price"));
         const commissionPercent = Number(fd.get("commission_percent") || 0);
         if(!name || name.length > 100 || !Number.isFinite(price) || price < 0 || !Number.isFinite(commissionPercent) || commissionPercent < 0 || commissionPercent > 100) {
@@ -737,6 +738,7 @@ async function renderAdminProducts(target){
           name:name,
           description:description || null,
           sku:sku || null,
+          image_url:imageUrl || null,
           price:price,
           commission_percent:commissionPercent,
           active:fd.get("active") === "on"
@@ -1272,6 +1274,7 @@ async function renderAdminQueue(target){
     addWalkIn.type='button';addWalkIn.className='btn btn-primary';addWalkIn.textContent='+ Adicionar cliente avulso';
     target.querySelector('.lc-queue-list').before(addWalkIn);
     addWalkIn.onclick=()=>openWalkInDialog(refresh);
+    addProductSaleButton(addWalkIn);
     void appendUpcomingBookingNotice(target);
     target.querySelector("[data-refresh-admin]").addEventListener("click",refresh);
     target.querySelectorAll("[data-start]").forEach(button => {
