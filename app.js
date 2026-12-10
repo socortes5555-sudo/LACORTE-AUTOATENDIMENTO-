@@ -695,15 +695,6 @@ function bindProfilePhotoEditor(form,settings,fallback = "B1"){
   };
 }
 
-function addProductSaleButton(anchor){
-  const button=document.createElement('button');
-  button.type='button';
-  button.className='btn btn-outline';
-  button.textContent='Vender só produto';
-  button.onclick=()=>openProductSaleDialog(button);
-  anchor.after(button);
-}
-
 function showProductCodeDetails(target,product){
   target.replaceChildren();
   if(/^https:\/\//i.test(product.image_url||'')){
