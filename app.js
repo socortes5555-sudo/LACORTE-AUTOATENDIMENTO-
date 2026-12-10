@@ -695,6 +695,227 @@ function bindProfilePhotoEditor(form,settings,fallback = "B1"){
   };
 }
 
+function addProductSaleButton(anchor){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='btn btn-outline';
+  button.textContent='Vender só produto';
+  button.onclick=()=>openProductSaleDialog(button);
+  anchor.after(button);
+}
+
+function showProductCodeDetails(target,product){
+  target.replaceChildren();
+  if(/^https:\/\//i.test(product.image_url||'')){
+    const image=document.createElement('img');
+    image.src=product.image_url;
+    image.alt=product.name;
+    image.width=96;
+    image.referrerPolicy='no-referrer';
+    image.onerror=()=>image.remove();
+    target.append(image);
+  }
+  const details=document.createElement('p');
+  details.textContent=product.sku+' • '+product.name+' • '+money(Number(product.price))+' • Estoque: '+product.stock_quantity;
+  target.append(details);
+  if(product.description){
+    const description=document.createElement('p');
+    description.textContent=product.description;
+    target.append(description);
+  }
+}
+
+function openProductSaleDialog(trigger){
+  if(!['admin','barber'].includes(state.role)||content.querySelector('.payment-dialog-backdrop')) return;
+  const overlay=document.createElement('div');
+  overlay.className='payment-dialog-backdrop';
+  overlay.innerHTML=`<section class="payment-dialog walkin-dialog" role="dialog" aria-modal="true" aria-labelledby="product-sale-title">
+    <h3 id="product-sale-title">Venda avulsa de produto</h3>
+    <form>
+      <fieldset data-sale-fields>
+        <label>Nome ou telefone do cliente<input name="customer_search" type="search" maxlength="120" autocomplete="off"></label>
+        <button type="button" class="btn btn-secondary" data-find-customer>Buscar cliente</button>
+        <p role="status" data-customer-status></p><div data-customer-results></div>
+        <label>Código do produto<input name="code" maxlength="40" autocomplete="off" required></label>
+        <button type="button" class="btn btn-secondary" data-find-product>Buscar produto</button>
+        <div role="status" data-product-details></div>
+        <label>Quantidade<input name="quantity" type="number" min="1" max="99" value="1" required></label>
+        <label>Forma de pagamento<select name="payment" required><option value="">Selecione</option>
+          <option value="pix">PIX</option><option value="dinheiro">Dinheiro</option>
+          <option value="credito">Crédito</option><option value="debito">Débito</option>
+        </select></label>
+      </fieldset>
+      <p data-total>Total: R$ 0,00</p>
+      <p role="alert" data-sale-status></p>
+      <div class="actions"><button type="button" class="btn btn-secondary" data-close>Fechar</button>
+      <button type="submit" class="btn btn-primary" disabled>Registrar venda</button></div>
+    </form>
+    <details data-sale-history><summary>Vendas avulsas recentes</summary><ul aria-live="polite"></ul></details>
+  </section>`;
+  content.append(overlay);
+  const form=overlay.querySelector('form');
+  const fields=form.querySelector('[data-sale-fields]');
+  const customerStatus=form.querySelector('[data-customer-status]');
+  const customerResults=form.querySelector('[data-customer-results]');
+  const productDetails=form.querySelector('[data-product-details]');
+  const saleStatus=form.querySelector('[data-sale-status]');
+  const submit=form.querySelector('[type=submit]');
+  const close=form.querySelector('[data-close]');
+  const history=overlay.querySelector('[data-sale-history]');
+  let customer=null,product=null,customerSearch=0,productSearch=0,busy=false,pending=null;
+
+  function update(){
+    const quantity=Number(form.elements.quantity.value);
+    const available=Math.min(99,Number(product?.stock_quantity||0));
+    form.querySelector('[data-total]').textContent='Total: '+money(product?Math.round(Number(product.price)*100)*quantity/100:0);
+    fields.disabled=busy||Boolean(pending);
+    submit.disabled=busy||(!pending&&(!customer||!product||!Number.isInteger(quantity)||quantity<1||quantity>available||!form.elements.payment.value));
+    submit.textContent=pending&&!busy?'Tentar confirmar venda':'Registrar venda';
+    close.disabled=busy||Boolean(pending);
+  }
+
+  function clearCustomer(){
+    customerSearch++;
+    customer=null;
+    customerResults.replaceChildren();
+    update();
+  }
+
+  async function findCustomer(){
+    clearCustomer();
+    const query=form.elements.customer_search.value.trim();
+    if((/^[0-9+(). -]+$/.test(query)?query.replace(/\D/g,'').length<4:query.length<3)){
+      customerStatus.textContent='Digite pelo menos 3 letras ou 4 números.';
+      return;
+    }
+    const search=customerSearch;
+    customerStatus.textContent='Buscando cliente...';
+    try{
+      const result=await db.rpc('lacorte_search_walkin_customer',{p_query:query});
+      if(!overlay.isConnected||search!==customerSearch) return;
+      if(result.error) throw result.error;
+      customerStatus.textContent=result.data.length?'Selecione o cadastro.':'Nenhum cliente encontrado.';
+      for(const row of result.data){
+        const choice=document.createElement('button');
+        const label=row.customer_name+(row.phone?' • '+row.phone:'');
+        choice.type='button';
+        choice.className='btn btn-secondary';
+        choice.textContent=label;
+        choice.onclick=()=>{
+          customer=row;
+          customerResults.replaceChildren();
+          customerStatus.textContent='Cliente selecionado: '+label;
+          update();
+          form.elements.code.focus();
+        };
+        customerResults.append(choice);
+      }
+    }catch(error){
+      if(overlay.isConnected&&search===customerSearch) customerStatus.textContent=error.message;
+    }
+  }
+
+  function clearProduct(){
+    productSearch++;
+    product=null;
+    form.elements.quantity.max='99';
+    productDetails.replaceChildren();
+    update();
+  }
+
+  async function findProduct(){
+    clearProduct();
+    const code=form.elements.code.value.trim();
+    if(!code){productDetails.textContent='Digite o código do produto.';return;}
+    const search=productSearch;
+    productDetails.textContent='Buscando produto...';
+    try{
+      const result=await db.rpc('lacorte_find_sale_product',{p_code:code});
+      if(!overlay.isConnected||search!==productSearch) return;
+      if(result.error) throw result.error;
+      product=result.data?.[0]||null;
+      if(!product){productDetails.textContent='Produto ativo não encontrado.';return;}
+      showProductCodeDetails(productDetails,product);
+      form.elements.quantity.max=String(Math.max(1,Math.min(99,product.stock_quantity)));
+      update();
+    }catch(error){
+      if(overlay.isConnected&&search===productSearch) productDetails.textContent=error.message;
+    }
+  }
+
+  async function loadHistory(){
+    const list=history.querySelector('ul');
+    list.replaceChildren();
+    try{
+      const result=await db.from('lacorte_product_sales').select('customer_name,product_name,quantity,total_amount,payment_method,created_at').order('created_at',{ascending:false}).limit(20);
+      if(result.error) throw result.error;
+      const date=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
+      for(const sale of result.data){
+        const row=document.createElement('li');
+        row.textContent=date.format(new Date(sale.created_at))+' • '+sale.customer_name+' • '+sale.quantity+'× '+sale.product_name+' • '+money(Number(sale.total_amount))+' • '+barberPaymentLabels[sale.payment_method];
+        list.append(row);
+      }
+      if(result.data.length) return;
+      const empty=document.createElement('li');
+      empty.textContent='Nenhuma venda avulsa registrada.';
+      list.append(empty);
+    }catch(error){
+      const failure=document.createElement('li');
+      failure.textContent='Não foi possível consultar as vendas: '+error.message;
+      list.append(failure);
+    }
+  }
+
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(submit.disabled) return;
+    const payload=pending||{
+      p_request_id:crypto.randomUUID(),p_customer_id:customer.customer_id,p_product_id:product.id,
+      p_quantity:Number(form.elements.quantity.value),p_unit_price:Number(product.price),p_payment_method:form.elements.payment.value
+    };
+    busy=true;
+    saleStatus.textContent='Registrando venda...';
+    update();
+    try{
+      const result=await db.rpc('lacorte_record_product_sale',payload);
+      if(result.error){
+        if(result.status>=400&&result.status<500&&result.error.code){
+          pending=null;
+          if(/estoque|preço mudou|indisponível/i.test(result.error.message)) clearProduct();
+          saleStatus.textContent=result.error.message;
+          return;
+        }
+        throw result.error;
+      }
+      pending=null;
+      form.reset();
+      clearCustomer();
+      clearProduct();
+      customerStatus.textContent='';
+      saleStatus.textContent='Venda registrada. Total: '+money(Number(result.data.total_amount))+'.';
+      if(history.open) void loadHistory();
+    }catch{
+      pending=payload;
+      saleStatus.textContent='A confirmação não chegou. Tente confirmar a mesma venda novamente.';
+    }finally{
+      busy=false;
+      update();
+    }
+  };
+  form.elements.customer_search.oninput=()=>{clearCustomer();customerStatus.textContent='';};
+  form.elements.code.oninput=clearProduct;
+  form.elements.quantity.oninput=update;
+  form.elements.payment.onchange=update;
+  for(const [input,action,selector] of [[form.elements.customer_search,findCustomer,'[data-find-customer]'],[form.elements.code,findProduct,'[data-find-product]']]){
+    form.querySelector(selector).onclick=action;
+    input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();void action();}};
+  }
+  history.ontoggle=()=>{if(history.open) void loadHistory();};
+  close.onclick=()=>{overlay.remove();trigger.focus();};
+  overlay.addEventListener('keydown',event=>{if(event.key==='Escape'&&!close.disabled) close.click();});
+  form.elements.customer_search.focus();
+}
+
 async function openWalkInDialog(refresh){
   if(!['admin','barber'].includes(state.role)||content.querySelector('.payment-dialog-backdrop')) return;
   const overlay=document.createElement('div');
