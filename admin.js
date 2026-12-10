@@ -645,7 +645,7 @@ async function renderAdminProducts(target){
   const isCurrent = showAdminLoading(target, "Carregando produtos e movimentações...");
   try {
     const results = await Promise.all([
-      db.from("lacorte_products").select("id,name,description,sku,image_url,price,commission_percent,stock_quantity,active,created_at,updated_at").order("name"),
+      db.from("lacorte_products").select("id,name,description,sku,image_url,price,commission_percent,stock_quantity,low_stock_threshold,active,created_at,updated_at").order("name"),
       db.from("lacorte_product_stock_movements").select("id,product_id,quantity_delta,reason,created_at").order("created_at", {ascending:false}).limit(50)
     ]);
     if(results[0].error) throw new Error("Não foi possível carregar os produtos: " + results[0].error.message);
@@ -655,7 +655,8 @@ async function renderAdminProducts(target){
     const productById = {};
     products.forEach(function(product){ productById[product.id] = product; });
     const activeCount = products.filter(function(product){ return product.active; }).length;
-    const lowStockCount = products.filter(function(product){ return product.active && Number(product.stock_quantity) <= 3; }).length;
+    const isLowStock = product => product.active && product.stock_quantity <= product.low_stock_threshold;
+    const lowStockCount = products.filter(isLowStock).length;
     const inventoryValue = products.reduce(function(total,product){
       return total + Number(product.price || 0) * Number(product.stock_quantity || 0);
     },0);
@@ -663,12 +664,12 @@ async function renderAdminProducts(target){
     let html = '<div class="report-kpis">' +
       '<article class="summary"><span class="muted">Produtos cadastrados</span><strong>' + products.length + '</strong></article>' +
       '<article class="summary"><span class="muted">Produtos ativos</span><strong>' + activeCount + '</strong></article>' +
-      '<article class="summary"><span class="muted">Estoque baixo (até 3)</span><strong>' + lowStockCount + '</strong></article>' +
+      '<article class="summary"><span class="muted">Produtos com estoque baixo</span><strong>' + lowStockCount + '</strong></article>' +
       '<article class="summary"><span class="muted">Valor estimado em estoque</span><strong>' + money(inventoryValue) + '</strong></article>' +
       '</div>';
 
     html += '<section class="summary"><h3>NOVO PRODUTO</h3>' +
-      '<p class="muted">Cadastre nome, preço e a comissão opcional do profissional na venda. O padrão é 0%. Depois registre a quantidade inicial no estoque.</p>' +
+      '<p class="muted">Cadastre nome, preço e a comissão opcional do profissional na venda. O padrão é 0%. Depois preencha o estoque no produto cadastrado.</p>' +
       '<form id="lc-new-product-form" class="admin-form">' +
       '<label>Nome do produto</label><input name="name" maxlength="100" required placeholder="Ex.: Pomada modeladora">' +
       '<label>Descrição</label><textarea name="description" maxlength="240" rows="2" placeholder="Detalhes do produto (opcional)"></textarea>' +
@@ -693,14 +694,14 @@ async function renderAdminProducts(target){
           productPhotoField(product) + '<label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required value="' + Number(product.price || 0).toFixed(2) + '">' +
           '<label>Comissão do profissional na venda (%)</label><input name="commission_percent" type="number" min="0" max="100" step="0.01" required value="' + Number(product.commission_percent || 0).toFixed(2) + '">' +
           '<label class="admin-check"><input name="active" type="checkbox" ' + (product.active ? 'checked' : '') + '> Produto ativo</label>' +
-          '<p><strong>Estoque atual:</strong> ' + Number(product.stock_quantity || 0) + ' unidade(s)</p>' +
           '<button class="btn btn-secondary" type="submit">SALVAR PRODUTO</button></form>' +
           '<form class="admin-form" data-stock-form="' + safe(product.id) + '">' +
-          '<h4>MOVIMENTAR ESTOQUE</h4>' +
-          '<label>Quantidade (positivo para entrada, negativo para saída)</label>' +
-          '<input name="quantity_delta" type="number" step="1" min="-100000" max="100000" required placeholder="Ex.: 10 ou -2">' +
-          '<label>Motivo da movimentação</label><input name="reason" maxlength="200" required placeholder="Ex.: Compra de mercadoria">' +
-          '<button class="btn btn-primary" type="submit">REGISTRAR MOVIMENTAÇÃO</button></form></article>';
+          '<h4>ESTOQUE</h4>' +
+          (isLowStock(product) ? '<p><strong>Estoque baixo</strong></p>' : '') +
+          '<label>Estoque atual<input name="stock" type="number" min="0" max="2147483647" step="1" required value="' + Number(product.stock_quantity) + '"></label>' +
+          '<label>Estoque baixo<input name="low_stock_threshold" type="number" min="0" max="100000" step="1" required value="' + Number(product.low_stock_threshold) + '"></label>' +
+          '<small class="muted">Mostra o aviso quando o estoque chega a esse número ou menos.</small>' +
+          '<button class="btn btn-primary" type="submit">SALVAR ESTOQUE</button></form></article>';
       });
       html += '</div>';
     }
@@ -816,29 +817,29 @@ async function renderAdminProducts(target){
     });
 
     target.querySelectorAll("[data-stock-form]").forEach(function(form){
+      const product = productById[form.dataset.stockForm];
+      const button = form.querySelector("button[type=submit]");
       form.addEventListener("submit", async function(event){
         event.preventDefault();
-        const fd = new FormData(form);
-        const delta = Number(fd.get("quantity_delta"));
-        const reason = String(fd.get("reason") || "").trim();
-        if(!Number.isInteger(delta) || delta === 0 || delta < -100000 || delta > 100000 || reason.length < 3) {
-          alert("Informe uma quantidade inteira diferente de zero e um motivo com pelo menos 3 caracteres.");
-          return;
-        }
-        const button = form.querySelector("button[type=submit]");
+        if(button.disabled || !form.reportValidity()) return;
+        const stock = form.elements.stock.valueAsNumber;
+        const lowStock = form.elements.low_stock_threshold.valueAsNumber;
         button.disabled = true;
-        const result = await db.rpc("lacorte_admin_adjust_product_stock",{
-          p_product_id:form.dataset.stockForm,
-          p_quantity_delta:delta,
-          p_reason:reason
-        });
-        if(result.error) {
-          alert("Não foi possível movimentar o estoque: " + result.error.message);
+        try{
+          const result = await db.rpc("lacorte_admin_set_product_stock",{
+            p_product_id: product.id,
+            p_expected_stock: Number(product.stock_quantity),
+            p_stock: stock,
+            p_low_stock_threshold: lowStock === product.low_stock_threshold ? null : lowStock
+          });
+          if(result.error) throw result.error;
+          alert("Estoque salvo. Saldo atual: " + Number(result.data) + " unidade(s).");
+          if(target.isConnected) void renderAdminProducts(embedded);
+        }catch(error){
+          alert("Não foi possível salvar o estoque. " + error.message);
+        }finally{
           button.disabled = false;
-          return;
         }
-        alert("Estoque atualizado. Saldo atual: " + Number(result.data) + " unidade(s).");
-        if(target.isConnected) renderAdminProducts(embedded);
       });
     });
   } catch(error) {

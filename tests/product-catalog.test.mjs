@@ -20,11 +20,12 @@ test('o administrador consegue cadastrar e atualizar produtos sem apagar registr
   assert.ok(!admin.includes('data-delete-product'));
 });
 
-test('as entradas e saídas de estoque usam a operação protegida e exigem motivo', () => {
-  assert.ok(admin.includes('db.rpc("lacorte_admin_adjust_product_stock"'));
-  assert.ok(admin.includes('p_quantity_delta:delta'));
-  assert.ok(admin.includes('p_reason:reason'));
-  assert.ok(admin.includes('data-stock-form'));
+test('o formulário salva o saldo e o limite de estoque baixo pela operação protegida', () => {
+  assert.match(admin, /db\.rpc\("lacorte_admin_set_product_stock"/);
+  assert.match(admin, /p_expected_stock: Number\(product.stock_quantity\)/);
+  assert.match(admin, /p_low_stock_threshold: lowStock/);
+  assert.match(admin, /name="stock"/);
+  assert.match(admin, /name="low_stock_threshold"/);
 });
 
 test('a migração cria catálogo e histórico com restrições de quantidade e preço', () => {
