@@ -1274,7 +1274,6 @@ async function renderAdminQueue(target){
     addWalkIn.type='button';addWalkIn.className='btn btn-primary';addWalkIn.textContent='+ Adicionar cliente avulso';
     target.querySelector('.lc-queue-list').before(addWalkIn);
     addWalkIn.onclick=()=>openWalkInDialog(refresh);
-    addProductSaleButton(addWalkIn);
     void appendUpcomingBookingNotice(target);
     target.querySelector("[data-refresh-admin]").addEventListener("click",refresh);
     target.querySelectorAll("[data-start]").forEach(button => {
@@ -1496,8 +1495,11 @@ function mountAdminPage(title,description=''){
  rememberStaffView(adminView);
  setAppMode(true);setHeader('ADMINISTRAÇÃO LACORTE',title,description);actions.replaceChildren();notice.textContent='';
  const settings=loadAdminDisplaySettings();
- content.innerHTML='<div class="lc-admin-app">'+lcAdminSidebar()+'<main class="lc-admin-main"><div class="lc-admin-mobile-header"><button type="button" class="lc-admin-icon-btn" data-admin-menu aria-controls="admin-sidebar" aria-expanded="false" aria-label="Abrir menu administrativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><img src="assets/lacorte-logo.svg?v=modelo28" alt="La Corte Barbearia"><button type="button" class="lc-admin-mobile-profile" data-admin-view="settings" aria-label="Abrir meu perfil">'+profileAvatar(settings.photo,settings.crop)+'</button></div><header class="lc-admin-header"><div><h1>'+safe(title)+'</h1><p>'+safe(description)+'</p></div><div class="lc-admin-header-tools"><button class="lc-admin-icon-btn" type="button" data-admin-view="settings" aria-label="Configurações">'+lcAdminIcon('settings')+'</button><span class="lc-admin-date">'+lcAdminDateLabel()+'</span></div></header><div class="lc-admin-module" data-admin-content></div><footer class="lc-admin-footer">Fila presencial • Sem pagamento online</footer></main></div>';
+ const saleAction=state.role==='admin'?'<div class="lc-admin-quick-actions"><button class="btn btn-primary" type="button" data-admin-product-sale>Vender só produto</button></div>':'';
+ content.innerHTML='<div class="lc-admin-app">'+lcAdminSidebar()+'<main class="lc-admin-main"><div class="lc-admin-mobile-header"><button type="button" class="lc-admin-icon-btn" data-admin-menu aria-controls="admin-sidebar" aria-expanded="false" aria-label="Abrir menu administrativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><img src="assets/lacorte-logo.svg?v=modelo28" alt="La Corte Barbearia"><button type="button" class="lc-admin-mobile-profile" data-admin-view="settings" aria-label="Abrir meu perfil">'+profileAvatar(settings.photo,settings.crop)+'</button></div><header class="lc-admin-header"><div><h1>'+safe(title)+'</h1><p>'+safe(description)+'</p></div><div class="lc-admin-header-tools"><button class="lc-admin-icon-btn" type="button" data-admin-view="settings" aria-label="Configurações">'+lcAdminIcon('settings')+'</button><span class="lc-admin-date">'+lcAdminDateLabel()+'</span></div></header>'+saleAction+'<div class="lc-admin-module" data-admin-content></div><footer class="lc-admin-footer">Fila presencial • Sem pagamento online</footer></main></div>';
  document.body.classList.toggle('admin-display-compact',settings.density==='compact');
+ const saleButton=content.querySelector('[data-admin-product-sale]');
+ if(saleButton) saleButton.onclick=()=>openProductSaleDialog(saleButton);
  bindAdminNavigation();lcBindAdminSidebarActions();return content.querySelector('[data-admin-content]');
 }
 function bindAdminNavigation(){

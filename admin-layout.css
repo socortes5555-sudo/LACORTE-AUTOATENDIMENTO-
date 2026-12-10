@@ -28,6 +28,7 @@ body.admin-dashboard>.topbar,.staff-shell>.panel>.panel-heading,#demo-notice,#st
 .lc-admin-header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:20px}
 .lc-admin-header p{color:#bdbdbd;margin-top:5px;font-size:14px}.lc-admin-header-tools{display:flex;align-items:center;gap:14px;flex-shrink:0}.lc-admin-date{padding-left:14px;border-left:1px solid #555;color:#ddd;font-size:13px}
 .lc-admin-icon-btn{display:grid;place-items:center;min-width:39px;min-height:39px;padding:9px;border:1px solid #484848;border-radius:10px;background:#1b1b1b;color:#ddd}.lc-admin-icon-btn svg{width:20px;height:20px}
+.lc-admin-quick-actions{margin-bottom:16px}
 .lc-admin-mobile-header{display:none}.lc-admin-module{display:grid;gap:17px;min-width:0}.lc-admin-footer{margin-top:20px;text-align:center;font-size:12px;color:#aaa}
 .admin-overview-filters{display:flex;align-items:center;justify-content:space-between;gap:18px}
 .admin-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(440px,50%);padding:3px;border:1px solid #626262;border-radius:9px;background:#1c1c1c}
