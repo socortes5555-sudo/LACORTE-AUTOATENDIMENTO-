@@ -726,7 +726,7 @@ function showProductCodeDetails(target,product){
 }
 
 function openProductSaleDialog(trigger){
-  if(!['admin','barber'].includes(state.role)||content.querySelector('.payment-dialog-backdrop')) return;
+  if(state.role!=='admin'||content.querySelector('.payment-dialog-backdrop')) return;
   const overlay=document.createElement('div');
   overlay.className='payment-dialog-backdrop';
   overlay.innerHTML=`<section class="payment-dialog walkin-dialog" role="dialog" aria-modal="true" aria-labelledby="product-sale-title">
