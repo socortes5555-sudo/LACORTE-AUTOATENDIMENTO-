@@ -172,5 +172,7 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 @media(max-width:480px){.lc-admin-compact-charts{grid-template-columns:minmax(0,1fr)}.lc-admin-compact-charts>article:last-child{grid-column:auto}}
 
 .admin-product-photo{display:grid;justify-items:start;gap:6px}
+.admin-product-photo-preview{width:144px;max-width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#101010;border:1px solid #414141;border-radius:8px}
+.admin-product-photo-preview[hidden]{display:none}
 .admin-standalone-sale .admin-history-row{grid-template-columns:auto minmax(0,1fr) auto auto}
 @media(max-width:550px){.admin-standalone-sale .admin-history-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
