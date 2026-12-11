@@ -1082,9 +1082,88 @@ function mountCheckoutServiceEditor(container,checkout,onChange){
  add.onclick=()=>{const id=select.value,item=originals.get(id)||catalog.get(id);if(!item){error.textContent='Selecione um serviço.';return;}if(selected.size>=25){error.textContent='Máximo de 25 serviços.';return;}selected.set(id,item);selected=new Map(lacorteCheckoutCombos([...selected.values()],[...catalog.values()]).map(i=>[String(i.id),i]));draw();onChange()};
  draw();return {ids:()=>[...selected.keys()],items:()=>[...selected.values()],subtotal:()=>[...selected.values()].reduce((sum,i)=>sum+Math.round(Number(i.price)*100),0)/100,setDisabled(value){disabled=value;draw();}};
 }
+function loadCheckoutProducts(){
+ return db.from('lacorte_products').select('id,name,sku,description,image_url,price,stock_quantity')
+  .eq('active',true).gt('stock_quantity',0).order('name');
+}
+function mountCheckoutProductEditor(container,products,onChange){
+ const catalog=new Map(products.map(product=>[String(product.id),product]));
+ const selected=new Map();
+ const subtotal=()=>[...selected.values()].reduce((sum,item)=>sum+Math.round(Number(item.product.price)*100)*item.quantity,0)/100;
+ container.className='barber-comanda-products';
+ container.innerHTML='<div><h3>Produtos na comanda</h3></div>'+
+  (products.length?'<form class="barber-comanda-add" data-add-product>'+
+   '<div class="barber-product-code"><label>Código do produto<input name="product_code" maxlength="40" autocomplete="off"></label>'+
+   '<button type="button" class="btn btn-outline" data-lookup-product>Buscar produto</button><div data-product-details role="status"></div></div>'+
+   '<label>Produto<select name="product" required><option value="">Selecione um produto</option></select></label>'+
+   '<label>Quantidade<input name="quantity" type="number" min="1" max="99" value="1" step="1" required></label>'+
+   '<button class="btn btn-outline" type="submit">+ Adicionar produto</button></form>':'<p class="muted">Nenhum produto ativo com estoque disponível.</p>')+
+  '<div class="barber-comanda-cart" data-product-cart></div><p class="barber-comanda-error" role="alert"></p>'+
+  '<div class="summary-row"><span>Valor dos produtos</span><strong data-product-subtotal></strong></div>';
+ const form=container.querySelector('form'),lines=container.querySelector('[data-product-cart]');
+ const error=container.querySelector('[role="alert"]');
+ let disabled=false;
+ function draw(){
+  lines.innerHTML=[...selected.values()].map(({product,quantity})=>
+   '<article class="barber-comanda-line"><div><strong>'+quantity+'× '+safe(product.name)+'</strong><small>'+
+   money(Number(product.price))+' cada</small></div><strong>'+money(Number(product.price)*quantity)+
+   '</strong><button type="button" data-remove-product="'+safe(product.id)+'">Remover</button></article>'
+  ).join('')||'<p class="muted">Nenhum produto adicionado.</p>';
+  container.querySelector('[data-product-subtotal]').textContent=money(subtotal());
+ }
+ if(form){
+  const select=form.elements.product,quantity=form.elements.quantity,code=form.elements.product_code;
+  const details=form.querySelector('[data-product-details]');
+  for(const [id,product] of catalog) select.add(new Option(product.name+' • '+money(Number(product.price))+' • '+product.stock_quantity+' em estoque',id));
+  select.onchange=()=>{
+   const product=catalog.get(select.value);
+   details.replaceChildren();
+   if(product) showProductCodeDetails(details,product);
+   quantity.max=String(Math.min(99,Number(product?.stock_quantity||99)));
+   quantity.value='1';
+   error.textContent='';
+  };
+  const findProduct=()=>{
+   const query=code.value.trim().toLowerCase();
+   const matches=query?products.filter(product=>String(product.sku||'').trim().toLowerCase()===query):[];
+   select.value=matches.length===1?String(matches[0].id):'';
+   select.onchange();
+   if(matches.length!==1) details.textContent=!query?'Digite o código do produto.':matches.length?'Código duplicado. Selecione pelo nome.':'Produto não encontrado ou sem estoque.';
+  };
+  code.oninput=()=>{select.value='';select.onchange();};
+  code.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();findProduct();}};
+  form.querySelector('[data-lookup-product]').onclick=findProduct;
+  form.onsubmit=event=>{
+   event.preventDefault();
+   if(disabled) return;
+   const product=catalog.get(select.value),count=Number(quantity.value);
+   if(!product||!Number.isInteger(count)||count<1){error.textContent='Selecione um produto e informe a quantidade.';return;}
+   const next=(selected.get(select.value)?.quantity||0)+count;
+   if(next>Math.min(99,Number(product.stock_quantity))){error.textContent='Confira o estoque disponível e o limite de 99 unidades.';return;}
+   if(!selected.has(select.value)&&selected.size>=30){error.textContent='Máximo de 30 produtos diferentes por comanda.';return;}
+   selected.set(select.value,{product,quantity:next});
+   quantity.value='1';
+   error.textContent='';
+   draw();
+   onChange();
+  };
+ }
+ lines.onclick=event=>{
+  const button=event.target.closest('[data-remove-product]');
+  if(!button||disabled) return;
+  selected.delete(button.dataset.removeProduct);
+  error.textContent='';
+  draw();
+  onChange();
+ };
+ draw();
+ return {subtotal,items:()=>[...selected.values()].map(({product,quantity})=>({product_id:product.id,quantity})),
+  setDisabled(value){disabled=value;container.inert=value;}};
+}
 async function openPaymentMethodDialog(queueId, target = content, refresh = renderQueueDashboard){
  if(state.role === "barber") return renderBarberPayment(queueId);
- const [queueResult,checkoutResult]=await Promise.all([db.from("lacorte_queue").select("gross_amount,total_amount,discount_amount,observation,barber_id").eq("id",queueId).single(),db.rpc('lacorte_checkout_context',{p_queue_id:queueId})]);
+ if(state.role !== "admin") return;
+ const [queueResult,checkoutResult,productResult]=await Promise.all([db.from("lacorte_queue").select("gross_amount,total_amount,discount_amount,observation,barber_id").eq("id",queueId).single(),db.rpc('lacorte_checkout_context',{p_queue_id:queueId}),loadCheckoutProducts()]);
  if(!target.isConnected || state.role === null) return;
  if(queueResult.error||checkoutResult.error){alert("Não foi possível carregar o atendimento: "+(queueResult.error||checkoutResult.error).message);return;}
  const queue=queueResult.data||{};
@@ -1113,14 +1192,26 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   '<p class="muted" id="payment-error" role="alert"></p></section>';
  target.append(overlay);
  const serviceSection=document.createElement('section');overlay.querySelector('.payment-dialog h3').after(serviceSection);
- const prepaidInfo=document.createElement('p');prepaidInfo.className='muted';serviceSection.after(prepaidInfo);
+ const productSection=document.createElement('section');serviceSection.after(productSection);
+ const prepaidInfo=document.createElement('p');prepaidInfo.className='muted';productSection.after(prepaidInfo);
  const refundLabel=document.createElement('label');refundLabel.hidden=true;refundLabel.innerHTML='<input type="checkbox" data-refund-confirmed> Confirme a devolução manual da diferença do Pix ao cliente.';prepaidInfo.after(refundLabel);const refundCheck=refundLabel.querySelector('input');
  const discountInput=overlay.querySelector("#payment-discount");
  const amountInputs=Array.from(overlay.querySelectorAll("[data-payment]"));
  const confirmButton=overlay.querySelector("[data-confirm]");
  const finishBarber=overlay.querySelector("[data-finish-barber]");
  const pixInput=amountInputs.find(i=>i.dataset.payment==='pix');let previousNet=initialNet;
- const editor=mountCheckoutServiceEditor(serviceSection,checkout,()=>{const auto=amountInputs.every(i=>i===pixInput||!Number(i.value))&&Math.abs(Number(pixInput.value||0)-previousNet)<.005;gross=editor.subtotal();discountInput.max=gross.toFixed(2);if(auto)pixInput.value=Math.max(0,gross-Number(discountInput.value||0)).toFixed(2);updatePaymentPreview();});
+ const editor=mountCheckoutServiceEditor(serviceSection,checkout,recalculateCheckout);
+ const products=mountCheckoutProductEditor(productSection,productResult.data||[],recalculateCheckout);
+ if(productResult.error) productSection.querySelector('[role="alert"]').textContent='Não foi possível carregar os produtos. Reabra o fechamento para tentar novamente.';
+ const closeButton=overlay.querySelector('[data-close]');
+ let saving=false;
+ function recalculateCheckout(){
+  const auto=amountInputs.every(i=>i===pixInput||!Number(i.value))&&Math.abs(Number(pixInput.value||0)-previousNet)<.005;
+  gross=editor.subtotal()+products.subtotal();
+  discountInput.max=gross.toFixed(2);
+  if(auto) pixInput.value=Math.max(0,gross-Number(discountInput.value||0)).toFixed(2);
+  updatePaymentPreview();
+ }
  function amounts(){
   return amountInputs.map(input=>({method:input.dataset.payment,amount:Math.round((Number(input.value)||0)*100)/100})).filter(x=>x.amount>0);
  }
@@ -1128,7 +1219,7 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   const discount=Math.round((Number(discountInput.value)||0)*100)/100;
   const net=Math.max(0,Math.round((gross-discount)*100)/100);
   const entered=Math.round(amounts().reduce((sum,x)=>sum+x.amount,0)*100)/100;
-  previousNet=net;overlay.querySelector('#payment-gross').textContent=money(gross);
+  previousNet=net;overlay.querySelector('#payment-gross').textContent=money(editor.subtotal());
   const refund=Math.max(0,Math.round((prepaid-net)*100)/100),pixRequired=Math.min(prepaid,net);prepaidInfo.textContent=prepaid>0?'Pix já recebido: '+money(prepaid)+' • '+(refund>0?'Devolver: '+money(refund):'Restante a cobrar: '+money(Math.max(0,net-prepaid))):'';prepaidInfo.hidden=prepaid<=0;refundLabel.hidden=refund<=0;refundLabel.style.display=refund>0?'block':'none';if(refund<=0)refundCheck.checked=false;
   overlay.querySelector("#payment-net").textContent=money(net);
   overlay.querySelector("#payment-entered").textContent=money(entered);
@@ -1136,26 +1227,42 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
   const message=balance===0?"Valores conferem.":balance>0?"Falta receber "+money(balance):"Há "+money(Math.abs(balance))+" a mais que o total.";
   overlay.querySelector("#payment-balance").textContent=message;
   overlay.querySelector("#payment-balance").style.color=balance===0?"#8ed6a2":"#ff7900";
-  confirmButton.disabled=!barberResult.data.some(b=>String(b.id)===finishBarber.value)||balance!==0||discount<0||discount>gross||!editor.ids().length||Number(pixInput.value||0)+.001<pixRequired||(refund>0&&!refundCheck.checked);
+  confirmButton.disabled=saving||!barberResult.data.some(b=>String(b.id)===finishBarber.value)||balance!==0||discount<0||discount>gross||!editor.ids().length||Number(pixInput.value||0)+.001<pixRequired||(refund>0&&!refundCheck.checked);
  }
  finishBarber.addEventListener("change",updatePaymentPreview);
- discountInput.addEventListener("input",updatePaymentPreview);
+ discountInput.addEventListener("input",recalculateCheckout);
  amountInputs.forEach(input=>input.addEventListener("input",updatePaymentPreview));
  refundCheck.onchange=updatePaymentPreview;
- overlay.querySelector("[data-close]").addEventListener("click",()=>overlay.remove());
+ closeButton.addEventListener("click",()=>overlay.remove());
  confirmButton.addEventListener("click",async function(){
-  if(!barberResult.data.some(b=>String(b.id)===finishBarber.value))return;
+  if(saving||!barberResult.data.some(b=>String(b.id)===finishBarber.value))return;
   const discount=Math.round((Number(discountInput.value)||0)*100)/100;
   const payments=amounts();
   const net=Math.round((gross-discount)*100)/100;
   const sum=Math.round(payments.reduce((total,p)=>total+p.amount,0)*100)/100;
   if(discount<0||discount>gross||sum!==net){overlay.querySelector("#payment-error").textContent="Confira o desconto e a soma dos pagamentos.";return;}
   if(net>0&&!payments.length){overlay.querySelector("#payment-error").textContent="Informe pelo menos uma forma de pagamento.";return;}
-  this.disabled=true;
+  saving=true;
+  const controls=[closeButton,finishBarber,discountInput,refundCheck,...amountInputs];
+  for(const control of controls) control.disabled=true;
   editor.setDisabled(true);
-  const result=await db.rpc('lacorte_admin_finish_checkout',{p_queue_id:queueId,p_barber_id:finishBarber.value,p_service_ids:editor.ids(),p_discount_amount:discount,p_payments:payments,p_observation:reservationText(queue.observation)||null,p_products:[],p_refund_confirmed:refundCheck.checked});
-  if(result.error){this.disabled=false;editor.setDisabled(false);overlay.querySelector("#payment-error").textContent="Não foi possível finalizar: "+result.error.message;return;}
-  overlay.remove();
+  products.setDisabled(true);
+  updatePaymentPreview();
+  const error=overlay.querySelector('#payment-error');
+  error.textContent='';
+  try{
+   const result=await db.rpc('lacorte_admin_finish_checkout',{p_queue_id:queueId,p_barber_id:finishBarber.value,p_service_ids:editor.ids(),p_discount_amount:discount,p_payments:payments,p_observation:reservationText(queue.observation)||null,p_products:products.items(),p_refund_confirmed:refundCheck.checked});
+   if(result.error) throw result.error;
+   overlay.remove();
+  }catch(failure){
+   error.textContent='Não foi possível finalizar: '+failure.message;
+   saving=false;
+   for(const control of controls) control.disabled=false;
+   editor.setDisabled(false);
+   products.setDisabled(false);
+   updatePaymentPreview();
+   return;
+  }
   refresh();
  });
  updatePaymentPreview();

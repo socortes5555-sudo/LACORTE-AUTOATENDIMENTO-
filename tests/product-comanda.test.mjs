@@ -46,8 +46,8 @@ test('José lança produtos na comanda e os demais barbeiros preservam o fluxo d
   const app = readFileSync('app.js', 'utf8');
   const sales = readFileSync('supabase/migrations/20261211014500_lacorte_jose_product_commission.sql', 'utf8');
   assert.match(app, /state.productSellerId===state.barberId/);
-  assert.match(barber, /canSellProducts \? db.from\('lacorte_products'\)/);
-  assert.match(barber, /p_products:cart.map/);
+  assert.match(barber, /canSellProducts \? loadCheckoutProducts\(\)/);
+  assert.match(barber, /p_products:products\?\.items\(\)\?\?\[\]/);
   assert.match(sales, /v_queue.barber_id is not distinct from v_seller_barber_id/);
   assert.match(sales, /v_product_rate := case when v_queue.barber_id = v_seller_barber_id then 5/);
   assert.match(sales, /sale_commission numeric\(5,2\) := case when seller_barber_id is not null then 5 else 0 end/);
@@ -62,4 +62,14 @@ test('as duas entradas profissionais carregam a versão nova dos painéis', () =
   assert.match(barbeiros, /barber\.js\?v=[^"\s]+/);
   assert.match(barbeiros, /barber-layout\.css\?v=[^"\s]+/);
   assert.match(barbeiros, /admin\.js\?v=[^"\s]+/);
+});
+
+
+test('o fechamento do administrador soma os produtos e os envia junto do pagamento', () => {
+  const app = readFileSync('app.js', 'utf8');
+  const checkout = app.slice(app.indexOf('async function openPaymentMethodDialog'), app.indexOf('// Persist only the current section'));
+  assert.match(checkout, /loadCheckoutProducts\(\)/);
+  assert.match(checkout, /mountCheckoutProductEditor\(productSection,productResult.data/);
+  assert.match(checkout, /gross=editor.subtotal\(\)\+products.subtotal\(\)/);
+  assert.match(checkout, /lacorte_admin_finish_checkout.*p_products:products.items\(\)/);
 });
