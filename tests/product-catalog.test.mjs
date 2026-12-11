@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const admin = readFileSync('admin.js', 'utf8');
+const app = readFileSync('app.js', 'utf8');
 const migration = readFileSync('supabase/migrations/20261115171140_lacorte_product_catalog_inventory.sql', 'utf8');
 const equipe = readFileSync('equipe/index.html', 'utf8');
 const barbeiros = readFileSync('barbeiros.html', 'utf8');
@@ -11,6 +12,13 @@ test('o catálogo de produtos está disponível nas configurações administrati
   assert.ok(admin.includes('"Produtos e estoque": renderAdminProducts'));
   assert.ok(admin.includes('async function renderAdminProducts(target)'));
   assert.ok(admin.includes('db.from("lacorte_products").select'));
+});
+
+test('o menu lateral abre o estoque e a sessão do administrador restaura essa tela', () => {
+  assert.match(admin, /item\('products','Produtos e estoque','products'\)/);
+  assert.match(admin, /adminView==='products'\) renderAdminProducts\(\)/);
+  assert.match(app, /staffViews=\{admin:\[[^\]]*'products'/);
+  assert.match(app, /state.role === "admin" && adminView === "products"\) return renderAdminProducts\(\)/);
 });
 
 test('o administrador consegue cadastrar e atualizar produtos sem apagar registros', () => {

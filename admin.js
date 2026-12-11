@@ -1140,6 +1140,7 @@ function lcAdminIcon(name){
     history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
     management:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a8 8 0 0 0 0-6l1.4-1.1-1.4-2.4-1.7.6a8 8 0 0 0-5.7-1.5L11.7 3H9l-.3 1.8a8 8 0 0 0-1.7 1l-1.7-.6-1.4 2.4L5.3 9a8 8 0 0 0 0 6l-1.4 1.1 1.4 2.4 1.7-.6a8 8 0 0 0 5.7 1.5l.3 1.8h2.7l.3-1.8a8 8 0 0 0 1.7-1l1.7.6 1.4-2.4z"/>',
     clients:'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>',
+    products:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5"/>',
     services:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m20 4-12 12m0-8 12 12"/>',
     reports:'<path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 6-7"/>',
     search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
@@ -1591,7 +1592,7 @@ function lcAdminSidebar(){
  const item=(key,label,icon)=>'<button type="button" class="lc-admin-nav-item'+(adminView===key?' active':'')+'" data-admin-view="'+key+'"'+(adminView===key?' aria-current="page"':'')+'>'+lcAdminIcon(icon)+'<span>'+label+'</span></button>';
  const settings=loadAdminDisplaySettings();
  return '<aside class="lc-admin-sidebar" id="admin-sidebar"><div class="lc-admin-brand"><img src="assets/lacorte-logo.svg?v=modelo28" alt="La Corte Barbearia"><span>ADMINISTRAÇÃO</span></div><nav class="lc-admin-nav" aria-label="Menu administrativo">'+
- item('queue','Painel geral','overview')+item('online-orders','Pedidos online','history')+item('bookings','Reservas da fila','calendar')+item('fila','Fila','clients')+item('history','Histórico','history')+item('customers','Clientes','clients')+item('services','Serviços','services')+item('manage','Equipe','management')+item('plans','Planos','overview')+item('reports','Relatórios','reports')+item('settings','Configurações','settings')+
+ item('queue','Painel geral','overview')+item('online-orders','Pedidos online','history')+item('bookings','Reservas da fila','calendar')+item('fila','Fila','clients')+item('history','Histórico','history')+item('products','Produtos e estoque','products')+item('customers','Clientes','clients')+item('services','Serviços','services')+item('manage','Equipe','management')+item('plans','Planos','overview')+item('reports','Relatórios','reports')+item('settings','Configurações','settings')+
  '</nav><div class="lc-admin-sidebar-bottom"><button class="lc-admin-user" type="button" data-admin-view="settings" aria-label="Abrir meu perfil">'+profileAvatar(settings.photo,settings.crop)+'<span><strong>'+safe(adminOwnerName())+'</strong><small>Administrador • Barbeiro 1</small></span></button><button class="lc-admin-logout" type="button" data-admin-logout aria-label="Sair da conta">'+lcAdminIcon('logout')+'</button></div></aside>';
 }
 function mountAdminPage(title,description=''){
@@ -1614,6 +1615,7 @@ function bindAdminNavigation(){
    if(adminView==='manage') renderAdminManagement('manage');
    else if(adminView==='services') renderAdminManagement('services');
    else if(adminView==='history') renderAdminReports('history');
+   else if(adminView==='products') renderAdminProducts();
    else if(adminView==='reports') renderAdminReports();
    else if(adminView==='online-orders') renderAdminOnlineOrders();
    else if(adminView==='bookings') renderStaffBookings();
