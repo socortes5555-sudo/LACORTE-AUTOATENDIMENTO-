@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
 const admin = readFileSync('admin.js', 'utf8');
 const helperStart = admin.indexOf('function summarizeAdminProductSales');
@@ -45,4 +46,21 @@ test('o painel apresenta ranking e lista de produtos vendidos no período', () =
   assert.match(admin, /PRODUTOS MAIS VENDIDOS/);
   assert.match(admin, /productSales\.items\.slice\(0,8\)/);
   assert.match(admin, /Nenhum produto vendido neste período/);
+});
+
+
+test('a composição soma vendas avulsas e rateia o desconto sem perder centavos', () => {
+  const summarize = runInNewContext(helper + '\nsummarizeAdminProductSales');
+  const result = summarize(
+    [{id:'comanda',gross_amount:80,total_amount:72,discount_amount:8}],
+    {comanda:[
+      {product_name_snapshot:'Gel',quantity:1,line_total:15.05},
+      {product_name_snapshot:'Gel',quantity:1,line_total:19.95}
+    ]},
+    [{product_name:'Gel',quantity:2,total_amount:70}]
+  );
+  assert.equal(result.gross,105);
+  assert.equal(result.net,101.5);
+  assert.equal(result.quantity,4);
+  assert.equal(142-result.net,40.5);
 });

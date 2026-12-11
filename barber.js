@@ -71,7 +71,7 @@ async function renderBarberQueue(){
   main.innerHTML='<p class="muted" role="status">Carregando fila...</p>';
   try{
     const today=localQueueDate();
-    const [rows,done]=await Promise.all([loadQueueRows(),loadBarberReportRows({start:today,end:today})]);
+    const [rows,done,canSellProducts]=await Promise.all([loadQueueRows(),loadBarberReportRows({start:today,end:today}),loadBarberProductSalesAccess()]);
     if(!main.isConnected) return;
     barberQueueRows=rows.filter(row=>row.queue_date===today);
     const waiting=barberQueueRows.filter(row=>row.status==='waiting'&&!(row.declinedBarberIds||[]).includes(String(state.barberId)));
@@ -85,6 +85,10 @@ async function renderBarberQueue(){
     addWalkIn.type='button';addWalkIn.className='btn btn-primary';addWalkIn.textContent='+ Adicionar cliente avulso';
     main.querySelector('.professional-page-tools').before(addWalkIn);
     addWalkIn.onclick=()=>openWalkInDialog(renderBarberQueue);
+    if(canSellProducts){
+      const sellProduct=makeButton('Vender só produto',()=>openProductSaleDialog(sellProduct),true);
+      addWalkIn.after(sellProduct);
+    }
     void appendUpcomingBookingNotice(main);
     main.querySelector('[data-refresh-queue]').onclick=renderBarberQueue;
     main.querySelectorAll('[data-start]').forEach(button=>button.onclick=()=>openQueueCallDialog(button.dataset.start,content,renderBarberQueue));
@@ -168,21 +172,29 @@ async function renderBarberPayment(queueId){
     const row=result.data;
     if(row.status!=='in_progress'||row.barber_id!==state.barberId) throw new Error('Este atendimento não está em andamento no seu perfil.');
     const {names,services}=await loadBarberHistoryDetails([row]);
-    const checkoutResult=await db.rpc('lacorte_checkout_context',{p_queue_id:queueId});
-    if(checkoutResult.error) throw checkoutResult.error;
+    const canSellProducts=await loadBarberProductSalesAccess();
+    const [productResult,checkoutResult]=await Promise.all([canSellProducts ? db.from('lacorte_products').select('id,name,sku,description,image_url,price,stock_quantity').eq('active',true).gt('stock_quantity',0).order('name') : {data:[]},db.rpc('lacorte_checkout_context',{p_queue_id:queueId})]);
+    if(productResult.error||checkoutResult.error) throw productResult.error||checkoutResult.error;
     if(!main.isConnected) return;
-    const checkout=checkoutResult.data||{},prepaid=Number(checkout.prepaid_amount||0);
-    let gross=(checkout.items||[]).reduce((sum,item)=>sum+Number(item.price),0),selected='pix',split=false;
-    main.innerHTML='<h1>Finalizar atendimento</h1><section class="barber-payment-customer"><div><h2>#'+safe(queueTicketNumber(row))+' • '+safe(row.participant_name||names[row.customer_id]||'Cliente')+'</h2><p>'+safe((services[row.id]||[]).join(' + ')||'Serviço não informado')+'</p></div><div><span>Total</span><strong data-payment-total>'+money(gross)+'</strong></div></section><form class="barber-payment-form"><h2>Forma de pagamento</h2><div class="barber-payment-methods">'+
+    const products=productResult.data||[];
+    const checkout=checkoutResult.data||{},prepaid=Number(checkout.prepaid_amount||0);let serviceGross=(checkout.items||[]).reduce((sum,i)=>sum+Number(i.price),0);
+    let cart=[],gross=serviceGross,selected='pix',split=false;
+    const productOptions=products.map(product=>'<option value="'+safe(product.id)+'">'+safe(product.name)+' • '+money(Number(product.price))+' • '+Number(product.stock_quantity)+' em estoque</option>').join('');
+    const productSection=canSellProducts?'<section class="barber-comanda-products"><div><h2>Produtos na comanda</h2><p>Adicione os produtos vendidos neste atendimento. O estoque será atualizado junto com a confirmação do pagamento.</p></div><div class="barber-comanda-subtotals"><span>Serviços: <strong>'+money(serviceGross)+'</strong></span><span>Produtos: <strong data-product-subtotal>'+money(0)+'</strong></span></div>'+(products.length?'<form class="barber-comanda-add" data-add-product><label>Produto<select name="product" required><option value="">Selecione um produto</option>'+productOptions+'</select></label><label>Quantidade<input name="quantity" type="number" min="1" max="99" value="1" step="1" required></label><button class="btn btn-outline" type="submit">Adicionar</button></form>':'<p class="muted">Nenhum produto ativo com estoque disponível.</p>')+'<div class="barber-comanda-cart" data-product-cart><p class="muted">Nenhum produto adicionado.</p></div><p class="barber-comanda-error" data-product-error role="alert"></p></section>':'';
+    main.innerHTML='<h1>Finalizar atendimento</h1><section class="barber-payment-customer"><div><h2>#'+safe(queueTicketNumber(row))+' • '+safe(row.participant_name||names[row.customer_id]||'Cliente')+'</h2><p>'+safe((services[row.id]||[]).join(' + ')||'Serviço não informado')+'</p></div><div><span>Total</span><strong data-payment-total>'+money(gross)+'</strong></div></section>'+productSection+'<form class="barber-payment-form"><h2>Forma de pagamento</h2><div class="barber-payment-methods">'+
       Object.entries({pix:'PIX',dinheiro:'Dinheiro',credito:'Crédito',debito:'Débito'}).map(([key,label])=>'<button type="button" data-method="'+key+'" aria-pressed="'+(key===selected)+'">'+barberIcon(key==='pix'?'pix':key==='dinheiro'?'cash':'card')+'<span>'+label+'</span><span class="barber-method-check">✓</span></button>').join('')+'</div><button type="button" class="barber-split-toggle" aria-expanded="false">Dividir pagamento</button><div class="payment-split-fields" hidden>'+Object.entries({pix:'PIX',dinheiro:'Dinheiro',credito:'Crédito',debito:'Débito'}).map(([key,label])=>'<label>'+label+' (R$)<input type="number" min="0" step="0.01" inputmode="decimal" data-payment="'+key+'" aria-label="Valor em '+label+'"></label>').join('')+'</div><div class="barber-payment-extras"><label>Desconto (R$)<input name="discount" type="number" min="0" max="'+gross+'" step="0.01" inputmode="decimal" value="'+Number(row.discount_amount||0)+'"></label><label>Observação<input name="observation" maxlength="300" placeholder="Opcional" value="'+safe(reservationText(row.observation))+'"></label></div><div class="barber-payment-totals"><div><span>Valor recebido</span><strong data-net></strong></div><div><span>Sua comissão'+safe(barberCommissionLabel([row]))+'</span><strong data-commission></strong></div></div><p class="barber-payment-balance" role="status" aria-live="polite"></p><button class="btn btn-primary" type="submit">Confirmar e concluir</button><button class="barber-payment-back" type="button">Voltar ao atendimento</button><p role="alert" data-error></p></form>';
     const form=main.querySelector('.barber-payment-form');
     if(prepaid>0)form.querySelector('h2').textContent='Forma de pagamento do valor adicional';
     const serviceSection=document.createElement('section');main.querySelector('.barber-payment-customer').after(serviceSection);
     const prepaidInfo=document.createElement('p');prepaidInfo.className='summary';prepaidInfo.hidden=prepaid<=0;form.before(prepaidInfo);
     const refundLabel=document.createElement('label');refundLabel.hidden=true;refundLabel.innerHTML='<input type="checkbox" data-refund-confirmed> Confirme a devolução manual da diferença do Pix ao cliente.';form.prepend(refundLabel);const refundCheck=refundLabel.querySelector('input');
+    const addForm=main.querySelector('[data-add-product]');
+    const cartContainer=main.querySelector('[data-product-cart]');
+    const productError=main.querySelector('[data-product-error]');
     const discount=form.elements.discount,parts=[...form.querySelectorAll('[data-payment]')],submit=form.querySelector('[type=submit]'),balance=form.querySelector('[role=status]');
     const cents=value=>Math.round(Number(value)*100);
     const editor=mountCheckoutServiceEditor(serviceSection,checkout,()=>update());
+    function productSubtotal(){return cart.reduce((sum,item)=>sum+cents(item.price)*item.quantity,0)/100;}
     function paymentState(){
       const discountCents=cents(discount.value||0),net=cents(gross)-discountCents;
       const prepaidCents=Math.min(cents(prepaid),Math.max(net,0));
@@ -193,14 +205,16 @@ async function renderBarberPayment(queueId){
       return {discount:discountCents/100,net:net/100,values,entered:entered/100,valid};
     }
     function update(){
-      gross=editor.subtotal();
+      serviceGross=editor.subtotal();gross=serviceGross+productSubtotal();
+      const serviceSubtotal=main.querySelector('.barber-comanda-subtotals span:first-child strong');
+      if(serviceSubtotal) serviceSubtotal.textContent=money(serviceGross);
       discount.max=gross.toFixed(2);
       const p=paymentState();
       main.querySelector('.barber-payment-customer p').textContent=editor.items().map(i=>i.name).join(' + ')||'Nenhum serviço selecionado';
       const refund=Math.max(0,Math.round((prepaid-p.net)*100)/100);prepaidInfo.textContent=prepaid>0?'Pix já recebido: '+money(prepaid)+' • '+(refund>0?'Devolver: '+money(refund):'Restante a cobrar: '+money(Math.max(0,p.net-prepaid))):'';refundLabel.hidden=refund<=0;refundLabel.style.display=refund>0?'block':'none';if(refund<=0)refundCheck.checked=false;
       main.querySelector('[data-payment-total]').textContent=money(Math.max(0,p.net));
       form.querySelector('[data-net]').textContent=money(Math.max(0,p.net));
-      const commissionBase=gross*Number(row.commission_percent||0)/100;
+      const commissionBase=serviceGross*Number(row.commission_percent||0)/100+productSubtotal()*0.05;
       const commissionFactor=gross>0?Math.max(0,p.net)/gross:0;
       form.querySelector('[data-commission]').textContent=money(Math.max(0,commissionBase*commissionFactor));
       const missing=Math.round((p.net-p.entered)*100)/100;
@@ -208,6 +222,60 @@ async function renderBarberPayment(queueId){
       submit.disabled=!p.valid;
       form.querySelectorAll('[data-method]').forEach(button=>button.setAttribute('aria-pressed',String(!split&&button.dataset.method===selected)));
     }
+    function renderCart(){
+      if(!cartContainer){update();return;}
+      cartContainer.innerHTML=cart.length?cart.map(item=>'<article class="barber-comanda-line"><div><strong>'+Number(item.quantity)+'× '+safe(item.name)+'</strong><small>'+money(Number(item.price))+' cada</small></div><strong>'+money(Number(item.price)*Number(item.quantity))+'</strong><button type="button" data-remove-cart="'+safe(item.id)+'">Remover</button></article>').join(''):'<p class="muted">Nenhum produto adicionado.</p>';
+      main.querySelector('[data-product-subtotal]').textContent=money(productSubtotal());
+      update();
+    }
+    if(addForm){
+      const productSelect=addForm.elements.product,quantityInput=addForm.elements.quantity;
+      // Identificação manual pelo código cadastrado, sem acesso à câmera.
+      const lookup=document.createElement('div');
+      lookup.className='barber-product-code';
+      lookup.innerHTML='<label>Código do produto<input name="product_code" type="text" maxlength="40" autocomplete="off" placeholder="Digite o código cadastrado"></label><button type="button" class="btn btn-outline" data-lookup-product>Buscar produto</button><div data-product-details role="status"></div>';
+      addForm.prepend(lookup);
+      const codeInput=lookup.querySelector('[name="product_code"]');
+      const details=lookup.querySelector('[data-product-details]');
+      function findByCode(){
+        const code=codeInput.value.trim();
+        if(!code){productSelect.value='';productSelect.dispatchEvent(new Event('change'));details.textContent='Digite o código do produto.';return;}
+        const matches=products.filter(p=>String(p.sku||'').trim().toLowerCase()===code.toLowerCase());
+        if(matches.length!==1){productSelect.value='';productSelect.dispatchEvent(new Event('change'));details.textContent=matches.length?'Código duplicado. Corrija o cadastro.':'Produto não encontrado ou sem estoque.';return;}
+        const product=matches[0];productSelect.value=product.id;productSelect.dispatchEvent(new Event('change'));
+        showProductCodeDetails(details,product);
+      }
+      codeInput.oninput=()=>{details.replaceChildren();productSelect.value='';productSelect.dispatchEvent(new Event('change'));};
+      lookup.querySelector('[data-lookup-product]').onclick=findByCode;
+      codeInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findByCode();}};
+      productSelect.onchange=function(){
+        const product=products.find(item=>item.id===productSelect.value);
+        quantityInput.max=String(Math.min(99,Number(product?.stock_quantity||99)));
+        if(product) showProductCodeDetails(details,product);
+        else details.replaceChildren();
+        quantityInput.value='1';
+      };
+      addForm.onsubmit=function(event){
+        event.preventDefault();productError.textContent='';
+        const product=products.find(item=>item.id===productSelect.value);
+        const quantity=Number(quantityInput.value);
+        if(!product||!Number.isInteger(quantity)||quantity<1||quantity>99){productError.textContent='Selecione um produto e uma quantidade válida.';return;}
+        const existing=cart.find(item=>item.id===product.id);
+        const nextQuantity=(existing?.quantity||0)+quantity;
+        if(nextQuantity>Number(product.stock_quantity)||nextQuantity>99){productError.textContent='Confira o estoque disponível e o limite de 99 unidades.';return;}
+        if(existing) existing.quantity=nextQuantity;
+        else cart.push({id:product.id,name:product.name,sku:product.sku,price:Number(product.price),stock:Number(product.stock_quantity),quantity:quantity});
+        quantityInput.value='1';
+        renderCart();
+      };
+    }
+    cartContainer?.addEventListener('click',function(event){
+      const button=event.target.closest('[data-remove-cart]');
+      if(!button)return;
+      cart=cart.filter(item=>item.id!==button.dataset.removeCart);
+      productError.textContent='';
+      renderCart();
+    });
     form.querySelectorAll('[data-method]').forEach(button=>button.onclick=()=>{selected=button.dataset.method;if(split){split=false;form.querySelector('.payment-split-fields').hidden=true;form.querySelector('.barber-split-toggle').setAttribute('aria-expanded','false');}update();});
     form.querySelector('.barber-split-toggle').onclick=function(){const before=paymentState();split=!split;form.querySelector('.payment-split-fields').hidden=!split;this.setAttribute('aria-expanded',String(split));if(split&&parts.every(input=>!input.value))for(const p of before.values)parts.find(input=>input.dataset.payment===p.method).value=p.amount.toFixed(2);update();};
     discount.oninput=update;parts.forEach(input=>input.oninput=update);refundCheck.onchange=update;
@@ -216,21 +284,25 @@ async function renderBarberPayment(queueId){
       event.preventDefault();if(form.dataset.saving) return;
       const p=paymentState();if(!p.valid) return;
       form.dataset.saving='1';[...form.elements].forEach(e=>e.disabled=true);
+      if(addForm) [...addForm.elements].forEach(el=>el.disabled=true);
+      if(cartContainer) cartContainer.inert=true;
       editor.setDisabled(true);
       const error=form.querySelector('[data-error]');error.textContent='';
       try{
-        const result=await db.rpc('lacorte_finish_checkout_edited',{p_queue_id:queueId,p_service_ids:editor.ids(),p_discount_amount:p.discount,p_payments:p.values,p_observation:form.elements.observation.value.trim()||null,p_products:[],p_refund_confirmed:refundCheck.checked});
+        const result=await db.rpc('lacorte_finish_checkout_edited',{p_queue_id:queueId,p_service_ids:editor.ids(),p_discount_amount:p.discount,p_payments:p.values,p_observation:form.elements.observation.value.trim()||null,p_products:cart.map(item=>({product_id:item.id,quantity:item.quantity})),p_refund_confirmed:refundCheck.checked});
         if(result.error) throw result.error;
         if(main.isConnected) renderBarberQueue();
       }catch(e){
         error.textContent='Não foi possível concluir. '+e.message;
         delete form.dataset.saving;
         [...form.elements].forEach(el=>el.disabled=false);
+        if(addForm) [...addForm.elements].forEach(el=>el.disabled=false);
+        if(cartContainer) cartContainer.inert=false;
         editor.setDisabled(false);
         update();
       }
     };
-    update();
+    renderCart();
   }catch(error){barberError(main,error.message,()=>renderBarberPayment(queueId));}
 }
 let barberProfile = {};
@@ -366,7 +438,7 @@ async function loadBarberReportRows(range, completedOnly = true){
   const rows = [];
   for(let offset=0;;offset+=500){
     let query = db.from("lacorte_queue")
-      .select("id,customer_id,status,total_amount,commission_amount,payment_method,queue_date,created_at,completed_at,queue_number,group_ticket_number,participant_name,commission_percent,observation,cancelled_at,cancel_reason")
+      .select("id,customer_id,status,total_amount,gross_amount,discount_amount,commission_amount,payment_method,queue_date,created_at,completed_at,queue_number,group_ticket_number,participant_name,commission_percent,observation,cancelled_at,cancel_reason")
       .eq("barber_id",state.barberId);
     if(completedOnly) query=query.eq("status","completed");
     if(range) query=query.gte("queue_date",range.start).lte("queue_date",range.end);
@@ -385,7 +457,7 @@ async function renderBarberReports(){
   setAppMode(true);
   if(state.role === "barber") mountBarberHeader();
   setHeader("PAINEL DO PROFISSIONAL","Meus resultados","Acompanhe seus atendimentos, faturamento e comissão.");
-  notice.textContent = "Valores de atendimentos concluídos pelo seu perfil.";
+  notice.textContent = "Valores dos atendimentos concluídos e das vendas do seu perfil.";
   dashboardActions();
   actions.prepend(makeButton("VOLTAR À FILA",renderQueueDashboard,true));
   content.innerHTML = '<p class="muted">Carregando seus resultados...</p>';
@@ -393,24 +465,40 @@ async function renderBarberReports(){
   try{
     const period = barberReportPeriod;
     const range = barberReportRange(period);
-    const done = await loadBarberReportRows(range);
+    const [done, standaloneSales] = await Promise.all([
+      loadBarberReportRows(range),
+      loadBarberProductSalesAccess().then(allowed=>allowed ? loadStandaloneProductSales(range, state.barberId) : [])
+    ]);
     const queueIds = done.map(row=>row.id);
-    const serviceNames = {}, paymentsByQueue = {};
+    const serviceNames = {}, paymentsByQueue = {}, productItemsByQueue = {};
     // Each entry can contain several services and payment lines. Keep every batch below API row limits.
     for(let offset=0;offset<queueIds.length;offset+=50){
       const entries = queueIds.slice(offset,offset+50);
       const extra = await Promise.all([
         entries.length ? db.from("lacorte_queue_items").select("queue_id,service_name").in("queue_id",entries) : {data:[]},
-        entries.length ? db.from("lacorte_queue_payments").select("queue_id,payment_method,amount").in("queue_id",entries) : {data:[]}
+        entries.length ? db.from("lacorte_queue_payments").select("queue_id,payment_method,amount").in("queue_id",entries) : {data:[]},
+        entries.length ? db.from("lacorte_queue_product_items").select("queue_id,product_name_snapshot,quantity,line_total,commission_percent_snapshot").in("queue_id",entries) : {data:[]}
       ]);
       for(const result of extra) if(result.error) throw result.error;
       extra[0].data.forEach(row=>(serviceNames[row.queue_id] ||= []).push(row.service_name));
       extra[1].data.forEach(row=>(paymentsByQueue[row.queue_id] ||= []).push(row));
+      extra[2].data.forEach(row=>(productItemsByQueue[row.queue_id] ||= []).push(row));
     }
-    const revenue = done.reduce((sum,row)=>sum+Number(row.total_amount||0),0);
-    const commission = done.reduce((sum,row)=>sum+Number(row.commission_amount||0),0);
+    const standaloneRevenue = standaloneSales.reduce((sum,sale)=>sum+Number(sale.total_amount),0);
+    const revenue = done.reduce((sum,row)=>sum+Number(row.total_amount||0),0) + standaloneRevenue;
+    const commission = done.reduce((sum,row)=>sum+Number(row.commission_amount||0),0)
+      + standaloneSales.reduce((sum,sale)=>sum+Number(sale.commission_amount),0);
+    const productSales=summarizeAdminProductSales(done,productItemsByQueue,standaloneSales);
+    const productCommission=done.reduce((sum,row)=>{
+      const gross=Number(row.gross_amount??row.total_amount);
+      const rate=gross>0?Number(row.total_amount)/gross:0;
+      const amount=(productItemsByQueue[row.id]||[]).reduce((total,item)=>
+        total+Number(item.line_total)*Number(item.commission_percent_snapshot)/100,0);
+      return sum+Math.round(amount*rate*100)/100;
+    },standaloneSales.reduce((sum,sale)=>sum+Number(sale.commission_amount),0));
     const labels = {pix:"PIX",dinheiro:"Dinheiro",credito:"Crédito",debito:"Débito",outros:"Sem detalhamento"};
     const payments = {pix:0,dinheiro:0,credito:0,debito:0,outros:0};
+    for(const sale of standaloneSales) payments[sale.payment_method] += Number(sale.total_amount);
     const serviceCounts = {};
     for(const row of done){
       const lines = paymentsByQueue[row.id] || [];
@@ -431,9 +519,12 @@ async function renderBarberReports(){
     const dateLabel = date=>date.slice(8)+"/"+date.slice(5,7)+"/"+date.slice(0,4);
     const metrics = [
       ["Faturamento líquido",money(revenue),"Valor recebido","revenue"],
+      ["Serviços",money(Math.max(0,revenue-productSales.net)),"Valor líquido dos serviços",""],
+      ["Produtos",money(productSales.net),"Valor líquido das vendas",""],
       ["Minha comissão",money(commission),"Seu ganho no período","commission"],
+      ["Comissão de produtos",money(productCommission),"Incluída na minha comissão",""],
       ["Atendimentos",String(done.length),"Concluídos no período","count"],
-      ["Valor médio",money(done.length ? revenue/done.length : 0),"Por atendimento concluído",""]
+      ["Valor médio",money(done.length ? (revenue-standaloneRevenue)/done.length : 0),"Por atendimento concluído",""]
     ].map(([label,value,note,kind])=>'<article class="summary '+kind+'"><span>'+label+'</span><strong>'+
       value+'</strong><small>'+safe(note)+'</small></article>').join("");
     const paymentItems = Object.keys(payments).map(key=>({label:labels[key],value:payments[key]}));
@@ -456,6 +547,11 @@ async function renderBarberReports(){
         ["#ff7900","#58d2b2","#839cff","#d19bff","#8c8c8c"])+'</section>'+
       '<section class="summary barber-chart"><div class="barber-chart-heading"><div><h3>Serviços realizados</h3>'+
       '<p>Quantidade de cada serviço concluído</p></div></div>'+servicesHtml+'</section></div>';
+    if(canBarberSellProducts() && standaloneSales.length){
+      html += '<section class="summary"><h3>Vendas avulsas de produtos</h3><ul>'+standaloneSales.map(sale=>
+        '<li>'+safe(formatDateTime(sale.created_at))+' · '+Number(sale.quantity)+'× '+safe(sale.product_name)+
+        ' · '+money(Number(sale.total_amount))+' · Comissão '+money(Number(sale.commission_amount))+'</li>').join('')+'</ul></section>';
+    }
     if(!loading.isConnected) return;
     content.innerHTML = (state.role === "admin" ? adminNavigation()+html :
       professionalNavigation("reports")+'<main class="professional-main"><h1>Meus relatórios</h1>'+html+'</main>');
@@ -474,6 +570,11 @@ async function renderBarberReports(){
       });
     });
   }catch(error){
+    if(canBarberSellProducts() && standaloneSales.length){
+      html += '<section class="summary"><h3>Vendas avulsas de produtos</h3><ul>'+standaloneSales.map(sale=>
+        '<li>'+safe(formatDateTime(sale.created_at))+' · '+Number(sale.quantity)+'× '+safe(sale.product_name)+
+        ' · '+money(Number(sale.total_amount))+' · Comissão '+money(Number(sale.commission_amount))+'</li>').join('')+'</ul></section>';
+    }
     if(!loading.isConnected) return;
     content.innerHTML = (state.role === "admin" ? adminNavigation() : professionalNavigation("reports"))+
       '<section class="summary"><p class="muted">'+safe(error.message)+'</p>'+

@@ -42,12 +42,16 @@ test('a comissão de produto é configurável e o padrão permanece zero', () =>
   assert.match(admin, /commission_percent:commissionPercent/);
 });
 
-test('o barbeiro finaliza serviços sem consultar ou incluir produtos na comanda', () => {
-  assert.match(barber, /async function renderBarberPayment/);
-  assert.doesNotMatch(barber, /data-add-product|data-product-cart|db\.from\('lacorte_products'\)/);
-  assert.match(barber, /lacorte_finish_checkout_edited/);
-  assert.match(barber, /p_products:\[\]/);
-  assert.match(barber, /lacorte_queue_product_items/);
+test('José lança produtos na comanda e os demais barbeiros preservam o fluxo de serviços', () => {
+  const app = readFileSync('app.js', 'utf8');
+  const sales = readFileSync('supabase/migrations/20261211014500_lacorte_jose_product_commission.sql', 'utf8');
+  assert.match(app, /state.productSellerId===state.barberId/);
+  assert.match(barber, /canSellProducts \? db.from\('lacorte_products'\)/);
+  assert.match(barber, /p_products:cart.map/);
+  assert.match(sales, /v_queue.barber_id is not distinct from v_seller_barber_id/);
+  assert.match(sales, /v_product_rate := case when v_queue.barber_id = v_seller_barber_id then 5/);
+  assert.match(sales, /sale_commission numeric\(5,2\) := case when seller_barber_id is not null then 5 else 0 end/);
+  assert.match(sales, /sold_by = \(select auth.uid\(\)\)/);
   assert.match(admin, /data-admin-product-sale/);
 });
 

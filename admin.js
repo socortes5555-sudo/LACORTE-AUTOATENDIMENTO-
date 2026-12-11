@@ -2,29 +2,38 @@
 let adminHistoryLimit = 20;
 let adminReportFilters = { period: "month", start: "", end: "" };
 
-function summarizeAdminProductSales(completedRows, itemsByQueue){
+function summarizeAdminProductSales(completedRows, itemsByQueue, standaloneSales=[]){
   const totals = {quantity:0,grossCents:0,netCents:0,byProduct:Object.create(null)};
   const toCents = value => Math.round((Number(value) || 0) * 100);
+  function addItem(item, gross, net, quantity){
+    const name = String(item.product_name_snapshot || item.product_name || "Produto sem nome");
+    const product = totals.byProduct[name] || (totals.byProduct[name] = {
+      label:name,quantity:0,grossCents:0,netCents:0
+    });
+    product.quantity += quantity;
+    product.grossCents += gross;
+    product.netCents += net;
+    totals.quantity += quantity;
+    totals.grossCents += gross;
+    totals.netCents += net;
+  }
   (completedRows || []).forEach(function(row){
     const rowGross = Math.max(0,toCents(row.gross_amount ?? row.total_amount ?? 0));
     const discount = Math.max(0,toCents(row.discount_amount || 0));
     const netFactor = rowGross > 0 ? Math.max(0,rowGross-discount) / rowGross : 0;
+    let productGross = 0;
     (itemsByQueue[row.id] || []).forEach(function(item){
       const quantity = Number(item.quantity) || 0;
       if(!Number.isInteger(quantity) || quantity < 1) return;
       const gross = Math.max(0,toCents(item.line_total ?? Number(item.unit_price || 0) * quantity));
-      const net = Math.max(0,Math.round(gross * netFactor));
-      const name = String(item.product_name_snapshot || "Produto sem nome");
-      const product = totals.byProduct[name] || (totals.byProduct[name] = {
-        label:name,quantity:0,grossCents:0,netCents:0
-      });
-      product.quantity += quantity;
-      product.grossCents += gross;
-      product.netCents += net;
-      totals.quantity += quantity;
-      totals.grossCents += gross;
-      totals.netCents += net;
+      const net = Math.round((productGross + gross) * netFactor) - Math.round(productGross * netFactor);
+      productGross += gross;
+      addItem(item,gross,net,quantity);
     });
+  });
+  standaloneSales.forEach(sale=>{
+    const amount=toCents(sale.total_amount);
+    addItem(sale,amount,amount,Number(sale.quantity));
   });
   const items = Object.keys(totals.byProduct).map(function(name){
     const item = totals.byProduct[name];
@@ -33,17 +42,18 @@ function summarizeAdminProductSales(completedRows, itemsByQueue){
   return {quantity:totals.quantity,gross:totals.grossCents/100,net:totals.netCents/100,items};
 }
 
-async function loadAdminStandaloneSales(range){
+const productSaleDay = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"});
+async function loadStandaloneProductSales(range, barberId){
   const sales = [];
   const pageSize = 500;
   const start = range.start + "T00:00:00-03:00";
   const end = reportShiftDate(range.end, 1) + "T00:00:00-03:00";
   for(let offset=0;;offset+=pageSize){
-    const result = await db.from("lacorte_product_sales")
-      .select("id,customer_name,product_name,product_code,quantity,unit_price,total_amount,payment_method,created_at")
+    const query = db.from("lacorte_product_sales")
+      .select("id,customer_name,product_name,product_code,quantity,unit_price,total_amount,payment_method,created_at,barber_id,commission_amount")
       .gte("created_at", start).lt("created_at", end)
-      .order("created_at", {ascending:false}).order("id", {ascending:false})
-      .range(offset, offset+pageSize-1);
+      .order("created_at", {ascending:false}).order("id", {ascending:false});
+    const result = await (barberId ? query.eq("barber_id",barberId) : query).range(offset, offset+pageSize-1);
     if(result.error) throw result.error;
     sales.push(...result.data);
     if(result.data.length < pageSize) return sales;
@@ -55,7 +65,7 @@ async function renderAdminReports(view="reports", target){
   const embedded = target;
   target = openAdminSection(target, view, view === "history" ? "Histórico de atendimentos" : "Relatórios e faturamento",
     view === "history" ? "Consulte os atendimentos concluídos da barbearia." : "Acompanhe resultados, serviços e comissões por período.",
-    "Relatórios exclusivos do administrador • Valores financeiros consideram somente atendimentos concluídos.");
+    "Valores financeiros incluem atendimentos concluídos e vendas avulsas de produtos.");
   const isCurrent = showAdminLoading(target, "Carregando relatórios...");
   let range;
   try {
@@ -66,7 +76,7 @@ async function renderAdminReports(view="reports", target){
     queueQuery = view === "history" ? queueQuery.eq("status","completed") : queueQuery.neq("status","cancelled");
     const queueResult = await queueQuery.order("queue_date",{ascending:true}).order("created_at",{ascending:true});
     if(queueResult.error) throw new Error("Não foi possível consultar os atendimentos: "+queueResult.error.message);
-    const standaloneSales = view === "history" ? await loadAdminStandaloneSales(range) : [];
+    const standaloneSales = await loadStandaloneProductSales(range);
     const rows = (queueResult.data || []).filter(row=>view==="history"?row.status==="completed":row.status!=="cancelled");
     const completedRows = rows.filter(function(row){return row.status === "completed";});
     const barberResult = await db.from("barbers").select("id,name,active").order("name");
@@ -100,12 +110,14 @@ async function renderAdminReports(view="reports", target){
       if(!productItemsByQueue[item.queue_id]) productItemsByQueue[item.queue_id]=[];
       productItemsByQueue[item.queue_id].push(item);
     });
-    const productSales = summarizeAdminProductSales(completedRows,productItemsByQueue);
+    const productSales = summarizeAdminProductSales(completedRows,productItemsByQueue,standaloneSales);
+    const standaloneRevenue = standaloneSales.reduce((sum,sale)=>sum+Number(sale.total_amount),0);
 
-    const revenue = completedRows.reduce(function(sum,row){return sum+Number(row.total_amount || 0);},0);
-    const grossRevenue = completedRows.reduce(function(sum,row){return sum+Number(row.gross_amount ?? row.total_amount ?? 0);},0);
+    const revenue = completedRows.reduce(function(sum,row){return sum+Number(row.total_amount || 0);},0) + standaloneRevenue;
+    const grossRevenue = completedRows.reduce(function(sum,row){return sum+Number(row.gross_amount ?? row.total_amount ?? 0);},0) + standaloneRevenue;
     const discountTotal = completedRows.reduce(function(sum,row){return sum+Number(row.discount_amount || 0);},0);
-    const commissions = completedRows.filter(row => row.barber_id !== "barbeiro-1").reduce(function(sum,row){return sum+Number(row.commission_amount || 0);},0);
+    const commissions = completedRows.filter(row => row.barber_id !== "barbeiro-1").reduce(function(sum,row){return sum+Number(row.commission_amount || 0);},0)
+      + standaloneSales.reduce((sum,sale)=>sum+Number(sale.commission_amount),0);
     const net = revenue-commissions;
     const paymentTotals = {pix:0,dinheiro:0,credito:0,debito:0};
     const paymentLinesByQueue = {};
@@ -115,6 +127,7 @@ async function renderAdminReports(view="reports", target){
       if(lines.length) lines.forEach(function(line){if(paymentTotals[line.payment_method] !== undefined) paymentTotals[line.payment_method] += Number(line.amount||0);});
       else if(paymentTotals[row.payment_method] !== undefined) paymentTotals[row.payment_method] += Number(row.total_amount||0);
     });
+    for(const sale of standaloneSales) paymentTotals[sale.payment_method] += Number(sale.total_amount);
     const paymentLabelForRow=function(row){
       const lines=paymentLinesByQueue[row.id]||[];
       return lines.length?lines.map(function(line){return ({pix:"PIX",dinheiro:"Dinheiro",credito:"Crédito",debito:"Débito"})[line.payment_method]+" "+money(Number(line.amount||0));}).join(" + "):(({pix:"PIX",dinheiro:"Dinheiro",credito:"Crédito",debito:"Débito"})[row.payment_method] || row.payment_method || "—");
@@ -134,6 +147,10 @@ async function renderAdminReports(view="reports", target){
     completedRows.forEach(function(row){
       daily[row.queue_date]=(daily[row.queue_date] || 0)+Number(row.total_amount || 0);
     });
+    for(const sale of standaloneSales){
+      const date=productSaleDay.format(new Date(sale.created_at));
+      daily[date]=(daily[date]||0)+Number(sale.total_amount);
+    }
     const dailyItems = cursorDates.map(function(date){
       return {label:date.slice(8,10)+"/"+date.slice(5,7),value:daily[date] || 0};
     });
@@ -142,6 +159,11 @@ async function renderAdminReports(view="reports", target){
       const name=barberById[row.barber_id] || row.barber_id || "Não identificado";
       commissionsByBarber[name]=(commissionsByBarber[name] || 0)+Number(row.commission_amount || 0);
     });
+    for(const sale of standaloneSales){
+      if(!sale.barber_id) continue;
+      const name=barberById[sale.barber_id]||sale.barber_id;
+      commissionsByBarber[name]=(commissionsByBarber[name]||0)+Number(sale.commission_amount);
+    }
     const commissionItems = Object.keys(commissionsByBarber).map(function(name){
       return {label:name,value:commissionsByBarber[name]};
     }).sort(function(a,b){return b.value-a.value;});
@@ -219,7 +241,7 @@ async function renderAdminReports(view="reports", target){
       const standaloneTotal = standaloneSales.reduce((sum,sale)=>sum+Number(sale.total_amount),0);
       html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>VENDAS AVULSAS DE PRODUTOS</h3><p class="muted">'+standaloneSales.length+' venda(s) no período</p></div><strong>'+money(standaloneTotal)+'</strong></div>'+
         (standaloneSales.length ? '<div class="admin-history-records">'+standaloneSales.slice(0,adminHistoryLimit).map(sale=>
-          '<article class="admin-history-record admin-standalone-sale"><div class="admin-history-row"><strong>Produto</strong><div><strong>'+safe(sale.customer_name)+'</strong><small>'+safe(formatDateTime(sale.created_at))+'</small></div>'+
+          '<article class="admin-history-record admin-standalone-sale"><div class="admin-history-row"><strong>Produto</strong><div><strong>'+safe(sale.customer_name)+'</strong><small>'+safe(formatDateTime(sale.created_at))+' • '+safe(barberById[sale.barber_id]||adminOwnerName())+'</small></div>'+
           '<strong>Total '+money(Number(sale.total_amount))+'</strong><span>'+safe(barberPaymentLabels[sale.payment_method]||sale.payment_method)+'</span></div>'+
           '<div class="admin-history-details"><div><b>Serviços</b><p>Nenhum serviço.</p></div><div><b>Produtos</b><ul aria-label="Produtos vendidos"><li>'+
           Number(sale.quantity)+'× '+safe(sale.product_name)+' · Código '+safe(sale.product_code)+' · '+money(Number(sale.unit_price))+' cada</li></ul></div></div></article>'
@@ -1649,7 +1671,7 @@ async function renderAdminCommissionSettlement(target){
   const dateLabel=value=>value?String(value).slice(0,10).split('-').reverse().join('/'):'—';
   const paidDate=value=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
   host.innerHTML='<h2>Pagamento de comissões</h2><p class="muted">Saldo acumulado ainda não quitado, independentemente do filtro dos relatórios. Registre somente após realizar o pagamento.</p>'+
-   (pending.map(b=>'<article class="summary"><strong>'+safe(b.barber_name)+'</strong><p>Saldo a pagar: <strong>'+money(Number(b.amount))+'</strong></p><p class="muted">'+Number(b.services)+' atendimentos • '+dateLabel(b.period_start)+' a '+dateLabel(b.period_end)+'</p><button type="button" class="btn btn-primary" data-settle-commission="'+safe(b.barber_id)+'" '+(Number(b.amount)>0?'':'disabled')+'>Quitar comissão</button></article>').join('')||'<p>Nenhuma comissão pendente.</p>')+
+   (pending.map(b=>'<article class="summary"><strong>'+safe(b.barber_name)+'</strong><p>Saldo a pagar: <strong>'+money(Number(b.amount))+'</strong></p><p class="muted">'+Number(b.appointments??b.services)+' atendimentos'+(b.product_sales?' • '+Number(b.product_sales)+' venda(s) avulsa(s)':'')+' • '+dateLabel(b.period_start)+' a '+dateLabel(b.period_end)+'</p><button type="button" class="btn btn-primary" data-settle-commission="'+safe(b.barber_id)+'" '+(Number(b.amount)>0?'':'disabled')+'>Quitar comissão</button></article>').join('')||'<p>Nenhuma comissão pendente.</p>')+
    '<h3>Histórico de quitações</h3>'+ (history.length?'<div class="report-table-wrap"><table class="admin-team-results"><thead><tr><th>Barbeiro</th><th>Período</th><th>Pago</th><th>Data da quitação</th></tr></thead><tbody>'+history.map(h=>'<tr><th scope="row">'+safe(h.barber_name)+'</th><td>'+dateLabel(h.period_start)+' a '+dateLabel(h.period_end)+'</td><td>'+money(Number(h.amount))+'</td><td>'+safe(paidDate(h.paid_at))+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Nenhuma quitação registrada.</p>');
   host.querySelectorAll('[data-settle-commission]').forEach(button=>button.onclick=async()=>{
    const b=pending.find(p=>p.barber_id===button.dataset.settleCommission);
@@ -1672,11 +1694,13 @@ async function renderAdminOverview(){
  try{
   adminOverviewPeriod??=loadAdminDisplaySettings().period||'month';
   const period=adminOverviewPeriod,selected=adminOverviewBarber,range=reportDateRange(period),today=localQueueDate();
-  const [allRows,queueRows,teamResult]=await Promise.all([loadOverviewRows(range.start,range.end),loadQueueRows(),db.from('barbers').select('id,name,active,commission_percent').order('id')]);
+  const [allRows,queueRows,teamResult,standaloneSales]=await Promise.all([loadOverviewRows(range.start,range.end),loadQueueRows(),db.from('barbers').select('id,name,active,commission_percent,product_sales_enabled').order('id'),loadStandaloneProductSales(range)]);
+  const saleRows=standaloneSales.map(sale=>({...sale,barber_id:sale.barber_id||'barbeiro-1',queue_date:productSaleDay.format(new Date(sale.created_at)),status:'completed'}));
+  const financialRows=[...allRows,...saleRows];
   if(teamResult.error)throw teamResult.error;
-  const rows=allRows.filter(row=>selected==='all'||row.barber_id===selected);
+  const rows=financialRows.filter(row=>selected==='all'||row.barber_id===selected);
   const totals=adminOverviewTotals(rows);const payments={pix:0,dinheiro:0,credito:0,debito:0,outros:0};
-  const paymentLines={};const ids=totals.done.map(row=>row.id);
+  const paymentLines={};const ids=allRows.filter(row=>row.status==='completed'&&(selected==='all'||row.barber_id===selected)).map(row=>row.id);
   for(let offset=0;offset<ids.length;offset+=50){
    const result=await db.from('lacorte_queue_payments').select('queue_id,payment_method,amount').in('queue_id',ids.slice(offset,offset+50));
    if(result.error)throw result.error;(result.data||[]).forEach(line=>(paymentLines[line.queue_id]||=[]).push(line));
@@ -1687,12 +1711,12 @@ async function renderAdminOverview(){
   totals.done.forEach(row=>days.set(row.queue_date,(days.get(row.queue_date)||0)+Number(row.total_amount||0)));
   const waiting=queueRows.filter(row=>row.status==='waiting'&&row.queue_date===today);
   const team=teamResult.data||[];
-  const metrics=[['Faturamento',money(totals.revenue),'Recebido no período','reports'],['Comissão do barbeiro 2',money(totals.commission),String(team.find(b=>b.id==='barbeiro-2')?.commission_percent??50)+'% dos serviços dele','services'],['Após comissão do barbeiro 2',money(totals.afterCommission),'Antes das despesas','overview'],['Atendimentos',String(totals.done.length),'Concluídos no período','calendar']];
+  const metrics=[['Faturamento',money(totals.revenue),'Recebido no período','reports'],['Comissão do barbeiro 2',money(totals.commission),String(team.find(b=>b.product_sales_enabled)?.commission_percent??50)+'% nos serviços e 5% nos produtos','services'],['Após comissão do barbeiro 2',money(totals.afterCommission),'Antes das despesas','overview'],['Atendimentos',String(ids.length),'Concluídos no período','calendar']];
   const filterOptions='<option value="all">Todos os barbeiros</option>'+team.map(b=>'<option value="'+safe(b.id)+'"'+(selected===b.id?' selected':'')+'>'+safe(b.name)+'</option>').join('');
   target.innerHTML='<div class="admin-overview-filters"><div class="admin-periods" role="group" aria-label="Período da visão geral">'+Object.entries({today:'Dia',week:'Semana',fortnight:'Quinzena',month:'Mês'}).map(([key,label])=>'<button type="button" data-overview-period="'+key+'" aria-pressed="'+(period===key)+'">'+label+'</button>').join('')+'</div><select aria-label="Filtrar por barbeiro" id="admin-overview-barber">'+filterOptions+'</select></div>'+
   '<section class="lc-metric-grid" aria-label="Indicadores do período">'+metrics.map(([label,value,note,icon])=>'<article class="lc-metric-card"><div class="lc-metric-icon">'+lcAdminIcon(icon)+'</div><div><span>'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></div></article>').join('')+'</section>'+
   '<section class="lc-admin-compact-charts"><article class="lc-admin-card lc-revenue-overview"><h2>Faturamento por dia</h2><p class="muted">'+safe(range.label)+' • '+(selected==='all'?'Todos os barbeiros':safe(team.find(b=>b.id===selected)?.name||'Barbeiro selecionado'))+'</p>'+lcAdminRevenueChart([...days.values()],range.end,range.start)+'</article>'+
-  '<article class="lc-admin-card"><h2>Faturamento por barbeiro</h2>'+lcAdminBarberRevenueChart(allRows,team)+'</article><article class="lc-admin-card"><h2>Recebimentos por forma</h2>'+adminPaymentChart(payments,totals.revenue)+'</article></section>'+
+  '<article class="lc-admin-card"><h2>Faturamento por barbeiro</h2>'+lcAdminBarberRevenueChart(financialRows,team)+'</article><article class="lc-admin-card"><h2>Recebimentos por forma</h2>'+adminPaymentChart(payments,totals.revenue)+'</article></section>'+
   '<section class="admin-bottom-grid"><article class="lc-admin-card"><div class="lc-card-heading"><div><h2>Fila de hoje</h2><span class="admin-queue-count">'+waiting.length+' aguardando</span></div><button type="button" class="lc-text-action" data-admin-view="fila">Ver fila ›</button></div><div class="admin-overview-queue">'+(waiting.slice(0,3).map(row=>'<article><strong class="admin-queue-ticket">#'+safe(queueTicketNumber(row))+'</strong><div><strong>'+safe(row.participant_name||[row.customer?.first_name,row.customer?.last_name].filter(Boolean).join(' ')||'Cliente')+'</strong><span>'+safe((row.items||[]).map(i=>i.service_name).join(' + '))+'</span></div><strong>'+money(Number(row.total_amount||0))+'</strong><button class="btn btn-outline" data-call="'+safe(row.id)+'">Chamar</button></article>').join('')||'<p class="admin-empty">Nenhum cliente aguardando hoje.</p>')+'</div></article>'+
   '<article class="lc-admin-card"><h2>Resultado por barbeiro</h2><div class="report-table-wrap"><table class="admin-team-results"><thead><tr><th>Profissional</th><th>Faturamento</th><th>Repasse</th></tr></thead><tbody>'+team.filter(b=>b.active||totals.done.some(row=>row.barber_id===b.id)).map(b=>{const own=totals.done.filter(row=>row.barber_id===b.id);return '<tr><th scope="row">'+safe(b.id==='barbeiro-1'?adminOwnerName()+' • Barbeiro 1':b.name)+'</th><td>'+money(own.reduce((n,row)=>n+Number(row.total_amount||0),0))+'</td><td>'+(b.id==='barbeiro-1'?'100% próprio':money(own.reduce((n,row)=>n+Number(row.commission_amount||0),0)))+'</td></tr>';}).join('')+'</tbody></table></div></article></section>'+
   '<section class="lc-admin-card" id="admin-commission-settlement"><p>Carregando comissões...</p></section>'+

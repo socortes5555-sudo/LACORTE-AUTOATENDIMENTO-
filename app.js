@@ -716,8 +716,21 @@ function showProductCodeDetails(target,product){
   }
 }
 
+async function loadBarberProductSalesAccess(){
+  if(state.role!=='barber'||!state.barberId) return false;
+  const barberId=state.barberId;
+  const {data,error}=await db.from('barbers').select('product_sales_enabled').eq('id',barberId).maybeSingle();
+  if(error) throw error;
+  if(state.role==='barber'&&state.barberId===barberId) state.productSellerId=data?.product_sales_enabled?barberId:null;
+  return canBarberSellProducts();
+}
+
+function canBarberSellProducts(){
+  return state.role==='barber' && Boolean(state.barberId) && state.productSellerId===state.barberId;
+}
+
 function openProductSaleDialog(trigger){
-  if(state.role!=='admin'||content.querySelector('.payment-dialog-backdrop')) return;
+  if((state.role!=='admin'&&!canBarberSellProducts())||content.querySelector('.payment-dialog-backdrop')) return;
   const overlay=document.createElement('div');
   overlay.className='payment-dialog-backdrop';
   overlay.innerHTML=`<section class="payment-dialog walkin-dialog" role="dialog" aria-modal="true" aria-labelledby="product-sale-title">
@@ -737,6 +750,7 @@ function openProductSaleDialog(trigger){
         </select></label>
       </fieldset>
       <p data-total>Total: R$ 0,00</p>
+      <p data-sale-commission hidden></p>
       <p role="alert" data-sale-status></p>
       <div class="actions"><button type="button" class="btn btn-secondary" data-close>Fechar</button>
       <button type="submit" class="btn btn-primary" disabled>Registrar venda</button></div>
@@ -758,7 +772,11 @@ function openProductSaleDialog(trigger){
   function update(){
     const quantity=Number(form.elements.quantity.value);
     const available=Math.min(99,Number(product?.stock_quantity||0));
-    form.querySelector('[data-total]').textContent='Total: '+money(product?Math.round(Number(product.price)*100)*quantity/100:0);
+    const total=product&&Number.isInteger(quantity)&&quantity>0?Math.round(Number(product.price)*100)*quantity/100:0;
+    form.querySelector('[data-total]').textContent='Total: '+money(total);
+    const commission=form.querySelector('[data-sale-commission]');
+    commission.hidden=!canBarberSellProducts();
+    commission.textContent='Sua comissão (5%): '+money(Math.round(total*5)/100);
     fields.disabled=busy||Boolean(pending);
     submit.disabled=busy||(!pending&&(!customer||!product||!Number.isInteger(quantity)||quantity<1||quantity>available||!form.elements.payment.value));
     submit.textContent=pending&&!busy?'Tentar confirmar venda':'Registrar venda';
@@ -883,7 +901,8 @@ function openProductSaleDialog(trigger){
       clearCustomer();
       clearProduct();
       customerStatus.textContent='';
-      saleStatus.textContent='Venda registrada. Total: '+money(Number(result.data.total_amount))+'.';
+      saleStatus.textContent='Venda registrada. Total: '+money(Number(result.data.total_amount))+'.'
+        +(canBarberSellProducts()?' Sua comissão: '+money(Number(result.data.commission_amount))+'.':'');
       if(history.open) void loadHistory();
     }catch{
       pending=payload;
