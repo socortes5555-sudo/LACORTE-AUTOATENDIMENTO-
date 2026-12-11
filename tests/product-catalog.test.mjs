@@ -14,7 +14,7 @@ test('o catálogo de produtos está disponível nas configurações administrati
 });
 
 test('o administrador consegue cadastrar e atualizar produtos sem apagar registros', () => {
-  assert.ok(admin.includes('db.from("lacorte_products").insert'));
+  assert.ok(admin.includes('db.rpc("lacorte_admin_create_product_with_stock"'));
   assert.ok(admin.includes('db.from("lacorte_products").update'));
   assert.ok(admin.includes('data-product-form'));
   assert.ok(!admin.includes('data-delete-product'));

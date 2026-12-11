@@ -658,215 +658,233 @@ async function uploadAdminProductPhoto(preview, path){
   return bucket.getPublicUrl(path).data.publicUrl;
 }
 
+function inventoryStockFields(product){
+  return '<div class="inventory-fields">'+
+    '<label>'+ (product?'Estoque atual':'Quantidade inicial') +
+    '<input name="stock" type="number" min="0" max="'+(product?'2147483647':'100000')+'" step="1" required value="'+Number(product?.stock_quantity ?? 0)+'"></label>'+
+    '<label>Estoque baixo<input name="low_stock_threshold" type="number" min="0" max="100000" step="1" required value="'+Number(product?.low_stock_threshold ?? 3)+'"></label>'+
+    '</div><small class="muted">O aviso aparece quando o estoque chega a esse limite.</small>';
+}
+
+function inventoryProductFields(product){
+  return '<div class="inventory-fields"><label>Nome do produto<input name="name" maxlength="100" required placeholder="Ex.: Pomada modeladora" value="'+safe(product?.name || '')+'"></label>'+
+    '<label>Preço de venda (R$)<input name="price" type="number" min="0" step="0.01" max="99999999.99" required placeholder="0,00" value="'+(product?Number(product.price).toFixed(2):'')+'"></label></div>'+
+    productPhotoField(product)+
+    (!product?'<fieldset><legend>Estoque inicial</legend>'+inventoryStockFields()+'</fieldset>':'')+
+    '<details class="inventory-optional"><summary>Mais informações</summary><div class="inventory-fields">'+
+    '<label>Código do produto<input name="sku" maxlength="40" placeholder="Opcional" value="'+safe(product?.sku || '')+'"></label>'+
+    '<label>Comissão padrão (%)<input name="commission_percent" type="number" min="0" max="100" step="0.01" required value="'+Number(product?.commission_percent ?? 0)+'"></label></div>'+
+    '<label>Descrição<textarea name="description" maxlength="240" rows="2" placeholder="Opcional">'+safe(product?.description || '')+'</textarea></label></details>'+
+    (product?'<label class="inventory-active"><input name="active" type="checkbox" '+(product.active?'checked':'')+'> Disponível para venda</label>':'');
+}
+
 async function renderAdminProducts(target){
   if(state.role !== "admin") return;
   const embedded = target;
-  target = openAdminSection(target, "products", "Produtos e estoque",
-    "Cadastre produtos, acompanhe quantidades e registre entradas ou saídas.",
-    "O estoque é alterado somente por uma operação administrativa registrada no histórico.");
-  const isCurrent = showAdminLoading(target, "Carregando produtos e movimentações...");
+  const previous = target?.querySelector('[data-inventory-search]')?.value || '';
+  const previousFilter = target?.querySelector('[data-inventory-filter]')?.value || 'all';
+  const historyOpen = target?.querySelector('[data-inventory-history]')?.open || false;
+  target = openAdminSection(target, "products", "Produtos e estoque", "");
+  const isCurrent = showAdminLoading(target, "Carregando estoque...");
   try {
-    const results = await Promise.all([
-      db.from("lacorte_products").select("id,name,description,sku,image_url,price,commission_percent,stock_quantity,low_stock_threshold,active,created_at,updated_at").order("name"),
+    const [productsResult, movementsResult] = await Promise.all([
+      db.from("lacorte_products").select("id,name,description,sku,image_url,price,commission_percent,stock_quantity,low_stock_threshold,active").order("name"),
       db.from("lacorte_product_stock_movements").select("id,product_id,quantity_delta,reason,created_at").order("created_at", {ascending:false}).limit(50)
     ]);
-    if(results[0].error) throw new Error("Não foi possível carregar os produtos: " + results[0].error.message);
-    if(results[1].error) throw new Error("Não foi possível carregar o histórico de estoque: " + results[1].error.message);
-    const products = results[0].data || [];
-    const movements = results[1].data || [];
-    const productById = {};
-    products.forEach(function(product){ productById[product.id] = product; });
-    const activeCount = products.filter(function(product){ return product.active; }).length;
-    const isLowStock = product => product.active && product.stock_quantity <= product.low_stock_threshold;
-    const lowStockCount = products.filter(isLowStock).length;
-    const inventoryValue = products.reduce(function(total,product){
-      return total + Number(product.price || 0) * Number(product.stock_quantity || 0);
-    },0);
-
-    let html = '<div class="report-kpis">' +
-      '<article class="summary"><span class="muted">Produtos cadastrados</span><strong>' + products.length + '</strong></article>' +
-      '<article class="summary"><span class="muted">Produtos ativos</span><strong>' + activeCount + '</strong></article>' +
-      '<article class="summary"><span class="muted">Produtos com estoque baixo</span><strong>' + lowStockCount + '</strong></article>' +
-      '<article class="summary"><span class="muted">Valor estimado em estoque</span><strong>' + money(inventoryValue) + '</strong></article>' +
-      '</div>';
-
-    html += '<section class="summary"><h3>NOVO PRODUTO</h3>' +
-      '<p class="muted">Cadastre nome, preço e a comissão opcional do profissional na venda. O padrão é 0%. Depois preencha o estoque no produto cadastrado.</p>' +
-      '<form id="lc-new-product-form" class="admin-form">' +
-      '<label>Nome do produto</label><input name="name" maxlength="100" required placeholder="Ex.: Pomada modeladora">' +
-      '<label>Descrição</label><textarea name="description" maxlength="240" rows="2" placeholder="Detalhes do produto (opcional)"></textarea>' +
-      '<label>SKU / código (opcional)</label><input name="sku" maxlength="40" placeholder="Código interno">' +
-      productPhotoField() + '<label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required placeholder="0,00">' +
-      '<label>Comissão do profissional na venda (%)</label><input name="commission_percent" type="number" min="0" max="100" step="0.01" value="0" required>' +
-      '<button class="btn btn-primary" type="submit">CADASTRAR PRODUTO</button></form></section>';
-
-    html += '<section class="summary"><div class="manage-panel-heading"><div><h3>CATÁLOGO E ESTOQUE</h3>' +
-      '<p class="muted">Desative produtos que não são mais vendidos; o histórico permanece preservado.</p></div>' +
-      '<span class="manage-count">' + products.length + '</span></div>';
-    if(!products.length) {
-      html += '<p class="muted">Nenhum produto cadastrado. Use o formulário acima para começar.</p>';
-    } else {
-      html += '<div class="manage-overview-list">';
-      products.forEach(function(product){
-        html += '<article class="summary admin-item"><form class="admin-form" data-product-form="' + safe(product.id) + '">' +
-          '<h4>' + safe(product.name) + '</h4>' +
-          '<label>Nome</label><input name="name" maxlength="100" required value="' + safe(product.name) + '">' +
-          '<label>Descrição</label><textarea name="description" maxlength="240" rows="2">' + safe(product.description || '') + '</textarea>' +
-          '<label>SKU / código</label><input name="sku" maxlength="40" value="' + safe(product.sku || '') + '">' +
-          productPhotoField(product) + '<label>Preço de venda (R$)</label><input name="price" type="number" min="0" step="0.01" required value="' + Number(product.price || 0).toFixed(2) + '">' +
-          '<label>Comissão do profissional na venda (%)</label><input name="commission_percent" type="number" min="0" max="100" step="0.01" required value="' + Number(product.commission_percent || 0).toFixed(2) + '">' +
-          '<label class="admin-check"><input name="active" type="checkbox" ' + (product.active ? 'checked' : '') + '> Produto ativo</label>' +
-          '<button class="btn btn-secondary" type="submit">SALVAR PRODUTO</button></form>' +
-          '<form class="admin-form" data-stock-form="' + safe(product.id) + '">' +
-          '<h4>ESTOQUE</h4>' +
-          (isLowStock(product) ? '<p><strong>Estoque baixo</strong></p>' : '') +
-          '<label>Estoque atual<input name="stock" type="number" min="0" max="2147483647" step="1" required value="' + Number(product.stock_quantity) + '"></label>' +
-          '<label>Estoque baixo<input name="low_stock_threshold" type="number" min="0" max="100000" step="1" required value="' + Number(product.low_stock_threshold) + '"></label>' +
-          '<small class="muted">Mostra o aviso quando o estoque chega a esse número ou menos.</small>' +
-          '<button class="btn btn-primary" type="submit">SALVAR ESTOQUE</button></form></article>';
-      });
-      html += '</div>';
-    }
-    html += '</section>';
-
-    html += '<section class="summary"><h3>HISTÓRICO DE MOVIMENTAÇÕES</h3>' +
-      '<p class="muted">Últimas 50 entradas e saídas registradas no estoque.</p>';
-    if(!movements.length) {
-      html += '<p class="muted">Nenhuma movimentação registrada ainda.</p>';
-    } else {
-      html += '<div class="admin-history-records">';
-      movements.forEach(function(movement){
-        const product = productById[movement.product_id];
-        const delta = Number(movement.quantity_delta || 0);
-        const stamp = movement.created_at ? new Date(movement.created_at).toLocaleString("pt-BR") : "Data não informada";
-        html += '<article class="admin-history-record"><div class="admin-history-row">' +
-          '<strong>' + (delta > 0 ? '+' : '') + delta + ' un.</strong>' +
-          '<div><strong>' + safe(product?.name || "Produto não encontrado") + '</strong><small>' + safe(movement.reason) + '</small></div>' +
-          '<span>' + safe(stamp) + '</span></div></article>';
-      });
-      html += '</div>';
-    }
-    html += '</section>';
-
+    if(productsResult.error) throw new Error("Não foi possível carregar os produtos. " + productsResult.error.message);
+    const products = productsResult.data || [];
+    const movements = movementsResult.data || [];
+    const productById = new Map(products.map(product=>[String(product.id), product]));
+    const low = product=>product.active && Number(product.stock_quantity)<=Number(product.low_stock_threshold);
+    const active = products.filter(product=>product.active);
+    const summary = [
+      [products.length,"Produtos cadastrados"],[active.length,"Disponíveis para venda"],
+      [products.filter(low).length,"Com estoque baixo"],
+      [money(products.reduce((sum,p)=>sum+Number(p.price)*Number(p.stock_quantity),0)),"Valor de venda em estoque"]
+    ];
     if(!isCurrent()) return;
-    target.innerHTML = html;
-
-    target.querySelectorAll("#lc-new-product-form, [data-product-form]").forEach(function(form){
-      const productId = form.dataset.productForm;
-      const photo = form.elements.photo;
-      const choosePhoto = form.querySelector("[data-choose-photo]");
-      const photoName = form.querySelector("[data-photo-name]");
-      const preview = form.querySelector("[data-product-photo-preview]");
-      const savedPhoto = preview.getAttribute("src");
-      const button = form.querySelector("button[type=submit]");
-      choosePhoto.onclick = ()=>photo.click();
-      let uploadPath, uploadedUrl, preparedPhoto;
-      let selection = 0;
-      photo.addEventListener("change", async function(){
-        const request = ++selection;
-        const file = photo.files[0];
-        uploadPath = undefined;
-        uploadedUrl = undefined;
-        preparedPhoto = undefined;
-        preview.hidden = true;
-        preview.removeAttribute("src");
-        button.disabled = Boolean(file);
-        if(!file){
-          if(savedPhoto) preview.src = savedPhoto;
-          preview.hidden = !savedPhoto;
-          photoName.textContent = "Foto do produto (opcional)";
-          return;
-        }
-        photoName.textContent = "Preparando a prévia...";
-        try{
-          const image = await prepareTotemImage(file, 900);
-          if(request !== selection) return;
-          preparedPhoto = image;
-          preview.src = image;
-          preview.hidden = false;
-          photoName.textContent = "Foto selecionada. Salve o produto para confirmar.";
-        }catch(error){
-          if(request !== selection) return;
-          photo.value = "";
-          if(savedPhoto) preview.src = savedPhoto;
-          preview.hidden = !savedPhoto;
-          photoName.textContent = "Não foi possível abrir a foto. " + (error.message || "Escolha outra imagem.");
-        }finally{
-          if(request === selection) button.disabled = false;
-        }
+    target.innerHTML='<section class="inventory-workspace" aria-label="Produtos e estoque">'+
+      '<header class="inventory-toolbar"><h3>Catálogo</h3><button type="button" class="btn btn-primary" data-inventory-new>+ Novo produto</button></header>'+
+      '<div class="inventory-metrics">'+summary.map(([value,label])=>'<div><strong>'+safe(value)+'</strong><span>'+label+'</span></div>').join('')+'</div>'+
+      '<p class="inventory-status" role="status" data-inventory-status></p>'+
+      '<div class="inventory-filters"><label>Buscar produto<input type="search" data-inventory-search placeholder="Nome ou código"></label>'+
+      '<label>Mostrar<select data-inventory-filter><option value="all">Todos os produtos</option><option value="active">Disponíveis para venda</option>'+
+      '<option value="low">Estoque baixo</option><option value="inactive">Inativos</option></select></label></div>'+
+      '<div class="inventory-grid" data-inventory-grid></div>'+
+      '<details class="inventory-history" data-inventory-history'+(historyOpen?' open':'')+'><summary>Histórico de movimentações</summary>'+
+      (movementsResult.error?'<p role="alert">Não foi possível carregar o histórico.</p>':movements.length?
+       '<ul>'+movements.map(movement=>{
+         const delta=Number(movement.quantity_delta);
+         const stamp=new Date(movement.created_at).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"});
+         return '<li><strong class="'+(delta>0?'inventory-in':'inventory-out')+'">'+(delta>0?'+':'')+delta+
+           ' un.</strong><span><strong>'+safe(productById.get(String(movement.product_id))?.name || 'Produto')+'</strong><small>'+
+           safe(movement.reason)+'</small></span><time datetime="'+safe(movement.created_at)+'">'+safe(stamp)+'</time></li>';
+       }).join('')+'</ul>':'<p class="muted">Nenhuma movimentação registrada.</p>')+'</details>'+
+      '<dialog class="inventory-dialog" aria-labelledby="inventory-dialog-title"></dialog></section>';
+    const search=target.querySelector('[data-inventory-search]');
+    const filter=target.querySelector('[data-inventory-filter]');
+    const grid=target.querySelector('[data-inventory-grid]');
+    const dialog=target.querySelector('dialog');
+    search.value=previous;
+    filter.value=previousFilter;
+    const normalize=value=>String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    function drawCards(){
+      const query=normalize(search.value);
+      const visible=products.filter(product=>{
+        const status=filter.value;
+        return (status==='all'||status==='active'&&product.active||status==='low'&&low(product)||status==='inactive'&&!product.active)
+          && (!query||normalize(product.name).includes(query)||normalize(product.sku).includes(query));
       });
-      form.addEventListener("submit", async function(event){
-        event.preventDefault();
-        if(button.disabled) return;
-        const fd = new FormData(form);
-        const name = String(fd.get("name") || "").trim();
-        const description = String(fd.get("description") || "").trim();
-        const sku = String(fd.get("sku") || "").trim();
-        const price = Number(fd.get("price"));
-        const commissionPercent = Number(fd.get("commission_percent") || 0);
-        if(!name || name.length > 100 || !Number.isFinite(price) || price < 0 || !Number.isFinite(commissionPercent) || commissionPercent < 0 || commissionPercent > 100) {
-          alert("Confira o nome, preço e comissão (0 a 100%) do produto.");
-          return;
-        }
-        const values = {
-          name, description:description || null, sku:sku || null, price,
-          commission_percent:commissionPercent,
-          active:productId ? fd.get("active") === "on" : true
-        };
-        button.disabled = true;
-        choosePhoto.disabled = true;
-        photo.disabled = true;
-        try{
-          if(preparedPhoto){
-            uploadPath ||= crypto.randomUUID()+".webp";
-            uploadedUrl ||= await uploadAdminProductPhoto(preparedPhoto, uploadPath);
-            values.image_url = uploadedUrl;
+      grid.innerHTML=visible.map(product=>{
+        const photo=/^https:\/\//i.test(product.image_url||'')?'<img loading="lazy" alt="" src="'+safe(product.image_url)+'">':'<span aria-hidden="true">Foto</span>';
+        const status=!product.active?'Inativo':Number(product.stock_quantity)===0?'Sem estoque':low(product)?'Estoque baixo':'Disponível';
+        const tone=!product.active?'inactive':low(product)?'low':'ok';
+        return '<article class="inventory-card"><div class="inventory-card-top"><div class="inventory-photo">'+photo+'</div>'+
+          '<div><h4>'+safe(product.name)+'</h4>'+(product.sku?'<small>Cód. '+safe(product.sku)+'</small>':'')+
+          '<strong class="inventory-price">'+money(Number(product.price))+'</strong></div></div>'+
+          '<div class="inventory-card-stock"><span><strong>'+Number(product.stock_quantity)+'</strong> un. em estoque</span>'+
+          '<span class="inventory-badge inventory-badge-'+tone+'">'+status+'</span></div>'+
+          '<div class="inventory-card-actions"><button type="button" class="btn btn-outline" data-inventory-edit="'+safe(product.id)+'" aria-label="Editar '+safe(product.name)+'">Editar produto</button>'+
+          '<button type="button" class="btn btn-secondary" data-inventory-stock="'+safe(product.id)+'" aria-label="Ajustar estoque de '+safe(product.name)+'">Ajustar estoque</button></div></article>';
+      }).join('')||'<p class="inventory-empty">'+(products.length?'Nenhum produto encontrado.':'Nenhum produto cadastrado. Toque em Novo produto para começar.')+'</p>';
+    }
+    search.oninput=drawCards;
+    filter.onchange=drawCards;
+    drawCards();
+
+    async function saved(message, productId, action){
+      dialog.close();
+      if(!target.isConnected) return;
+      await renderAdminProducts(embedded);
+      if(!target.isConnected) return;
+      const status=target.querySelector('[data-inventory-status]');
+      if(status) status.textContent=message;
+      const previousButton=[...target.querySelectorAll('[data-inventory-'+action+']')].find(button=>button.dataset[action==='stock'?'inventoryStock':'inventoryEdit']===productId);
+      (previousButton || target.querySelector('[data-inventory-new]'))?.focus({preventScroll:true});
+    }
+
+    function openEditor(mode, product){
+      const isStock=mode==='stock',editing=Boolean(product);
+      const title=isStock?'Ajustar estoque':editing?'Editar produto':'Novo produto';
+      dialog.innerHTML='<header class="inventory-dialog-heading"><div><h3 id="inventory-dialog-title">'+title+'</h3>'+
+        (editing?'<p>'+safe(product.name)+'</p>':'')+'</div><button type="button" class="inventory-close" data-inventory-close aria-label="Fechar">×</button></header>'+
+        '<form '+(isStock?'data-stock-form':editing?'data-product-form':'id="lc-new-product-form"')+'>'+
+        (isStock?inventoryStockFields(product):inventoryProductFields(product))+
+        '<p class="inventory-error" role="alert" data-inventory-error></p>'+
+        '<footer><button type="button" class="btn btn-outline" data-inventory-close>Cancelar</button>'+
+        '<button type="submit" class="btn btn-primary">'+(isStock?'Salvar estoque':editing?'Salvar produto':'Cadastrar produto')+'</button></footer></form>';
+      const form=dialog.querySelector('form'), submit=form.querySelector('[type="submit"]');
+      const error=form.querySelector('[data-inventory-error]');
+      const closeButtons=[...dialog.querySelectorAll('[data-inventory-close]')];
+      let saving=false, photoPending=false;
+      let uploadPath, uploadedUrl, preparedPhoto, selection=0;
+      const requestId=editing?product.id:crypto.randomUUID();
+      dialog.oncancel=event=>{if(saving) event.preventDefault();};
+      closeButtons.forEach(button=>button.onclick=()=>{if(!saving) dialog.close();});
+      const photo=form.elements.photo;
+      if(photo){
+        const choose=form.querySelector('[data-choose-photo]'), label=form.querySelector('[data-photo-name]');
+        const preview=form.querySelector('[data-product-photo-preview]'), initial=preview.getAttribute('src');
+        choose.onclick=()=>photo.click();
+        photo.onchange=async ()=>{
+          const request=++selection,file=photo.files[0];
+          uploadPath=uploadedUrl=preparedPhoto=undefined;
+          if(!file) return;
+          photoPending=true;
+          submit.disabled=true;
+          label.textContent='Preparando a prévia...';
+          try{
+            const image=await prepareTotemImage(file,900);
+            if(request!==selection) return;
+            preparedPhoto=image;
+            preview.src=image;
+            preview.hidden=false;
+            label.textContent='Foto selecionada.';
+          }catch(failure){
+            if(request!==selection) return;
+            photo.value='';
+            if(initial) preview.src=initial;
+            else preview.removeAttribute('src');
+            preview.hidden=!initial;
+            label.textContent='Não foi possível abrir a foto. Escolha outro arquivo.';
+          }finally{
+            if(request===selection){photoPending=false;submit.disabled=false;}
           }
-          const result = productId
-            ? await db.from("lacorte_products").update(values).eq("id",productId)
-            : await db.from("lacorte_products").insert(values);
-          if(result.error) throw new Error(result.error.code === "23505" ? "Esse código já está em uso." : result.error.message);
-          alert(productId ? "Produto atualizado." : "Produto cadastrado. Registre a quantidade inicial na seção de movimentação de estoque.");
-          if(target.isConnected) void renderAdminProducts(embedded);
-        }catch(error){
-          alert("Não foi possível salvar o produto. " + (error.message || "Tente novamente."));
-        }finally{
-          button.disabled = false;
-          choosePhoto.disabled = false;
-          photo.disabled = false;
-        }
-      });
-    });
-
-    target.querySelectorAll("[data-stock-form]").forEach(function(form){
-      const product = productById[form.dataset.stockForm];
-      const button = form.querySelector("button[type=submit]");
-      form.addEventListener("submit", async function(event){
+        };
+      }
+      form.onsubmit=async event=>{
         event.preventDefault();
-        if(button.disabled || !form.reportValidity()) return;
-        const stock = form.elements.stock.valueAsNumber;
-        const lowStock = form.elements.low_stock_threshold.valueAsNumber;
-        button.disabled = true;
+        if(saving||photoPending||!form.reportValidity()) return;
+        const fd=new FormData(form);
+        const name=String(fd.get('name')||'').trim();
+        if(!isStock&&!name){error.textContent='Informe o nome do produto.';form.elements.name.focus();return;}
+        const stock=form.elements.stock?.valueAsNumber;
+        const lowStock=form.elements.low_stock_threshold?.valueAsNumber;
+        saving=true;
+        const controls=[...form.elements,...closeButtons];
+        const disabled=controls.map(control=>control.disabled);
+        controls.forEach(control=>control.disabled=true);
+        error.textContent='';
         try{
-          const result = await db.rpc("lacorte_admin_set_product_stock",{
-            p_product_id: product.id,
-            p_expected_stock: Number(product.stock_quantity),
-            p_stock: stock,
-            p_low_stock_threshold: lowStock === product.low_stock_threshold ? null : lowStock
-          });
+          if(isStock){
+            const result=await db.rpc("lacorte_admin_set_product_stock",{
+              p_product_id: product.id,p_expected_stock: Number(product.stock_quantity),
+              p_stock: stock,p_low_stock_threshold: lowStock === Number(product.low_stock_threshold) ? null : lowStock
+            });
+            if(result.error) throw result.error;
+            await saved('Estoque atualizado. Saldo de '+Number(result.data)+' un.',String(product.id),'stock');
+            return;
+          }
+          const description=String(fd.get('description')||'').trim()||null;
+          const sku=String(fd.get('sku')||'').trim()||null;
+          const price=Number(fd.get('price')), commissionPercent=Number(fd.get('commission_percent'));
+          if(preparedPhoto){
+            uploadPath ||= crypto.randomUUID()+'.webp';
+            uploadedUrl ||= await uploadAdminProductPhoto(preparedPhoto, uploadPath);
+          }
+          const values={name,description,sku,price,commission_percent:commissionPercent,
+            active:editing?fd.get('active')==='on':true,...(uploadedUrl?{image_url:uploadedUrl}:{})};
+          const result=editing
+            ? await db.from("lacorte_products").update(values).eq('id',product.id)
+            : await db.rpc("lacorte_admin_create_product_with_stock",{
+                p_product_id:requestId,p_name:name,p_description:description,p_sku:sku,p_price:price,
+                p_commission_percent:commissionPercent,p_image_url:uploadedUrl||null,
+                p_stock:stock,p_low_stock_threshold:lowStock
+              });
           if(result.error) throw result.error;
-          alert("Estoque salvo. Saldo atual: " + Number(result.data) + " unidade(s).");
-          if(target.isConnected) void renderAdminProducts(embedded);
-        }catch(error){
-          alert("Não foi possível salvar o estoque. " + error.message);
+          await saved(editing?'Produto atualizado.':'Produto cadastrado com estoque inicial.',String(requestId),'edit');
+        }catch(failure){
+          error.textContent=failure.code==='23505'?'Esse código já está em uso.':(failure.message||'Não foi possível salvar. Tente novamente.');
+          if(failure.code==='40001') void refreshStock();
         }finally{
-          button.disabled = false;
+          saving=false;
+          controls.forEach((control,index)=>control.disabled=disabled[index]);
         }
-      });
-    });
-  } catch(error) {
+      };
+      async function refreshStock(){
+        const fresh=await db.from('lacorte_products').select('stock_quantity,low_stock_threshold').eq('id',product.id).single();
+        if(fresh.error||!dialog.open||!form.isConnected) return;
+        product.stock_quantity=fresh.data.stock_quantity;
+        product.low_stock_threshold=fresh.data.low_stock_threshold;
+        form.elements.stock.value=String(product.stock_quantity);
+        form.elements.low_stock_threshold.value=String(product.low_stock_threshold);
+        drawCards();
+      }
+      dialog.showModal();
+      form.querySelector('input:not([type="file"])')?.focus();
+    }
+    target.querySelector('[data-inventory-new]').onclick=()=>openEditor('new');
+    grid.onclick=event=>{
+      const trigger=event.target.closest('[data-inventory-edit],[data-inventory-stock]');
+      if(!trigger) return;
+      const id=trigger.dataset.inventoryEdit||trigger.dataset.inventoryStock;
+      const product=productById.get(id);
+      if(product) openEditor(trigger.dataset.inventoryStock?'stock':'edit',product);
+    };
+  } catch(error){
     if(!isCurrent()) return;
-    target.innerHTML = '<section class="summary"><p class="muted">' + safe(error.message) + '</p></section>';
+    target.innerHTML='<section class="summary"><p role="alert">'+safe(error.message)+'</p><button type="button" class="btn btn-outline">Tentar novamente</button></section>';
+    target.querySelector('button').onclick=()=>renderAdminProducts(embedded);
   }
 }
 
