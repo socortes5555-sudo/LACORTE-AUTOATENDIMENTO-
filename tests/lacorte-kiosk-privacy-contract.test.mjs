@@ -52,6 +52,6 @@ test('customer identification does not query birth date or CPF when neither is n
   const identifyStart = source.indexOf('if (payload.action === \"identify\") {', source.indexOf('if (payload.action === \"register\")') + 1);
   const identifyEnd = source.indexOf('if (payload.action === \"plan\")', identifyStart);
   const identify = source.slice(identifyStart, identifyEnd);
-  assert.match(identify, /\\.select\\(\"id,first_name,last_name,phone\"\\)/);
-  assert.doesNotMatch(identify, /\\.select\\([^)]*birth_date|\\.select\\([^)]*cpf/i);
+  assert.ok(identify.includes('.select("id,first_name,last_name,phone")'));
+  assert.doesNotMatch(identify, /\.select\([^)]*(?:birth_date|cpf)/i);
 });
