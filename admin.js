@@ -888,6 +888,217 @@ async function renderAdminProducts(target){
   }
 }
 
+const expensePaymentMethods = {
+  dinheiro: "Dinheiro",
+  pix: "Pix",
+  debito: "Cartão de débito",
+  credito: "Cartão de crédito"
+};
+
+function expenseDateLabel(date){
+  return date.split("-").reverse().join("/");
+}
+
+function expenseAmountField(value=""){
+  return '<label>Valor (R$)<input name="amount" inputmode="decimal" required maxlength="10" pattern="[0-9]+([.,][0-9]{1,2})?" placeholder="0,00" value="'+safe(value)+'"></label>';
+}
+
+function expensePaymentFields(today){
+  return '<fieldset><legend>Forma de pagamento</legend><div class="expense-payment-options">'+
+    Object.entries(expensePaymentMethods).map(([method,label],index)=>
+      '<label><input type="radio" name="payment_method" value="'+method+'" required'+(index===0?' checked':'')+'><span>'+label+'</span></label>'
+    ).join("")+'</div></fieldset>'+
+    '<label>Data do pagamento<input type="date" name="paid_on" value="'+today+'" max="'+today+'" required></label>';
+}
+
+async function loadExpensePages(query){
+  const rows = [];
+  const pageSize = 500;
+  for(let offset=0;;offset+=pageSize){
+    const {data,error} = await query().range(offset,offset+pageSize-1);
+    if(error) throw error;
+    rows.push(...data);
+    if(data.length < pageSize) return rows;
+  }
+}
+
+function expenseMonthSummary(rows,bills,start,end){
+  const paid = rows.filter(row=>row.paid_on>=start && row.paid_on<=end);
+  const paymentsByBill = new Map(rows.filter(row=>row.bill_month===start).map(row=>[row.fixed_bill_id,row]));
+  const pending = bills.filter(bill=>!paymentsByBill.has(bill.id));
+  return {
+    paid,
+    paymentsByBill,
+    paidCents:paid.reduce((total,row)=>total+row.amount_cents,0),
+    pendingCents:pending.reduce((total,bill)=>total+bill.amount_cents,0)
+  };
+}
+
+async function renderAdminExpenses(target){
+  if(state.role !== "admin") return;
+  const mounted = openAdminSection(target,"expenses","Controle de gastos","");
+  const today = localQueueDate();
+  const thisMonth = today.slice(0,7);
+  mounted.innerHTML = '<section class="expense-workspace" aria-label="Controle de gastos">'+
+    '<label class="expense-month">Mês de referência<input type="month" data-expense-month value="'+thisMonth+'"></label>'+
+    '<div class="expense-metrics"><div>Já saiu do caixa<strong data-expense-paid>—</strong></div>'+
+    '<div>A pagar no mês<strong data-expense-pending>—</strong></div></div>'+
+    '<h3>Registrar gasto</h3><form class="expense-form expense-card" data-expense-form>'+
+    '<div class="expense-form-fields"><label>Descrição<input name="description" required maxlength="120" placeholder="Ex.: Compra de açúcar"></label>'+
+    expenseAmountField()+'</div>'+expensePaymentFields(today)+
+    '<div class="expense-form-actions"><button type="submit" class="btn btn-primary">Registrar gasto</button></div>'+
+    '<p class="expense-status" role="status"></p></form>'+
+    '<section><div class="expense-section-heading"><h3>Contas fixas</h3><button type="button" class="btn" data-expense-new-bill>+ Nova conta fixa</button></div>'+
+    '<div class="expense-card" data-expense-bills></div></section>'+
+    '<section><h3>Gastos pagos</h3><div class="expense-card" data-expense-history></div></section>'+
+    '<p class="expense-note">O total de saídas considera a data do pagamento.</p>'+
+    '<p class="expense-status" role="status" data-expense-status></p>'+
+    '<dialog class="expense-dialog" aria-labelledby="expense-dialog-title"></dialog></section>';
+
+  const workspace = mounted.querySelector(".expense-workspace");
+  const month = workspace.querySelector("[data-expense-month]");
+  const billsList = workspace.querySelector("[data-expense-bills]");
+  const history = workspace.querySelector("[data-expense-history]");
+  const paidMetric = workspace.querySelector("[data-expense-paid]");
+  const pendingMetric = workspace.querySelector("[data-expense-pending]");
+  const status = workspace.querySelector("[data-expense-status]");
+  const dialog = workspace.querySelector("dialog");
+  let loadVersion = 0;
+
+  function monthStart(){
+    return (month.value || thisMonth)+"-01";
+  }
+
+  async function refresh(){
+    const version = ++loadVersion;
+    const start = monthStart();
+    const [year,monthNumber] = start.split("-").map(Number);
+    const lastDay = new Date(year,monthNumber,0,12).getDate();
+    const end = start.slice(0,8)+lastDay;
+    const isCurrent = ()=>version===loadVersion && workspace.isConnected && state.role==="admin";
+    status.textContent = "";
+    paidMetric.textContent = pendingMetric.textContent = "—";
+    billsList.textContent = history.textContent = "Carregando…";
+    try{
+      const [bills,expenses] = await Promise.all([
+        loadExpensePages(()=>db.from("lacorte_fixed_bills").select("id,description,amount_cents,due_day")
+          .lte("starts_on",start).order("due_day").order("id")),
+        loadExpensePages(()=>db.from("lacorte_expenses").select("id,description,amount_cents,payment_method,paid_on,fixed_bill_id,bill_month")
+          .or("and(paid_on.gte."+start+",paid_on.lte."+end+"),bill_month.eq."+start).order("paid_on",{ascending:false}).order("id"))
+      ]);
+      if(!isCurrent()) return;
+      const summary = expenseMonthSummary(expenses,bills,start,end);
+      paidMetric.textContent = money(summary.paidCents/100);
+      pendingMetric.textContent = money(summary.pendingCents/100);
+      billsList.innerHTML = bills.length ? '<ul class="expense-list">'+bills.map(bill=>{
+        const due = start.slice(0,8)+String(Math.min(lastDay,bill.due_day)).padStart(2,"0");
+        const payment = summary.paymentsByBill.get(bill.id);
+        const detail = payment ? "Pago em "+expenseDateLabel(payment.paid_on)+" · "+expensePaymentMethods[payment.payment_method] :
+          (due<today?"Venceu em ":"Vence em ")+expenseDateLabel(due);
+        return '<li><div><strong>'+safe(bill.description)+'</strong><small>'+detail+'</small></div>'+
+          '<div><strong>'+money((payment?.amount_cents ?? bill.amount_cents)/100)+'</strong>'+
+          (payment?'<small class="expense-settled">Pago</small>':
+            '<button type="button" class="btn" data-pay-bill="'+safe(bill.id)+'">Registrar pagamento</button>')+'</div></li>';
+      }).join("")+'</ul>' : "Nenhuma conta fixa neste mês.";
+      const billsById = new Map(bills.map(bill=>[bill.id,bill]));
+      billsList.querySelectorAll("[data-pay-bill]").forEach(button=>{
+        button.addEventListener("click",()=>openBillDialog(billsById.get(button.dataset.payBill),start));
+      });
+      history.innerHTML = summary.paid.length ? '<ul class="expense-list">'+summary.paid.map(row=>
+        '<li><div><strong>'+safe(row.description)+'</strong><small>'+expenseDateLabel(row.paid_on)+' · '+expensePaymentMethods[row.payment_method]+'</small></div>'+
+        '<strong>'+money(row.amount_cents/100)+'</strong></li>'
+      ).join("")+'</ul>' : "Nenhum gasto pago neste mês.";
+    }catch(error){
+      if(!isCurrent()) return;
+      billsList.textContent = history.textContent = "Dados indisponíveis.";
+      status.innerHTML = 'Não foi possível carregar os gastos. <button type="button" class="btn">Tentar novamente</button>';
+      status.querySelector("button").onclick = refresh;
+    }
+  }
+
+  function bindExpenseForm(form,table,readValues,onSaved){
+    const formStatus = form.querySelector(".expense-status");
+    const submit = form.querySelector('[type="submit"]');
+    const cancel = form.querySelector("[data-close]");
+    let saving = false;
+    let requestId;
+    let previousValues;
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(saving || state.role!=="admin") return;
+      const fields = new FormData(form);
+      const values = readValues(fields);
+      values.amount_cents = Math.round(Number(fields.get("amount").replace(",","."))*100);
+      if(!values.description || values.amount_cents<1 || values.amount_cents>99999999){
+        formStatus.textContent = "Confira a descrição e o valor em reais.";
+        return;
+      }
+      const snapshot = JSON.stringify(values);
+      if(snapshot!==previousValues){
+        requestId = crypto.randomUUID();
+        previousValues = snapshot;
+      }
+      saving = submit.disabled = true;
+      if(cancel) cancel.disabled = true;
+      formStatus.textContent = "Salvando…";
+      try{
+        const result = await db.from(table).upsert({id:requestId,...values},{onConflict:"id",ignoreDuplicates:true});
+        if(result.error) throw result.error;
+      }catch(error){
+        formStatus.textContent = error.code==="23505"
+          ? "Já existe um pagamento para esta conta neste mês."
+          : "Não foi possível salvar. Tente novamente.";
+        if(error.code==="23505") void refresh();
+        return;
+      }finally{
+        saving = submit.disabled = false;
+        if(cancel) cancel.disabled = false;
+      }
+      previousValues = null;
+      formStatus.textContent = "Registro salvo.";
+      onSaved();
+      void refresh();
+    });
+  }
+
+  function paymentValues(fields){
+    return {paid_on:fields.get("paid_on"),payment_method:fields.get("payment_method")};
+  }
+
+  function openBillDialog(bill,start=monthStart()){
+    const title = bill ? "Registrar pagamento" : "Nova conta fixa";
+    dialog.innerHTML = '<form class="expense-form">'+
+      '<h3 id="expense-dialog-title">'+title+'</h3>'+
+      (bill?'<p>'+safe(bill.description)+' · Referência '+start.slice(5,7)+'/'+start.slice(0,4)+'</p>'+
+        expenseAmountField((bill.amount_cents/100).toFixed(2).replace(".",","))+expensePaymentFields(today):
+        '<label>Nome da conta<input name="description" required maxlength="120" placeholder="Ex.: Aluguel"></label>'+
+        expenseAmountField()+'<label>Dia do vencimento<input type="number" name="due_day" min="1" max="31" step="1" required></label>'+
+        '<p>A conta se repete todo mês a partir de '+start.slice(5,7)+'/'+start.slice(0,4)+'.</p>')+
+      '<p class="expense-status" role="status"></p>'+
+      '<div class="expense-form-actions"><button type="button" class="btn" data-close>Cancelar</button>'+
+      '<button type="submit" class="btn btn-primary">'+(bill?"Confirmar pagamento":"Salvar conta")+'</button></div></form>';
+    const form = dialog.querySelector("form");
+    dialog.querySelector("[data-close]").onclick = ()=>dialog.close();
+    dialog.oncancel = event=>{if(form.querySelector('[type="submit"]').disabled) event.preventDefault();};
+    bindExpenseForm(form,bill?"lacorte_expenses":"lacorte_fixed_bills",fields=>bill
+      ? {description:bill.description,fixed_bill_id:bill.id,bill_month:start,...paymentValues(fields)}
+      : {description:fields.get("description").trim(),due_day:Number(fields.get("due_day")),starts_on:start},
+      ()=>dialog.close());
+    dialog.showModal();
+  }
+
+  const form = workspace.querySelector("[data-expense-form]");
+  bindExpenseForm(form,"lacorte_expenses",fields=>({
+    description:fields.get("description").trim(),...paymentValues(fields)
+  }),()=>form.reset());
+  month.addEventListener("change",()=>{
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month.value)) month.value = thisMonth;
+    void refresh();
+  });
+  workspace.querySelector("[data-expense-new-bill]").onclick = ()=>openBillDialog();
+  await refresh();
+}
+
 async function renderAdminPlans(target){
   if(state.role !== "admin") return;
   const embedded = target;
@@ -1141,6 +1352,7 @@ function lcAdminIcon(name){
     management:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a8 8 0 0 0 0-6l1.4-1.1-1.4-2.4-1.7.6a8 8 0 0 0-5.7-1.5L11.7 3H9l-.3 1.8a8 8 0 0 0-1.7 1l-1.7-.6-1.4 2.4L5.3 9a8 8 0 0 0 0 6l-1.4 1.1 1.4 2.4 1.7-.6a8 8 0 0 0 5.7 1.5l.3 1.8h2.7l.3-1.8a8 8 0 0 0 1.7-1l1.7.6 1.4-2.4z"/>',
     clients:'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>',
     products:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5"/>',
+    expenses:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-13 5h3"/>',
     services:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m20 4-12 12m0-8 12 12"/>',
     reports:'<path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 6-7"/>',
     search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
@@ -1186,6 +1398,7 @@ function renderAdminDisplaySettings(){
     "Equipe e acessos": target => renderAdminManagement("manage", target),
     "Serviços": target => renderAdminManagement("services", target),
     "Produtos e estoque": renderAdminProducts,
+    "Controle de gastos": renderAdminExpenses,
     "Clientes": renderAdminCustomers,
     "Planos e assinaturas": renderAdminPlans,
     "Visual do totem": renderAdminTotemVisual,
@@ -1592,7 +1805,7 @@ function lcAdminSidebar(){
  const item=(key,label,icon)=>'<button type="button" class="lc-admin-nav-item'+(adminView===key?' active':'')+'" data-admin-view="'+key+'"'+(adminView===key?' aria-current="page"':'')+'>'+lcAdminIcon(icon)+'<span>'+label+'</span></button>';
  const settings=loadAdminDisplaySettings();
  return '<aside class="lc-admin-sidebar" id="admin-sidebar"><div class="lc-admin-brand"><img src="assets/lacorte-logo.svg?v=modelo28" alt="La Corte Barbearia"><span>ADMINISTRAÇÃO</span></div><nav class="lc-admin-nav" aria-label="Menu administrativo">'+
- item('queue','Painel geral','overview')+item('online-orders','Pedidos online','history')+item('bookings','Reservas da fila','calendar')+item('fila','Fila','clients')+item('history','Histórico','history')+item('products','Produtos e estoque','products')+item('customers','Clientes','clients')+item('services','Serviços','services')+item('manage','Equipe','management')+item('plans','Planos','overview')+item('reports','Relatórios','reports')+item('settings','Configurações','settings')+
+ item('queue','Painel geral','overview')+item('online-orders','Pedidos online','history')+item('bookings','Reservas da fila','calendar')+item('fila','Fila','clients')+item('history','Histórico','history')+item('products','Produtos e estoque','products')+item('expenses','Controle de gastos','expenses')+item('customers','Clientes','clients')+item('services','Serviços','services')+item('manage','Equipe','management')+item('plans','Planos','overview')+item('reports','Relatórios','reports')+item('settings','Configurações','settings')+
  '</nav><div class="lc-admin-sidebar-bottom"><button class="lc-admin-user" type="button" data-admin-view="settings" aria-label="Abrir meu perfil">'+profileAvatar(settings.photo,settings.crop)+'<span><strong>'+safe(adminOwnerName())+'</strong><small>Administrador • Barbeiro 1</small></span></button><button class="lc-admin-logout" type="button" data-admin-logout aria-label="Sair da conta">'+lcAdminIcon('logout')+'</button></div></aside>';
 }
 function mountAdminPage(title,description=''){
@@ -1616,6 +1829,7 @@ function bindAdminNavigation(){
    else if(adminView==='services') renderAdminManagement('services');
    else if(adminView==='history') renderAdminReports('history');
    else if(adminView==='products') renderAdminProducts();
+   else if(adminView==='expenses') renderAdminExpenses();
    else if(adminView==='reports') renderAdminReports();
    else if(adminView==='online-orders') renderAdminOnlineOrders();
    else if(adminView==='bookings') renderStaffBookings();

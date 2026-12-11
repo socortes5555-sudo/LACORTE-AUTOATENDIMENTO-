@@ -1292,7 +1292,7 @@ async function openPaymentMethodDialog(queueId, target = content, refresh = rend
 }
 
 // Persist only the current section, never credentials or operational data.
-const staffViews={admin:['queue','fila','online-orders','bookings','history','products','customers','services','manage','plans','reports','settings','visual'],barber:['queue','bookings','history','reports','profile']};
+const staffViews={admin:['queue','fila','online-orders','bookings','history','products','expenses','customers','services','manage','plans','reports','settings','visual'],barber:['queue','bookings','history','reports','profile']};
 function staffViewKey(){return state.user?.id&&state.role?'lacorte-staff-view:'+state.user.id+':'+state.role:null;}
 function rememberStaffView(view){const key=staffViewKey();if(key&&staffViews[state.role]?.includes(view))try{sessionStorage.setItem(key,view)}catch{}}
 function restoreStaffView(){const key=staffViewKey();let saved='queue';try{if(key)saved=sessionStorage.getItem(key)||'queue'}catch{}if(!staffViews[state.role]?.includes(saved))saved='queue';
@@ -1821,6 +1821,7 @@ function renderQueueDashboard(){
   if(state.role === "admin" && adminView === "reports") return renderAdminReports();
   if(state.role === "admin" && adminView === "history") return renderAdminReports("history");
   if(state.role === "admin" && adminView === "products") return renderAdminProducts();
+  if(state.role === "admin" && adminView === "expenses") return renderAdminExpenses();
   if(state.role === "admin" && adminView === "customers") return renderAdminCustomers();
   if(state.role === "admin" && adminView === "services") return renderAdminManagement();
   if(state.role === "admin" && adminView === "visual") return renderAdminTotemVisual();

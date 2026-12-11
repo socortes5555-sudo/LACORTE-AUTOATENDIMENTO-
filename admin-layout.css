@@ -246,3 +246,49 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
  .inventory-history time{grid-column:2;text-align:left}.inventory-dialog-heading,.inventory-dialog form{padding-inline:12px}
  .inventory-dialog footer .btn{flex:1}
 }
+
+/* Controle de gastos */
+.expense-workspace{display:grid;gap:16px;max-width:960px;color:#f7f4f0;color-scheme:dark}
+.expense-workspace h3{margin:0;font-size:clamp(20px,3vw,27px)}
+.expense-month,.expense-form label{display:grid;gap:6px;min-width:0;color:#e0d7ce;font-size:14px;font-weight:650}
+.expense-month{justify-self:start}
+.expense-form input:not([type=radio]),.expense-month input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:9px 11px;border:1px solid #584539;border-radius:9px;background:#101010;color:#fff;font-size:16px}
+.expense-metrics,.expense-form-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.expense-metrics>div,.expense-card,.expense-dialog{border:1px solid #554135;border-radius:13px;background:#191510}
+.expense-metrics>div,.expense-card{padding:15px}
+.expense-metrics>div{color:#d3c7bb}
+.expense-metrics strong{display:block;margin-top:4px;color:#fff;font-size:clamp(19px,4vw,32px);overflow-wrap:anywhere}
+.expense-metrics>div:first-child strong,.expense-settled{color:#ffac76}
+.expense-form{display:grid;gap:14px}
+.expense-form-fields{grid-template-columns:minmax(0,2fr) minmax(120px,1fr)}
+.expense-form fieldset{min-width:0;margin:0;padding:0;border:0}
+.expense-form legend{padding:0;margin-bottom:7px;color:#e0d7ce;font-size:14px;font-weight:650}
+.expense-payment-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.expense-payment-options label{position:relative}
+.expense-payment-options input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.expense-payment-options span{display:grid;place-items:center;min-height:44px;padding:5px 7px;border:1px solid #584539;border-radius:9px;background:#101010;color:#fff;text-align:center}
+.expense-payment-options input:checked+span{border-color:#ff873c;background:#41230f;color:#ffbf96}
+.expense-payment-options input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.expense-form>label:has(input[type=date]){justify-self:start}
+.expense-form-actions,.expense-section-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.expense-form-actions{justify-content:flex-end}
+.expense-workspace .btn,.expense-dialog .btn{margin:0;min-height:44px;height:auto;white-space:normal}
+.expense-section-heading,.expense-workspace section>h3{margin-bottom:8px}
+.expense-list{list-style:none;margin:0;padding:0}
+.expense-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+.expense-list li+li{border-top:1px solid #4c3c31;margin-top:10px;padding-top:10px}
+.expense-list li>div{min-width:0;overflow-wrap:anywhere}
+.expense-list li>div:last-child{text-align:right}
+.expense-list small{display:block;margin-top:4px;color:#d3c7bb}
+.expense-list .expense-settled{color:#ffac76}
+.expense-list li .btn{display:block;margin-top:5px}
+.expense-note,.expense-status,.expense-dialog p{margin:0;color:#d3c7bb}
+.expense-status:empty{display:none}
+.expense-dialog{box-sizing:border-box;width:min(510px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:18px;color:#fff}
+.expense-dialog::backdrop{background:#000b}
+@media(max-width:580px){
+ .expense-form-fields,.expense-payment-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .expense-form-fields>label:first-child{grid-column:1/-1}
+ .expense-workspace{gap:12px}
+ .expense-metrics>div,.expense-card{padding:11px}
+}
