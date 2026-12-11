@@ -25,3 +25,17 @@ test('saídas seguem a data do pagamento e contas fixas seguem o mês de referê
   assert.equal(january.paidCents,85000);
   assert.equal(january.pendingCents,94990);
 });
+
+test('conta variável entra uma vez no previsto e sua baixa só entra na data paga', () => {
+  const variableBills = [
+    {amount_cents:17000,payment:null},
+    {amount_cents:24500,payment:{amount_cents:23000,paid_on:'2027-01-02'}}
+  ];
+  const december = summary([],[],'2026-12-01','2026-12-31',variableBills);
+  assert.equal(december.pendingCents,17000);
+  assert.equal(december.paidCents,0);
+
+  const january = summary([variableBills[1].payment],[],'2027-01-01','2027-01-31');
+  assert.equal(january.paidCents,23000);
+  assert.equal(january.pendingCents,0);
+});

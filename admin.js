@@ -922,10 +922,10 @@ async function loadExpensePages(query){
   }
 }
 
-function expenseMonthSummary(rows,bills,start,end){
+function expenseMonthSummary(rows,bills,start,end,variableBills=[]){
   const paid = rows.filter(row=>row.paid_on>=start && row.paid_on<=end);
   const paymentsByBill = new Map(rows.filter(row=>row.bill_month===start).map(row=>[row.fixed_bill_id,row]));
-  const pending = bills.filter(bill=>!paymentsByBill.has(bill.id));
+  const pending = [...bills.filter(bill=>!paymentsByBill.has(bill.id)),...variableBills.filter(bill=>!bill.payment)];
   return {
     paid,
     paymentsByBill,
@@ -950,6 +950,8 @@ async function renderAdminExpenses(target){
     '<p class="expense-status" role="status"></p></form>'+
     '<section><div class="expense-section-heading"><h3>Contas fixas</h3><button type="button" class="btn" data-expense-new-bill>+ Nova conta fixa</button></div>'+
     '<div class="expense-card" data-expense-bills></div></section>'+
+    '<section><div class="expense-section-heading"><h3>Contas variáveis</h3><button type="button" class="btn" data-expense-new-variable>+ Nova conta variável</button></div>'+
+    '<div class="expense-card" data-expense-variable-bills></div></section>'+
     '<section><h3>Gastos pagos</h3><div class="expense-card" data-expense-history></div></section>'+
     '<p class="expense-note">O total de saídas considera a data do pagamento.</p>'+
     '<p class="expense-status" role="status" data-expense-status></p>'+
@@ -958,6 +960,7 @@ async function renderAdminExpenses(target){
   const workspace = mounted.querySelector(".expense-workspace");
   const month = workspace.querySelector("[data-expense-month]");
   const billsList = workspace.querySelector("[data-expense-bills]");
+  const variableBillsList = workspace.querySelector("[data-expense-variable-bills]");
   const history = workspace.querySelector("[data-expense-history]");
   const paidMetric = workspace.querySelector("[data-expense-paid]");
   const pendingMetric = workspace.querySelector("[data-expense-pending]");
@@ -969,6 +972,22 @@ async function renderAdminExpenses(target){
     return (month.value || thisMonth)+"-01";
   }
 
+  function renderBills(list,bills,type,start,emptyMessage){
+    list.innerHTML = bills.length ? '<ul class="expense-list">'+bills.map(bill=>{
+      const payment = bill.payment;
+      const detail = payment ? "Pago em "+expenseDateLabel(payment.paid_on)+" · "+expensePaymentMethods[payment.payment_method] :
+        (bill.due_on<today?"Venceu em ":"Vence em ")+expenseDateLabel(bill.due_on);
+      return '<li><div><strong>'+safe(bill.description)+'</strong><small>'+detail+'</small></div>'+
+        '<div><strong>'+money((payment?.amount_cents ?? bill.amount_cents)/100)+'</strong>'+
+        (payment?'<small class="expense-settled">Pago</small>':
+          '<button type="button" class="btn" data-pay-bill="'+safe(bill.id)+'">Registrar pagamento</button>')+'</div></li>';
+    }).join("")+'</ul>' : emptyMessage;
+    const billsById = new Map(bills.map(bill=>[bill.id,bill]));
+    list.querySelectorAll("[data-pay-bill]").forEach(button=>{
+      button.addEventListener("click",()=>openBillPayment(billsById.get(button.dataset.payBill),type,start));
+    });
+  }
+
   async function refresh(){
     const version = ++loadVersion;
     const start = monthStart();
@@ -978,39 +997,34 @@ async function renderAdminExpenses(target){
     const isCurrent = ()=>version===loadVersion && workspace.isConnected && state.role==="admin";
     status.textContent = "";
     paidMetric.textContent = pendingMetric.textContent = "—";
-    billsList.textContent = history.textContent = "Carregando…";
+    billsList.textContent = variableBillsList.textContent = history.textContent = "Carregando…";
     try{
-      const [bills,expenses] = await Promise.all([
+      const [bills,expenses,variableBills] = await Promise.all([
         loadExpensePages(()=>db.from("lacorte_fixed_bills").select("id,description,amount_cents,due_day")
           .lte("starts_on",start).order("due_day").order("id")),
         loadExpensePages(()=>db.from("lacorte_expenses").select("id,description,amount_cents,payment_method,paid_on,fixed_bill_id,bill_month")
-          .or("and(paid_on.gte."+start+",paid_on.lte."+end+"),bill_month.eq."+start).order("paid_on",{ascending:false}).order("id"))
+          .or("and(paid_on.gte."+start+",paid_on.lte."+end+"),bill_month.eq."+start).order("paid_on",{ascending:false}).order("id")),
+        loadExpensePages(()=>db.from("lacorte_variable_bills")
+          .select("id,description,amount_cents,due_on,payment:lacorte_expenses!lacorte_expenses_variable_bill_id_fkey(amount_cents,payment_method,paid_on)")
+          .gte("due_on",start).lte("due_on",end).order("due_on").order("id"))
       ]);
       if(!isCurrent()) return;
-      const summary = expenseMonthSummary(expenses,bills,start,end);
+      const summary = expenseMonthSummary(expenses,bills,start,end,variableBills);
       paidMetric.textContent = money(summary.paidCents/100);
       pendingMetric.textContent = money(summary.pendingCents/100);
-      billsList.innerHTML = bills.length ? '<ul class="expense-list">'+bills.map(bill=>{
-        const due = start.slice(0,8)+String(Math.min(lastDay,bill.due_day)).padStart(2,"0");
-        const payment = summary.paymentsByBill.get(bill.id);
-        const detail = payment ? "Pago em "+expenseDateLabel(payment.paid_on)+" · "+expensePaymentMethods[payment.payment_method] :
-          (due<today?"Venceu em ":"Vence em ")+expenseDateLabel(due);
-        return '<li><div><strong>'+safe(bill.description)+'</strong><small>'+detail+'</small></div>'+
-          '<div><strong>'+money((payment?.amount_cents ?? bill.amount_cents)/100)+'</strong>'+
-          (payment?'<small class="expense-settled">Pago</small>':
-            '<button type="button" class="btn" data-pay-bill="'+safe(bill.id)+'">Registrar pagamento</button>')+'</div></li>';
-      }).join("")+'</ul>' : "Nenhuma conta fixa neste mês.";
-      const billsById = new Map(bills.map(bill=>[bill.id,bill]));
-      billsList.querySelectorAll("[data-pay-bill]").forEach(button=>{
-        button.addEventListener("click",()=>openBillDialog(billsById.get(button.dataset.payBill),start));
-      });
+      renderBills(billsList,bills.map(bill=>({
+        ...bill,
+        due_on:start.slice(0,8)+String(Math.min(lastDay,bill.due_day)).padStart(2,"0"),
+        payment:summary.paymentsByBill.get(bill.id)
+      })),"fixed",start,"Nenhuma conta fixa neste mês.");
+      renderBills(variableBillsList,variableBills,"variable",start,"Nenhuma conta variável neste mês.");
       history.innerHTML = summary.paid.length ? '<ul class="expense-list">'+summary.paid.map(row=>
         '<li><div><strong>'+safe(row.description)+'</strong><small>'+expenseDateLabel(row.paid_on)+' · '+expensePaymentMethods[row.payment_method]+'</small></div>'+
         '<strong>'+money(row.amount_cents/100)+'</strong></li>'
       ).join("")+'</ul>' : "Nenhum gasto pago neste mês.";
     }catch(error){
       if(!isCurrent()) return;
-      billsList.textContent = history.textContent = "Dados indisponíveis.";
+      billsList.textContent = variableBillsList.textContent = history.textContent = "Dados indisponíveis.";
       status.innerHTML = 'Não foi possível carregar os gastos. <button type="button" class="btn">Tentar novamente</button>';
       status.querySelector("button").onclick = refresh;
     }
@@ -1046,7 +1060,7 @@ async function renderAdminExpenses(target){
         if(result.error) throw result.error;
       }catch(error){
         formStatus.textContent = error.code==="23505"
-          ? "Já existe um pagamento para esta conta neste mês."
+          ? "Já existe um pagamento registrado para esta conta."
           : "Não foi possível salvar. Tente novamente.";
         if(error.code==="23505") void refresh();
         return;
@@ -1056,7 +1070,7 @@ async function renderAdminExpenses(target){
       }
       previousValues = null;
       formStatus.textContent = "Registro salvo.";
-      onSaved();
+      onSaved(values);
       void refresh();
     });
   }
@@ -1065,26 +1079,45 @@ async function renderAdminExpenses(target){
     return {paid_on:fields.get("paid_on"),payment_method:fields.get("payment_method")};
   }
 
-  function openBillDialog(bill,start=monthStart()){
-    const title = bill ? "Registrar pagamento" : "Nova conta fixa";
-    dialog.innerHTML = '<form class="expense-form">'+
-      '<h3 id="expense-dialog-title">'+title+'</h3>'+
-      (bill?'<p>'+safe(bill.description)+' · Referência '+start.slice(5,7)+'/'+start.slice(0,4)+'</p>'+
-        expenseAmountField((bill.amount_cents/100).toFixed(2).replace(".",","))+expensePaymentFields(today):
-        '<label>Nome da conta<input name="description" required maxlength="120" placeholder="Ex.: Aluguel"></label>'+
-        expenseAmountField()+'<label>Dia do vencimento<input type="number" name="due_day" min="1" max="31" step="1" required></label>'+
-        '<p>A conta se repete todo mês a partir de '+start.slice(5,7)+'/'+start.slice(0,4)+'.</p>')+
+  function openExpenseDialog(title,contents,submitLabel,table,readValues,onSaved){
+    dialog.innerHTML = '<form class="expense-form"><h3 id="expense-dialog-title">'+title+'</h3>'+contents+
       '<p class="expense-status" role="status"></p>'+
       '<div class="expense-form-actions"><button type="button" class="btn" data-close>Cancelar</button>'+
-      '<button type="submit" class="btn btn-primary">'+(bill?"Confirmar pagamento":"Salvar conta")+'</button></div></form>';
+      '<button type="submit" class="btn btn-primary">'+submitLabel+'</button></div></form>';
     const form = dialog.querySelector("form");
     dialog.querySelector("[data-close]").onclick = ()=>dialog.close();
     dialog.oncancel = event=>{if(form.querySelector('[type="submit"]').disabled) event.preventDefault();};
-    bindExpenseForm(form,bill?"lacorte_expenses":"lacorte_fixed_bills",fields=>bill
-      ? {description:bill.description,fixed_bill_id:bill.id,bill_month:start,...paymentValues(fields)}
-      : {description:fields.get("description").trim(),due_day:Number(fields.get("due_day")),starts_on:start},
-      ()=>dialog.close());
+    bindExpenseForm(form,table,readValues,values=>{
+      dialog.close();
+      if(onSaved) onSaved(values);
+    });
     dialog.showModal();
+  }
+
+  function openNewBill(type){
+    const start = monthStart();
+    const variable = type==="variable";
+    const title = variable?"Nova conta variável":"Nova conta fixa";
+    const example = variable?"Manutenção da máquina":"Aluguel";
+    const due = start.slice(0,7)===thisMonth?today:start;
+    const fields = '<label>Nome da conta<input name="description" required maxlength="120" placeholder="Ex.: '+example+'"></label>'+
+      expenseAmountField()+(variable?
+        '<label>Vencimento<input type="date" name="due_on" value="'+due+'" required></label>':
+        '<label>Dia do vencimento<input type="number" name="due_day" min="1" max="31" step="1" required></label>'+
+        '<p>A conta se repete todo mês a partir de '+start.slice(5,7)+'/'+start.slice(0,4)+'.</p>');
+    openExpenseDialog(title,fields,"Salvar conta",variable?"lacorte_variable_bills":"lacorte_fixed_bills",data=>({
+      description:data.get("description").trim(),
+      ...(variable?{due_on:data.get("due_on")}:{due_day:Number(data.get("due_day")),starts_on:start})
+    }),variable?values=>{month.value=values.due_on.slice(0,7);}:null);
+  }
+
+  function openBillPayment(bill,type,start){
+    const fields = '<p>'+safe(bill.description)+' · Vencimento em '+expenseDateLabel(bill.due_on)+'</p>'+
+      expenseAmountField((bill.amount_cents/100).toFixed(2).replace(".",","))+expensePaymentFields(today);
+    const billReference = type==="variable"?{variable_bill_id:bill.id}:{fixed_bill_id:bill.id,bill_month:start};
+    openExpenseDialog("Registrar pagamento",fields,"Confirmar pagamento","lacorte_expenses",data=>({
+      description:bill.description,...billReference,...paymentValues(data)
+    }));
   }
 
   const form = workspace.querySelector("[data-expense-form]");
@@ -1095,7 +1128,8 @@ async function renderAdminExpenses(target){
     if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month.value)) month.value = thisMonth;
     void refresh();
   });
-  workspace.querySelector("[data-expense-new-bill]").onclick = ()=>openBillDialog();
+  workspace.querySelector("[data-expense-new-bill]").onclick = ()=>openNewBill("fixed");
+  workspace.querySelector("[data-expense-new-variable]").onclick = ()=>openNewBill("variable");
   await refresh();
 }
 
