@@ -707,7 +707,7 @@ function showProductCodeDetails(target,product){
     target.append(image);
   }
   const details=document.createElement('p');
-  details.textContent=product.sku+' • '+product.name+' • '+money(Number(product.price))+' • Estoque: '+product.stock_quantity;
+  details.textContent=product.name+' • '+money(Number(product.price))+' • Estoque: '+product.stock_quantity+(product.sku?' • Cód. '+product.sku:'');
   target.append(details);
   if(product.description){
     const description=document.createElement('p');
@@ -740,9 +740,9 @@ function openProductSaleDialog(trigger){
         <label>Nome ou telefone do cliente<input name="customer_search" type="search" maxlength="120" autocomplete="off"></label>
         <button type="button" class="btn btn-secondary" data-find-customer>Buscar cliente</button>
         <p role="status" data-customer-status></p><div data-customer-results></div>
-        <label>Código do produto<input name="code" maxlength="40" autocomplete="off" required></label>
+        <label>Nome do produto<input name="product_search" type="search" maxlength="100" placeholder="Ex.: Gel Cera" autocomplete="off" required></label>
         <button type="button" class="btn btn-secondary" data-find-product>Buscar produto</button>
-        <div role="status" data-product-details></div>
+        <p role="status" data-product-status></p><div class="actions" data-product-results></div><div data-product-details></div>
         <label>Quantidade<input name="quantity" type="number" min="1" max="99" value="1" required></label>
         <label>Forma de pagamento<select name="payment" required><option value="">Selecione</option>
           <option value="pix">PIX</option><option value="dinheiro">Dinheiro</option>
@@ -762,7 +762,10 @@ function openProductSaleDialog(trigger){
   const fields=form.querySelector('[data-sale-fields]');
   const customerStatus=form.querySelector('[data-customer-status]');
   const customerResults=form.querySelector('[data-customer-results]');
+  const productSearchInput=form.elements.product_search;
   const productDetails=form.querySelector('[data-product-details]');
+  const productStatus=form.querySelector('[data-product-status]');
+  const productResults=form.querySelector('[data-product-results]');
   const saleStatus=form.querySelector('[data-sale-status]');
   const submit=form.querySelector('[type=submit]');
   const close=form.querySelector('[data-close]');
@@ -815,7 +818,7 @@ function openProductSaleDialog(trigger){
           customerResults.replaceChildren();
           customerStatus.textContent='Cliente selecionado: '+label;
           update();
-          form.elements.code.focus();
+          productSearchInput.focus();
         };
         customerResults.append(choice);
       }
@@ -828,27 +831,47 @@ function openProductSaleDialog(trigger){
     productSearch++;
     product=null;
     form.elements.quantity.max='99';
+    productStatus.textContent='';
+    productResults.replaceChildren();
     productDetails.replaceChildren();
     update();
   }
 
+  function selectProduct(row){
+    product=row;
+    productSearchInput.value=row.name;
+    productStatus.textContent='Produto selecionado.';
+    productResults.replaceChildren();
+    showProductCodeDetails(productDetails,row);
+    form.elements.quantity.max=String(Math.min(99,Number(row.stock_quantity)));
+    form.elements.quantity.value='1';
+    update();
+    form.elements.quantity.focus();
+  }
+
   async function findProduct(){
     clearProduct();
-    const code=form.elements.code.value.trim();
-    if(!code){productDetails.textContent='Digite o código do produto.';return;}
+    const query=productSearchInput.value.trim();
+    if(!query){productStatus.textContent='Digite o nome do produto.';return;}
     const search=productSearch;
-    productDetails.textContent='Buscando produto...';
+    productStatus.textContent='Buscando produto...';
     try{
-      const result=await db.rpc('lacorte_find_sale_product',{p_code:code});
+      const result=await db.rpc('lacorte_search_sale_products',{p_query:query});
       if(!overlay.isConnected||search!==productSearch) return;
       if(result.error) throw result.error;
-      product=result.data?.[0]||null;
-      if(!product){productDetails.textContent='Produto ativo não encontrado.';return;}
-      showProductCodeDetails(productDetails,product);
-      form.elements.quantity.max=String(Math.max(1,Math.min(99,product.stock_quantity)));
-      update();
+      const matches=result.data||[];
+      if(matches.length===1){selectProduct(matches[0]);return;}
+      productStatus.textContent=matches.length?'Selecione o produto.':'Nenhum produto com esse nome em estoque.';
+      for(const row of matches){
+        const choice=document.createElement('button');
+        choice.type='button';
+        choice.className='btn btn-secondary';
+        choice.textContent=row.name+' • '+money(Number(row.price))+' • '+row.stock_quantity+' em estoque'+(row.sku?' • Cód. '+row.sku:'');
+        choice.onclick=()=>selectProduct(row);
+        productResults.append(choice);
+      }
     }catch(error){
-      if(overlay.isConnected&&search===productSearch) productDetails.textContent=error.message;
+      if(overlay.isConnected&&search===productSearch) productStatus.textContent=error.message;
     }
   }
 
@@ -913,10 +936,10 @@ function openProductSaleDialog(trigger){
     }
   };
   form.elements.customer_search.oninput=()=>{clearCustomer();customerStatus.textContent='';};
-  form.elements.code.oninput=clearProduct;
+  productSearchInput.oninput=clearProduct;
   form.elements.quantity.oninput=update;
   form.elements.payment.onchange=update;
-  for(const [input,action,selector] of [[form.elements.customer_search,findCustomer,'[data-find-customer]'],[form.elements.code,findProduct,'[data-find-product]']]){
+  for(const [input,action,selector] of [[form.elements.customer_search,findCustomer,'[data-find-customer]'],[productSearchInput,findProduct,'[data-find-product]']]){
     form.querySelector(selector).onclick=action;
     input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();void action();}};
   }

@@ -244,7 +244,7 @@ async function renderAdminReports(view="reports", target){
           '<article class="admin-history-record admin-standalone-sale"><div class="admin-history-row"><strong>Produto</strong><div><strong>'+safe(sale.customer_name)+'</strong><small>'+safe(formatDateTime(sale.created_at))+' • '+safe(barberById[sale.barber_id]||adminOwnerName())+'</small></div>'+
           '<strong>Total '+money(Number(sale.total_amount))+'</strong><span>'+safe(barberPaymentLabels[sale.payment_method]||sale.payment_method)+'</span></div>'+
           '<div class="admin-history-details"><div><b>Serviços</b><p>Nenhum serviço.</p></div><div><b>Produtos</b><ul aria-label="Produtos vendidos"><li>'+
-          Number(sale.quantity)+'× '+safe(sale.product_name)+' · Código '+safe(sale.product_code)+' · '+money(Number(sale.unit_price))+' cada</li></ul></div></div></article>'
+          Number(sale.quantity)+'× '+safe(sale.product_name)+(sale.product_code?' · Código '+safe(sale.product_code):'')+' · '+money(Number(sale.unit_price))+' cada</li></ul></div></div></article>'
         ).join("")+'</div>' : '<p class="muted">Nenhuma venda avulsa neste período.</p>')+
         (standaloneSales.length>adminHistoryLimit?'<button type="button" class="btn btn-secondary" data-more-history>Carregar mais vendas</button>':'')+'</section>';
     } else {
