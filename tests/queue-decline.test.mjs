@@ -95,7 +95,7 @@ test('a recusa só é registrada para senha de hoje ainda aguardando e sem barbe
 
 test('repetir a mesma recusa não duplica o registro nem altera a posição da fila', () => {
   assert.ok(declineMigration.includes('on conflict (queue_id, barber_id) do nothing'));
-  assert.doesNotMatch(declineMigration, /update public\\.lacorte_queue/i);
+  assert.doesNotMatch(declineMigration, /update public\.lacorte_queue/i);
   assert.ok(declineMigration.includes('security invoker'));
   assert.ok(declineMigration.includes('grant execute on function public.lacorte_decline_queue_entry(uuid) to authenticated'));
 });
