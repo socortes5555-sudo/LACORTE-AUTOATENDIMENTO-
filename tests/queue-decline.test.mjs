@@ -75,3 +75,35 @@ test('a migração é aditiva e não apaga filas ou históricos', () => {
   assert.ok(resolutionMigration.includes('create table if not exists public.lacorte_queue_decline_resolutions'));
   assert.doesNotMatch(resolutionMigration, /DROP TABLE|TRUNCATE/i);
 });
+
+
+const declineMigration = readFileSync('supabase/migrations/20261110172000_harden_queue_decline_rpc.sql', 'utf8');
+
+test('somente barbeiro autenticado e ativo pode registrar recusa', () => {
+  assert.ok(declineMigration.includes('if auth.uid() is null then'));
+  assert.ok(declineMigration.includes("r.role = 'barber'"));
+  assert.ok(declineMigration.includes('and b.active = true'));
+  assert.ok(declineMigration.includes('Somente um barbeiro ativo pode pular um cliente.'));
+});
+
+test('a recusa só é registrada para senha de hoje ainda aguardando e sem barbeiro atribuído', () => {
+  assert.ok(declineMigration.includes("q.queue_date = (now() at time zone 'America/Sao_Paulo')::date"));
+  assert.ok(declineMigration.includes("q.status = 'waiting'"));
+  assert.ok(declineMigration.includes('q.barber_id is null'));
+  assert.ok(declineMigration.includes('for update'));
+});
+
+test('repetir a mesma recusa não duplica o registro nem altera a posição da fila', () => {
+  assert.ok(declineMigration.includes('on conflict (queue_id, barber_id) do nothing'));
+  assert.doesNotMatch(declineMigration, /update public\.lacorte_queue/i);
+  assert.ok(declineMigration.includes('security invoker'));
+  assert.ok(declineMigration.includes('grant execute on function public.lacorte_decline_queue_entry(uuid) to authenticated'));
+});
+
+test('a reabertura administrativa mantém a exigência de confirmação e o histórico append-only', () => {
+  assert.ok(resolutionMigration.includes('p_customer_confirmed is distinct from true'));
+  assert.ok(resolutionMigration.includes('insert into public.lacorte_queue_decline_resolutions'));
+  assert.ok(resolutionMigration.includes('update public.lacorte_queue_declines'));
+  assert.ok(resolutionMigration.includes('resolved_at = null'));
+  assert.ok(resolutionMigration.includes('resolved_by = null'));
+});
