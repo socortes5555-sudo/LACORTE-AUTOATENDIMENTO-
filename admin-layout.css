@@ -126,6 +126,16 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 /* Legibilidade: os indicadores e rótulos podem quebrar sem cortar conteúdo. */
 .lc-metric-card strong{white-space:normal;overflow-wrap:anywhere}.lc-metric-card span{min-height:0}.lc-admin-nav-item,.admin-overview-queue .btn{white-space:normal}.admin-payment-legend>div{min-width:0;overflow-wrap:anywhere}.lc-queue-actions button{min-height:42px}
 
+/* Histórico de quitações */
+.commission-history{margin-top:16px}
+.commission-history-list{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.commission-history-list li{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#171717}
+.commission-history-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 14px}
+.commission-history-amount{color:var(--orange);white-space:nowrap;font-variant-numeric:tabular-nums}
+.commission-history dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:6px 16px;margin:6px 0 0}
+.commission-history dt{color:#bcbcbc;font-size:12px}
+.commission-history dd{margin:0;font-size:13px}
+
 /* Histórico de atendimentos */
 .admin-history-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;min-width:0}
 .admin-history-group{min-width:0;padding:0 16px}

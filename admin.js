@@ -1945,7 +1945,12 @@ async function renderAdminCommissionSettlement(target){
   const paidDate=value=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
   host.innerHTML='<h2>Pagamento de comissões</h2><p class="muted">Saldo acumulado ainda não quitado, independentemente do filtro dos relatórios. Registre somente após realizar o pagamento.</p>'+
    (pending.map(b=>'<article class="summary"><strong>'+safe(b.barber_name)+'</strong><p>Saldo a pagar: <strong>'+money(Number(b.amount))+'</strong></p><p class="muted">'+Number(b.appointments??b.services)+' atendimentos'+(b.product_sales?' • '+Number(b.product_sales)+' venda(s) avulsa(s)':'')+' • '+dateLabel(b.period_start)+' a '+dateLabel(b.period_end)+'</p><button type="button" class="btn btn-primary" data-settle-commission="'+safe(b.barber_id)+'" '+(Number(b.amount)>0?'':'disabled')+'>Quitar comissão</button></article>').join('')||'<p>Nenhuma comissão pendente.</p>')+
-   '<h3>Histórico de quitações</h3>'+ (history.length?'<div class="report-table-wrap"><table class="admin-team-results"><thead><tr><th>Barbeiro</th><th>Período</th><th>Pago</th><th>Data da quitação</th></tr></thead><tbody>'+history.map(h=>'<tr><th scope="row">'+safe(h.barber_name)+'</th><td>'+dateLabel(h.period_start)+' a '+dateLabel(h.period_end)+'</td><td>'+money(Number(h.amount))+'</td><td>'+safe(paidDate(h.paid_at))+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Nenhuma quitação registrada.</p>');
+   '<section class="commission-history" aria-labelledby="commission-history-title"><h3 id="commission-history-title">Histórico de quitações</h3>'+
+   (history.length?'<ul class="commission-history-list">'+history.map(h=>
+    '<li><div class="commission-history-header"><strong>'+safe(h.barber_name)+'</strong><strong class="commission-history-amount">'+money(Number(h.amount))+'</strong></div>'+
+    '<dl><div><dt>Período</dt><dd>'+safe(dateLabel(h.period_start)+' a '+dateLabel(h.period_end))+'</dd></div>'+
+    '<div><dt>Quitado em</dt><dd><time datetime="'+safe(h.paid_at)+'">'+safe(paidDate(h.paid_at))+'</time></dd></div></dl></li>'
+   ).join('')+'</ul>':'<p class="muted">Nenhuma quitação registrada.</p>')+'</section>';
   host.querySelectorAll('[data-settle-commission]').forEach(button=>button.onclick=async()=>{
    const b=pending.find(p=>p.barber_id===button.dataset.settleCommission);
    if(!b||!confirm('Confirma que já pagou '+money(Number(b.amount))+' a '+b.barber_name+'? O saldo será zerado e o pagamento ficará no histórico.'))return;
