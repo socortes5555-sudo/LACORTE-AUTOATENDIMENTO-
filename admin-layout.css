@@ -31,10 +31,21 @@ body.admin-dashboard>.topbar,.staff-shell>.panel>.panel-heading,#demo-notice,#st
 .lc-admin-quick-actions{margin-bottom:16px}
 .lc-admin-mobile-header{display:none}.lc-admin-module{display:grid;gap:17px;min-width:0}.lc-admin-footer{margin-top:20px;text-align:center;font-size:12px;color:#aaa}
 .admin-overview-filters{display:flex;align-items:center;justify-content:space-between;gap:18px}
-.admin-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(440px,50%);padding:3px;border:1px solid #626262;border-radius:9px;background:#1c1c1c}
+.admin-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(max-content,1.5fr);width:min(530px,58%);padding:3px;border:1px solid #626262;border-radius:9px;background:#1c1c1c}
 .admin-periods button{min-height:33px;padding:5px 12px;border:0;border-radius:6px;background:transparent;color:#eee;font-size:14px}
 .admin-periods button[aria-pressed=true]{background:linear-gradient(180deg,#ff7900,#ff7900);color:#17100a;font-weight:700}
 .admin-overview-filters>select{width:min(330px,42%);min-height:42px}
+.admin-overview-dates{display:flex;align-items:end;flex-wrap:wrap;gap:10px 14px;padding:12px;background:#1c1c1c;border:1px solid #434343;border-radius:9px}
+.admin-overview-dates[hidden]{display:none}
+.admin-overview-dates label{display:grid;gap:4px;min-width:0;font-size:13px}
+.admin-overview-dates input,.admin-overview-dates .btn{min-height:38px}
+.admin-overview-dates [role=alert]{flex-basis:100%;margin:0}
+@media(max-width:420px){
+  .admin-periods{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .admin-periods [data-overview-custom]{grid-column:1/-1}
+  .admin-overview-dates label{flex:1 1 135px}
+}
+
 .lc-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .lc-metric-card{display:flex;align-items:flex-start;gap:11px;min-width:0;min-height:112px;padding:15px 11px;border:1px solid #454545;border-radius:13px;background:linear-gradient(130deg,#28241f,#1a1a1a 60%)}
 .lc-metric-icon{display:grid;place-items:center;width:31px;height:34px;flex:0 0 31px;padding:7px;border-radius:8px;background:#58320d75;color:#ff7900}.lc-metric-icon svg{width:21px;height:21px}

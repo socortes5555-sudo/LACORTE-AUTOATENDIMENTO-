@@ -1513,6 +1513,7 @@ function renderAdminDisplaySettings(){
 
 
 let adminOverviewPeriod;
+let adminOverviewCustomRange;
 let adminOverviewBarber = "all";
 
 
@@ -1965,7 +1966,8 @@ async function renderAdminOverview(){
  showAdminLoading(target,'Carregando visão geral...');
  try{
   adminOverviewPeriod??=loadAdminDisplaySettings().period||'month';
-  const period=adminOverviewPeriod,selected=adminOverviewBarber,range=reportDateRange(period),today=localQueueDate();
+  const period=adminOverviewPeriod,selected=adminOverviewBarber,today=localQueueDate();
+  const range=period==='custom'?adminOverviewCustomRange:reportDateRange(period);
   const [allRows,queueRows,teamResult,standaloneSales]=await Promise.all([loadOverviewRows(range.start,range.end),loadQueueRows(),db.from('barbers').select('id,name,active,commission_percent,product_sales_enabled').order('id'),loadStandaloneProductSales(range)]);
   const saleRows=standaloneSales.map(sale=>({...sale,barber_id:sale.barber_id||'barbeiro-1',queue_date:productSaleDay.format(new Date(sale.created_at)),status:'completed'}));
   const financialRows=[...allRows,...saleRows];
@@ -1985,14 +1987,42 @@ async function renderAdminOverview(){
   const team=teamResult.data||[];
   const metrics=[['Faturamento',money(totals.revenue),'Recebido no período','reports'],['Comissão do barbeiro 2',money(totals.commission),String(team.find(b=>b.product_sales_enabled)?.commission_percent??50)+'% nos serviços e 5% nos produtos','services'],['Após comissão do barbeiro 2',money(totals.afterCommission),'Antes das despesas','overview'],['Atendimentos',String(ids.length),'Concluídos no período','calendar']];
   const filterOptions='<option value="all">Todos os barbeiros</option>'+team.map(b=>'<option value="'+safe(b.id)+'"'+(selected===b.id?' selected':'')+'>'+safe(b.name)+'</option>').join('');
-  target.innerHTML='<div class="admin-overview-filters"><div class="admin-periods" role="group" aria-label="Período da visão geral">'+Object.entries({today:'Dia',week:'Semana',fortnight:'Quinzena',month:'Mês'}).map(([key,label])=>'<button type="button" data-overview-period="'+key+'" aria-pressed="'+(period===key)+'">'+label+'</button>').join('')+'</div><select aria-label="Filtrar por barbeiro" id="admin-overview-barber">'+filterOptions+'</select></div>'+
+  const customStart=adminOverviewCustomRange?.start||today;
+  const customEnd=adminOverviewCustomRange?.end;
+  const dateLabel=date=>date.split('-').reverse().join('/');
+  const overviewLabel=period==='custom'?dateLabel(range.start)+(range.start===range.end?'':' a '+dateLabel(range.end)):range.label;
+  target.innerHTML='<div class="admin-overview-filters"><div class="admin-periods" role="group" aria-label="Período da visão geral">'+Object.entries({today:'Dia',week:'Semana',fortnight:'Quinzena',month:'Mês'}).map(([key,label])=>'<button type="button" data-overview-period="'+key+'" aria-pressed="'+(period===key)+'">'+label+'</button>').join('')+
+  '<button type="button" data-overview-custom aria-controls="admin-overview-dates" aria-expanded="'+(period==='custom')+'" aria-pressed="'+(period==='custom')+'">Personalizado</button></div><select aria-label="Filtrar por barbeiro" id="admin-overview-barber">'+filterOptions+'</select></div>'+
+  '<form id="admin-overview-dates" class="admin-overview-dates"'+(period==='custom'?'':' hidden')+'><label>Data inicial<input type="date" name="start" value="'+safe(customStart)+'" required></label>'+
+  '<label>Data final (opcional)<input type="date" name="end" value="'+safe(customEnd&&customEnd!==customStart?customEnd:'')+'"></label>'+
+  '<button type="submit" class="btn btn-primary">Aplicar</button><p class="muted" role="alert" hidden></p></form>'+
   '<section class="lc-metric-grid" aria-label="Indicadores do período">'+metrics.map(([label,value,note,icon])=>'<article class="lc-metric-card"><div class="lc-metric-icon">'+lcAdminIcon(icon)+'</div><div><span>'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></div></article>').join('')+'</section>'+
-  '<section class="lc-admin-compact-charts"><article class="lc-admin-card lc-revenue-overview"><h2>Faturamento por dia</h2><p class="muted">'+safe(range.label)+' • '+(selected==='all'?'Todos os barbeiros':safe(team.find(b=>b.id===selected)?.name||'Barbeiro selecionado'))+'</p>'+lcAdminRevenueChart([...days.values()],range.end,range.start)+'</article>'+
+  '<section class="lc-admin-compact-charts"><article class="lc-admin-card lc-revenue-overview"><h2>Faturamento por dia</h2><p class="muted">'+safe(overviewLabel)+' • '+(selected==='all'?'Todos os barbeiros':safe(team.find(b=>b.id===selected)?.name||'Barbeiro selecionado'))+'</p>'+lcAdminRevenueChart([...days.values()],range.end,range.start)+'</article>'+
   '<article class="lc-admin-card"><h2>Faturamento por barbeiro</h2>'+lcAdminBarberRevenueChart(financialRows,team)+'</article><article class="lc-admin-card"><h2>Recebimentos por forma</h2>'+adminPaymentChart(payments,totals.revenue)+'</article></section>'+
   '<section class="admin-bottom-grid"><article class="lc-admin-card"><div class="lc-card-heading"><div><h2>Fila de hoje</h2><span class="admin-queue-count">'+waiting.length+' aguardando</span></div><button type="button" class="lc-text-action" data-admin-view="fila">Ver fila ›</button></div><div class="admin-overview-queue">'+(waiting.slice(0,3).map(row=>'<article><strong class="admin-queue-ticket">#'+safe(queueTicketNumber(row))+'</strong><div><strong>'+safe(row.participant_name||[row.customer?.first_name,row.customer?.last_name].filter(Boolean).join(' ')||'Cliente')+'</strong><span>'+safe((row.items||[]).map(i=>i.service_name).join(' + '))+'</span></div><strong>'+money(Number(row.total_amount||0))+'</strong><button class="btn btn-outline" data-call="'+safe(row.id)+'">Chamar</button></article>').join('')||'<p class="admin-empty">Nenhum cliente aguardando hoje.</p>')+'</div></article>'+
   '<article class="lc-admin-card"><h2>Resultado por barbeiro</h2><div class="report-table-wrap"><table class="admin-team-results"><thead><tr><th>Profissional</th><th>Faturamento</th><th>Repasse</th></tr></thead><tbody>'+team.filter(b=>b.active||totals.done.some(row=>row.barber_id===b.id)).map(b=>{const own=totals.done.filter(row=>row.barber_id===b.id);return '<tr><th scope="row">'+safe(b.id==='barbeiro-1'?adminOwnerName()+' • Barbeiro 1':b.name)+'</th><td>'+money(own.reduce((n,row)=>n+Number(row.total_amount||0),0))+'</td><td>'+(b.id==='barbeiro-1'?'100% próprio':money(own.reduce((n,row)=>n+Number(row.commission_amount||0),0)))+'</td></tr>';}).join('')+'</tbody></table></div></article></section>'+
   '<section class="lc-admin-card" id="admin-commission-settlement"><p>Carregando comissões...</p></section>'+
   '<nav class="admin-mobile-shortcuts" aria-label="Acesso rápido">'+[['fila','Fila','clients'],['manage','Equipe','management'],['reports','Relatórios','reports'],['settings','Configurações','settings']].map(([key,label,icon])=>'<button type="button" data-admin-view="'+key+'">'+lcAdminIcon(icon)+'<span>'+label+'</span><b>›</b></button>').join('')+'</nav>';
+  const customButton=target.querySelector('[data-overview-custom]');
+  const dateForm=target.querySelector('#admin-overview-dates');
+  customButton.onclick=()=>{
+   dateForm.hidden=!dateForm.hidden;
+   customButton.setAttribute('aria-expanded',String(!dateForm.hidden));
+   if(!dateForm.hidden)dateForm.elements.start.focus();
+  };
+  dateForm.onsubmit=event=>{
+   event.preventDefault();
+   const start=dateForm.elements.start.value,end=dateForm.elements.end.value||start;
+   const error=dateForm.querySelector('[role=alert]');
+   if(!start||end<start){
+    error.textContent='A data final deve ser igual ou posterior à data inicial.';
+    error.hidden=false;
+    return;
+   }
+   adminOverviewCustomRange={start,end};
+   adminOverviewPeriod='custom';
+   renderAdminOverview();
+  };
   target.querySelectorAll('[data-overview-period]').forEach(button=>button.onclick=()=>{adminOverviewPeriod=button.dataset.overviewPeriod;renderAdminOverview();});
   target.querySelector('#admin-overview-barber').onchange=function(){adminOverviewBarber=this.value;renderAdminOverview();};
   target.querySelectorAll('[data-call]').forEach(button=>button.onclick=()=>openQueueCallDialog(button.dataset.call,target,renderAdminOverview));
