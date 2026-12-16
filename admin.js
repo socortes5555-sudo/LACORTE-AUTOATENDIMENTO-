@@ -179,15 +179,19 @@ async function renderAdminReports(view="reports", target){
     const serviceItems = Object.keys(serviceCounts).map(function(name){
       return {label:name,value:serviceCounts[name]};
     }).sort(function(a,b){return b.value-a.value;}).slice(0,8);
+    const renderHistoryItem = function(name, amount, quantityLabel = ""){
+      return '<li><span>'+quantityLabel+'<strong>'+safe(name)+'</strong></span>'+
+        '<span class="admin-history-item-price">'+money(Number(amount ?? 0))+'</span></li>';
+    };
     const renderHistoryRecord = function(row){
       const items = itemsByQueue[row.id] || [];
       const services = items.map(function(item){
-        return '<li>'+safe(item.service_name)+' · '+money(Number(item.unit_price || 0))+'</li>';
+        return renderHistoryItem(item.service_name, item.unit_price);
       }).join("");
       const soldProducts = productItemsByQueue[row.id] || [];
       const soldProductQuantity = soldProducts.reduce((total,item)=>total+Number(item.quantity||0),0);
       const productLines = soldProducts.map(function(item){
-        return '<li>'+Number(item.quantity)+'× '+safe(item.product_name_snapshot)+' · '+money(Number(item.unit_price || 0))+' cada · '+money(Number(item.line_total || 0))+'</li>';
+        return renderHistoryItem(item.product_name_snapshot, item.line_total ?? Number(item.quantity)*Number(item.unit_price), Number(item.quantity)+'× ');
       }).join("");
       const itemSummary = [
         items.length ? (items.length === 1 ? "1 serviço" : items.length + " serviços") : "",
@@ -200,6 +204,9 @@ async function renderAdminReports(view="reports", target){
       const name = participantName || registeredName || (row.customer_id ? "Cliente" : "Atendimento sem cadastro");
       const normalizedName = value => value.replace(/\s+/g, " ");
       const showRegistration = registeredName && normalizedName(name).localeCompare(normalizedName(registeredName), "pt-BR", {sensitivity:"base"}) !== 0;
+      const payments = paymentLinesByQueue[row.id] || [];
+      const showPaymentDetails = payments.length > 1 ||
+        (payments.length === 1 && Number(payments[0].amount) !== Number(row.total_amount));
       return '<article class="admin-history-record">'+
         '<div class="admin-history-ticket"><span>#'+Number(queueTicketNumber(row))+'</span><strong>'+money(Number(row.total_amount || 0))+'</strong></div>'+
         '<strong class="admin-history-customer">'+safe(name)+'</strong>'+
@@ -210,12 +217,12 @@ async function renderAdminReports(view="reports", target){
         (showRegistration ? '<span><b>Cadastro</b> '+safe(registeredName)+'</span>' : '')+
         (row.status==="completed" ? '<span><b>CPF</b> '+safe(cpfByQueue[row.id]||"Não informado")+'</span>' : '')+
         '<span><b>Desconto</b> '+money(Number(row.discount_amount || 0))+'</span>'+
-        '<span><b>Pagamento</b> '+safe(paymentLabelForRow(row, true))+'</span>'+
+        (showPaymentDetails ? '<span><b>Pagamento</b> '+safe(paymentLabelForRow(row, true))+'</span>' : '')+
         '<span><b>Data</b> '+safe(formatDateTime(row.completed_at || row.created_at))+'</span>'+
         (row.cancelled_at ? '<span><b>Cancelado em</b> '+safe(formatDateTime(row.cancelled_at))+'</span>' : '')+
         (row.cancel_reason ? '<span><b>Motivo</b> '+safe(row.cancel_reason)+'</span>' : '')+
-        '<div><b>Serviços</b>'+(services?'<ul aria-label="Serviços">'+services+'</ul>':'<p>Nenhum serviço.</p>')+'</div>'+
-        '<div><b>Produtos</b>'+(productLines?'<ul aria-label="Produtos vendidos">'+productLines+'</ul>':'<p>Nenhum produto.</p>')+'</div>'+
+        (services?'<div><b>Serviços</b><ul class="admin-history-items" aria-label="Serviços">'+services+'</ul></div>':'')+
+        (productLines?'<div><b>Produtos</b><ul class="admin-history-items" aria-label="Produtos vendidos">'+productLines+'</ul></div>':'')+
         '</div>'+ (row.status!=="cancelled" ? '<button type="button" class="btn btn-secondary" data-cancel-appointment="'+safe(row.id)+'">Cancelar atendimento</button>' : '')+'</details></article>';
     };
     // The owner and José always occupy the first row; other professionals never displace them.
@@ -247,8 +254,9 @@ async function renderAdminReports(view="reports", target){
         (standaloneSales.length ? '<div class="admin-history-records">'+standaloneSales.slice(0,adminHistoryLimit).map(sale=>
           '<article class="admin-history-record admin-standalone-sale"><div class="admin-history-row"><strong>Produto</strong><div><strong>'+safe(sale.customer_name)+'</strong><small>'+safe(formatDateTime(sale.created_at))+' • '+safe(barberById[sale.barber_id]||adminOwnerName())+'</small></div>'+
           '<strong>Total '+money(Number(sale.total_amount))+'</strong><span>'+safe(barberPaymentLabels[sale.payment_method]||sale.payment_method)+'</span></div>'+
-          '<div class="admin-history-details"><div><b>Serviços</b><p>Nenhum serviço.</p></div><div><b>Produtos</b><ul aria-label="Produtos vendidos"><li>'+
-          Number(sale.quantity)+'× '+safe(sale.product_name)+(sale.product_code?' · Código '+safe(sale.product_code):'')+' · '+money(Number(sale.unit_price))+' cada</li></ul></div></div></article>'
+          '<div class="admin-history-details"><div><ul class="admin-history-items" aria-label="Produtos vendidos">'+
+          renderHistoryItem(sale.product_name, sale.total_amount, Number(sale.quantity)+'× ')+
+          '</ul>'+(sale.product_code?'<small>Código '+safe(sale.product_code)+'</small>':'')+'</div></div></article>'
         ).join("")+'</div>' : '<p class="muted">Nenhuma venda avulsa neste período.</p>')+
         (standaloneSales.length>adminHistoryLimit?'<button type="button" class="btn btn-secondary" data-more-history>Carregar mais vendas</button>':'')+'</section>';
     } else {

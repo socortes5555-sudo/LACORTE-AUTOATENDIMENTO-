@@ -159,13 +159,17 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 .admin-history-ticket span{color:#ff912e;font-weight:700}
 .admin-history-ticket strong{white-space:nowrap}
 .admin-history-customer,.admin-history-services,.admin-history-payment{display:block;overflow-wrap:anywhere}
-.admin-history-customer{font-size:14px;line-height:1.3}
+.admin-history-customer{color:#fff;font-size:14px;font-weight:750;line-height:1.3}
 .admin-history-services,.admin-history-payment{color:#bcbcbc;font-size:12px;line-height:1.35}
 .admin-history-services{margin-top:3px}
 .admin-history-payment{margin-top:5px}
 .admin-history-group .admin-history-record details{margin-top:6px;color:#bcbcbc}
 .admin-history-group .admin-history-record summary{min-height:28px;padding:4px 0}
-.admin-history-group .admin-history-details{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.admin-history-group .admin-history-details{grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 0 6px;line-height:1.35;overflow-wrap:anywhere}
+.admin-history-details b,.admin-history-items strong{color:#fff}
+.admin-history-items{display:grid;gap:2px;list-style:none;margin:2px 0 0;padding:0}
+.admin-history-items li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px;overflow-wrap:anywhere}
+.admin-history-item-price{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .admin-history-group [data-cancel-appointment]{white-space:normal;overflow-wrap:anywhere;max-width:100%;padding:6px 8px;font-size:12px}
 .admin-history-panel>[data-more-history]{margin-top:14px}
 @media(max-width:600px){
