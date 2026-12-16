@@ -71,7 +71,7 @@ async function renderBarberQueue(){
   main.innerHTML='<p class="muted" role="status">Carregando fila...</p>';
   try{
     const today=localQueueDate();
-    const [rows,done,canSellProducts]=await Promise.all([loadQueueRows(),loadBarberReportRows({start:today,end:today}),loadBarberProductSalesAccess()]);
+    const [rows,done]=await Promise.all([loadQueueRows(),loadBarberReportRows({start:today,end:today})]);
     if(!main.isConnected) return;
     barberQueueRows=rows.filter(row=>row.queue_date===today);
     const waiting=barberQueueRows.filter(row=>row.status==='waiting'&&!(row.declinedBarberIds||[]).includes(String(state.barberId)));
@@ -85,10 +85,6 @@ async function renderBarberQueue(){
     addWalkIn.type='button';addWalkIn.className='btn btn-primary';addWalkIn.textContent='+ Adicionar cliente avulso';
     main.querySelector('.professional-page-tools').before(addWalkIn);
     addWalkIn.onclick=()=>openWalkInDialog(renderBarberQueue);
-    if(canSellProducts){
-      const sellProduct=makeButton('Vender só produto',()=>openProductSaleDialog(sellProduct),true);
-      addWalkIn.after(sellProduct);
-    }
     void appendUpcomingBookingNotice(main);
     main.querySelector('[data-refresh-queue]').onclick=renderBarberQueue;
     main.querySelectorAll('[data-start]').forEach(button=>button.onclick=()=>openQueueCallDialog(button.dataset.start,content,renderBarberQueue));
