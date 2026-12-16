@@ -23,6 +23,17 @@ test('reserva do ME usa só Pix, crédito e débito, inclusive em pagamentos div
   assert.equal(result.totalCents,19249);
   assert.equal(result.reserveCents,1155);
   assert.equal(result.afterReserveCents,18094);
+  assert.equal(result.creditFeeCents,118);
+  assert.equal(result.debitFeeCents,14);
+  assert.equal(result.cardFeeCents,132);
+  assert.equal(result.afterAllFeesCents,17962);
+});
+
+test('taxa da máquina é arredondada por pagamento confirmado', () => {
+  const sales = [{payment_method:'debito',total_amount:'0.37'},{payment_method:'debito',total_amount:'0.37'}];
+  const result = meSummary([],{},sales);
+  assert.equal(result.debitFeeCents,2);
+  assert.equal(result.creditFeeCents,0);
 });
 
 test('saídas seguem a data do pagamento e contas fixas seguem o mês de referência', () => {

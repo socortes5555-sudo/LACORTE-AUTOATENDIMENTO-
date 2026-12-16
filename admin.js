@@ -945,11 +945,16 @@ function expenseMonthSummary(rows,bills,start,end,variableBills=[]){
 }
 
 const meReceiptLabels = {pix:"Pix",credito:"Crédito",debito:"Débito",cartao:"Cartão sem tipo informado"};
+const cardFeeRates = {credito:315,debito:137};
 
 function summarizeMeReceipts(completedRows,paymentLines,standaloneSales,plans=[]){
   const receivedByMethod = {pix:0,credito:0,debito:0,cartao:0};
+  const cardFees = {credito:0,debito:0};
   const add = (method,amount)=>{
-    if(Object.hasOwn(receivedByMethod,method)) receivedByMethod[method] += Math.round(Number(amount || 0)*100);
+    if(!Object.hasOwn(receivedByMethod,method)) return;
+    const cents = Math.round(Number(amount || 0)*100);
+    receivedByMethod[method] += cents;
+    if(Object.hasOwn(cardFeeRates,method)) cardFees[method] += Math.round(cents*cardFeeRates[method]/10000);
   };
   for(const row of completedRows){
     const lines = paymentLines[row.id];
@@ -966,7 +971,11 @@ function summarizeMeReceipts(completedRows,paymentLines,standaloneSales,plans=[]
   }
   const totalCents = Object.values(receivedByMethod).reduce((total,cents)=>total+cents,0);
   const reserveCents = Math.round(totalCents*6/100);
-  return {receivedByMethod,totalCents,reserveCents,afterReserveCents:totalCents-reserveCents};
+  const afterReserveCents = totalCents-reserveCents;
+  const cardFeeCents = cardFees.credito+cardFees.debito;
+  return {receivedByMethod,totalCents,reserveCents,afterReserveCents,
+    creditFeeCents:cardFees.credito,debitFeeCents:cardFees.debito,cardFeeCents,
+    afterAllFeesCents:afterReserveCents-cardFeeCents};
 }
 
 async function renderAdminExpenses(target){
@@ -978,7 +987,8 @@ async function renderAdminExpenses(target){
     '<label class="expense-month">Mês de referência<input type="month" data-expense-month value="'+thisMonth+'"></label>'+
     '<div class="expense-tabs" role="group" aria-label="Seções do controle de gastos">'+
     '<button type="button" class="btn" data-expense-tab="expenses" aria-controls="expense-main-panel" aria-pressed="true">Gastos</button>'+
-    '<button type="button" class="btn" data-expense-tab="me" aria-controls="expense-me-panel" aria-pressed="false">ME · 6%</button></div>'+
+    '<button type="button" class="btn" data-expense-tab="me" aria-controls="expense-me-panel" aria-pressed="false">ME · 6%</button>'+
+    '<button type="button" class="btn" data-expense-tab="net" aria-controls="expense-net-panel" aria-pressed="false">Líquido</button></div>'+
     '<div class="expense-panel" id="expense-main-panel" data-expense-panel="expenses">'+
     '<div class="expense-metrics"><div>Já saiu do caixa<strong data-expense-paid>—</strong></div>'+
     '<div>A pagar no mês<strong data-expense-pending>—</strong></div>'+
@@ -1004,7 +1014,20 @@ async function renderAdminExpenses(target){
     '<div class="expense-card">Após os 6%<strong data-me-metric="afterReserveCents">—</strong></div></div>'+
     '<div class="expense-card" data-me-receipts></div>'+
     '<p class="expense-note">Recebimentos registrados no mês em atendimentos concluídos, vendas de produtos e planos pagos com Pix ou cartão.</p>'+
-    '<p class="expense-status" role="status" data-me-status></p></section>'+
+    '<p class="expense-status" role="status" data-receipts-status></p></section>'+
+    '<section class="expense-panel" id="expense-net-panel" data-expense-panel="net" aria-label="Líquido após descontos" hidden>'+
+    '<div class="expense-me-metrics expense-net-metrics"><div class="expense-card">Total recebido<strong data-me-metric="totalCents">—</strong></div>'+
+    '<div class="expense-card">Total após descontos<strong data-me-metric="afterAllFeesCents">—</strong></div></div>'+
+    '<div class="expense-card"><ul class="expense-list">'+
+    '<li><span>ME · 6%</span><strong data-me-metric="reserveCents">—</strong></li>'+
+    Object.entries(cardFeeRates).map(([method,rate])=>
+      '<li><span>'+meReceiptLabels[method]+' · '+(rate/10000).toLocaleString("pt-BR",{style:"percent",maximumFractionDigits:2})+'</span>'+
+      '<strong data-me-metric="'+(method==="credito"?"creditFeeCents":"debitFeeCents")+'">—</strong></li>'
+    ).join("")+
+    '<li><span>Total das taxas da máquina</span><strong data-me-metric="cardFeeCents">—</strong></li></ul></div>'+
+    '<p class="expense-note">Pix e cartões antes do repasse de comissões. A comissão do José é calculada sobre o valor cheio.</p>'+
+    '<p class="expense-note" data-card-type-note hidden>Cartões sem indicação de crédito ou débito entram no total recebido com taxa da máquina pendente.</p>'+
+    '<p class="expense-status" role="status" data-receipts-status></p></section>'+
     '<dialog class="expense-dialog" aria-labelledby="expense-dialog-title"></dialog></section>';
 
   const workspace = mounted.querySelector(".expense-workspace");
@@ -1021,7 +1044,8 @@ async function renderAdminExpenses(target){
   const panels = workspace.querySelectorAll("[data-expense-panel]");
   const meMetrics = workspace.querySelectorAll("[data-me-metric]");
   const meReceipts = workspace.querySelector("[data-me-receipts]");
-  const meStatus = workspace.querySelector("[data-me-status]");
+  const receiptStatuses = workspace.querySelectorAll("[data-receipts-status]");
+  const cardTypeNote = workspace.querySelector("[data-card-type-note]");
   let loadVersion = 0;
   let meLoadVersion = 0;
   let activeTab = "expenses";
@@ -1040,10 +1064,12 @@ async function renderAdminExpenses(target){
   async function refreshMe(){
     const version = ++meLoadVersion;
     const range = monthRange();
+    if(range.end>today) range.end = today;
     const isCurrent = ()=>version===meLoadVersion && workspace.isConnected && state.role==="admin";
-    meStatus.textContent = "Carregando recebimentos…";
+    receiptStatuses.forEach(status=>{status.textContent = "Carregando recebimentos…";});
     meReceipts.replaceChildren();
     meReceipts.hidden = true;
+    cardTypeNote.hidden = true;
     meMetrics.forEach(metric=>{metric.textContent = "—";});
     try{
       const [rows,sales,plans] = await Promise.all([
@@ -1059,15 +1085,18 @@ async function renderAdminExpenses(target){
       if(!isCurrent()) return;
       const summary = summarizeMeReceipts(completed,lines,sales,plans);
       meMetrics.forEach(metric=>{metric.textContent = money(summary[metric.dataset.meMetric]/100);});
+      cardTypeNote.hidden = summary.receivedByMethod.cartao===0;
       meReceipts.innerHTML = '<ul class="expense-list">'+Object.entries(summary.receivedByMethod)
         .filter(([method,cents])=>method!=="cartao" || cents!==0)
         .map(([method,cents])=>'<li><span>'+meReceiptLabels[method]+'</span><strong>'+money(cents/100)+'</strong></li>').join("")+'</ul>';
       meReceipts.hidden = false;
-      meStatus.textContent = "";
+      receiptStatuses.forEach(status=>{status.textContent = "";});
     }catch(error){
       if(!isCurrent()) return;
-      meStatus.innerHTML = 'Não foi possível carregar os recebimentos. <button type="button" class="btn">Tentar novamente</button>';
-      meStatus.querySelector("button").onclick = refreshMe;
+      receiptStatuses.forEach(status=>{
+        status.innerHTML = 'Não foi possível carregar os recebimentos. <button type="button" class="btn">Tentar novamente</button>';
+        status.querySelector("button").onclick = refreshMe;
+      });
     }
   }
 
@@ -1226,16 +1255,16 @@ async function renderAdminExpenses(target){
   }),()=>form.reset());
   month.addEventListener("change",()=>{
     if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month.value)) month.value = thisMonth;
-    if(activeTab==="me") void refreshMe();
-    else void refresh();
+    if(activeTab==="expenses") void refresh();
+    else void refreshMe();
   });
   tabs.forEach(tab=>tab.addEventListener("click",()=>{
     if(activeTab===tab.dataset.expenseTab) return;
     activeTab = tab.dataset.expenseTab;
     tabs.forEach(button=>button.setAttribute("aria-pressed",String(button===tab)));
     panels.forEach(panel=>{panel.hidden = panel.dataset.expensePanel!==activeTab;});
-    if(activeTab==="me") void refreshMe();
-    else void refresh();
+    if(activeTab==="expenses") void refresh();
+    else void refreshMe();
   }));
   workspace.querySelector("[data-expense-new-bill]").onclick = ()=>openNewBill("fixed");
   workspace.querySelector("[data-expense-new-variable]").onclick = ()=>openNewBill("variable");
@@ -1303,7 +1332,7 @@ async function renderAdminPlans(target){
         rows.filter(function(p){return p.active;}).map(function(p){return '<option value="'+safe(p.id)+'">'+safe(p.name)+' • '+money(p.monthly_price)+'</option>';}).join('') +
         '</select><label>Início da assinatura</label><input name="start_date" type="date" required value="'+dateValue(today)+'">' +
         '<label>Vencimento</label><input name="expires_at" type="date" required value="'+dateValue(nextMonth)+'">' +
-        '<label>Pagamento confirmado por</label><select name="payment_method" required><option value="">Selecione</option><option>InfinitePay</option><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Outro</option></select>' +
+        '<label>Pagamento confirmado por</label><select name="payment_method" required><option value="">Selecione</option><option>InfinitePay</option><option>Pix</option><option>Dinheiro</option><option value="Crédito">Cartão de crédito</option><option value="Débito">Cartão de débito</option><option>Cartão</option><option>Outro</option></select>' +
         '<label>Observação (opcional)</label><input name="notes" maxlength="500" placeholder="Ex.: comprovante conferido">' +
         '<button class="btn btn-primary" type="submit">ATIVAR ASSINATURA</button></form>';
     }
