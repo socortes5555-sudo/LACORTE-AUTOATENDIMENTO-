@@ -7,6 +7,23 @@ const admin = readFileSync('admin.js', 'utf8');
 const start = admin.indexOf('function expenseMonthSummary');
 const end = admin.indexOf('async function renderAdminExpenses',start);
 const summary = runInNewContext(admin.slice(start,end) + '\nexpenseMonthSummary');
+const meSummary = runInNewContext(admin.slice(start,end) + '\nsummarizeMeReceipts');
+
+test('reserva do ME usa só Pix, crédito e débito, inclusive em pagamentos divididos', () => {
+  const rows = [
+    {id:'mixed',payment_method:'pix',total_amount:'100.00'},
+    {id:'legacy',payment_method:'credito',total_amount:'37.50'},
+    {id:'cash',payment_method:'dinheiro',total_amount:'50.00'}
+  ];
+  const lines = {mixed:[{payment_method:'pix',amount:'75.00'},{payment_method:'dinheiro',amount:'25.00'}]};
+  const sales = [{payment_method:'debito',total_amount:'9.99'}];
+  const plans = [{payment_method:'Pix',monthly_price:'50.00'},{payment_method:'Cartão',monthly_price:'20.00'},{payment_method:'Dinheiro',monthly_price:'30.00'}];
+  const result = meSummary(rows,lines,sales,plans);
+  assert.deepEqual({...result.receivedByMethod},{pix:12500,credito:3750,debito:999,cartao:2000});
+  assert.equal(result.totalCents,19249);
+  assert.equal(result.reserveCents,1155);
+  assert.equal(result.afterReserveCents,18094);
+});
 
 test('saídas seguem a data do pagamento e contas fixas seguem o mês de referência', () => {
   const bills = [{id:'rent',amount_cents:85000},{id:'internet',amount_cents:9990}];
