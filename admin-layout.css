@@ -117,22 +117,39 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 /* Legibilidade: os indicadores e rótulos podem quebrar sem cortar conteúdo. */
 .lc-metric-card strong{white-space:normal;overflow-wrap:anywhere}.lc-metric-card span{min-height:0}.lc-admin-nav-item,.admin-overview-queue .btn{white-space:normal}.admin-payment-legend>div{min-width:0;overflow-wrap:anywhere}.lc-queue-actions button{min-height:42px}
 
-/* Histórico em duas metades, com um único filtro de datas. */
-.admin-history-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;align-items:start;min-width:0}
-.admin-history-group{min-width:0;padding:12px 16px;background:transparent}
-.admin-history-group:nth-child(even){border-left:1px solid #775438}
-.admin-history-group .admin-history-heading{flex-wrap:wrap;gap:8px;min-height:64px}
-.admin-history-group .admin-history-heading>strong{color:#ff7900;font-size:18px}
-.admin-history-group .admin-history-record{min-width:0;padding:12px}
-.admin-history-group .admin-history-row{grid-template-columns:minmax(0,1fr) auto;gap:7px}
-.admin-history-group .admin-history-row>strong:first-child{grid-column:1/-1}
-.admin-history-group .admin-history-row>div{min-width:0}
-.admin-history-group .admin-history-row>span{grid-column:auto;overflow-wrap:anywhere}
-.admin-history-group .admin-history-row small{overflow-wrap:anywhere}
-.admin-history-group .admin-history-status{justify-self:start}
-.admin-history-group .admin-history-details{grid-template-columns:1fr;overflow-wrap:anywhere}
+/* Histórico de atendimentos */
+.admin-history-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;min-width:0}
+.admin-history-group{min-width:0;padding:0 16px}
+.admin-history-group:first-child{padding-left:0}
+.admin-history-group:nth-child(2){padding-right:0;border-left:1px solid #3d342b}
+.admin-history-group:nth-child(n+3){grid-column:1/-1;padding:16px 0 0;margin-top:16px;border-top:1px solid #3d342b}
+.admin-history-group .admin-history-heading{display:grid;align-content:start;gap:4px;margin-bottom:12px}
+.admin-history-group .admin-history-heading h3,.admin-history-group .admin-history-heading p{margin:0}
+.admin-history-group .admin-history-heading h3{min-height:2.5em;display:flex;align-items:end;overflow-wrap:anywhere}
+.admin-history-group .admin-history-heading>strong{color:#ff7900;font-size:18px;font-variant-numeric:tabular-nums}
+.admin-history-group .admin-history-records{gap:8px}
+.admin-history-group .admin-history-record{min-width:0;padding:10px;border-color:#373737}
+.admin-history-ticket{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;margin-bottom:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.admin-history-ticket span{color:#ff912e;font-weight:700}
+.admin-history-ticket strong{white-space:nowrap}
+.admin-history-customer,.admin-history-services,.admin-history-payment{display:block;overflow-wrap:anywhere}
+.admin-history-customer{font-size:14px;line-height:1.3}
+.admin-history-services,.admin-history-payment{color:#bcbcbc;font-size:12px;line-height:1.35}
+.admin-history-services{margin-top:3px}
+.admin-history-payment{margin-top:5px}
+.admin-history-group .admin-history-record details{margin-top:6px;color:#bcbcbc}
+.admin-history-group .admin-history-record summary{min-height:28px;padding:4px 0}
+.admin-history-group .admin-history-details{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.admin-history-group [data-cancel-appointment]{white-space:normal;overflow-wrap:anywhere;max-width:100%;padding:6px 8px;font-size:12px}
 .admin-history-panel>[data-more-history]{margin-top:14px}
-@media(max-width:600px){.admin-history-group{padding:8px}.admin-history-group .admin-history-record{padding:8px}.admin-history-group .admin-history-row{grid-template-columns:minmax(0,1fr)}.admin-history-group .admin-history-row>strong:first-child{grid-column:auto}.admin-history-group .admin-history-heading h3{font-size:16px;overflow-wrap:anywhere}.admin-history-group .admin-history-row>strong{white-space:normal;overflow-wrap:anywhere}.admin-history-group .admin-history-record>.btn{white-space:normal;overflow-wrap:anywhere;padding:7px;max-width:100%}}
+@media(max-width:600px){
+  .admin-history-group:nth-child(-n+2){padding-inline:6px}
+  .admin-history-group:first-child{padding-left:0}
+  .admin-history-group:nth-child(2){padding-right:0}
+  .admin-history-group .admin-history-record{padding:8px}
+  .admin-history-group .admin-history-heading h3{font-size:14px}
+  .admin-history-group .admin-history-heading>strong{font-size:16px}
+}
 
 /* Faturamento diário: barras com valores sempre visíveis, sem clique extra. */
 .lc-revenue-overview{min-width:0}
