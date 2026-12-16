@@ -126,15 +126,22 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 /* Legibilidade: os indicadores e rótulos podem quebrar sem cortar conteúdo. */
 .lc-metric-card strong{white-space:normal;overflow-wrap:anywhere}.lc-metric-card span{min-height:0}.lc-admin-nav-item,.admin-overview-queue .btn{white-space:normal}.admin-payment-legend>div{min-width:0;overflow-wrap:anywhere}.lc-queue-actions button{min-height:42px}
 
-/* Histórico de quitações */
-.commission-history{margin-top:16px}
-.commission-history-list{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
-.commission-history-list li{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#171717}
-.commission-history-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 14px}
-.commission-history-amount{color:var(--orange);white-space:nowrap;font-variant-numeric:tabular-nums}
-.commission-history dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:6px 16px;margin:6px 0 0}
-.commission-history dt{color:#bcbcbc;font-size:12px}
-.commission-history dd{margin:0;font-size:13px}
+/* Pagamento de comissões */
+.commission-note,.commission-meta{color:#b9b9b9;font-size:12px;line-height:1.4}
+.commission-note{margin:3px 0 8px}
+.commission-pending{padding:8px 0;border-top:1px solid var(--line)}
+.commission-entry-header,.commission-pending-footer{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 12px}
+.commission-name,.commission-amount{font-size:15px;line-height:1.25;font-weight:700}
+.commission-name{color:#fff;overflow-wrap:break-word;min-width:0}
+.commission-amount{color:var(--orange);white-space:nowrap;font-variant-numeric:tabular-nums}
+.commission-pending-footer{align-items:center;margin-top:5px}
+.commission-pending-footer .btn{min-height:36px;padding:6px 10px;font-size:12px;white-space:normal}
+.commission-history{margin-top:7px}
+.commission-history-list{margin:4px 0 0;padding:0;list-style:none}
+.commission-history-list li{padding:7px 0;border-top:1px solid var(--line)}
+.commission-history-list li:last-child{padding-bottom:0}
+.commission-history-list .commission-entry-header{margin-bottom:3px}
+.commission-meta span,.commission-meta time{color:#e2e2e2;font-variant-numeric:tabular-nums}
 
 /* Histórico de atendimentos */
 .admin-history-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;min-width:0}
