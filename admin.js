@@ -928,12 +928,18 @@ async function loadExpensePages(query){
 
 function expenseMonthSummary(rows,bills,start,end,variableBills=[]){
   const paid = rows.filter(row=>row.paid_on>=start && row.paid_on<=end);
+  const paidByCategory = {fixed:0,variable:0,standalone:0};
+  for(const row of paid){
+    const category = row.fixed_bill_id ? "fixed" : row.variable_bill_id ? "variable" : "standalone";
+    paidByCategory[category] += row.amount_cents;
+  }
   const paymentsByBill = new Map(rows.filter(row=>row.bill_month===start).map(row=>[row.fixed_bill_id,row]));
   const pending = [...bills.filter(bill=>!paymentsByBill.has(bill.id)),...variableBills.filter(bill=>!bill.payment)];
   return {
     paid,
     paymentsByBill,
-    paidCents:paid.reduce((total,row)=>total+row.amount_cents,0),
+    paidByCategory,
+    paidCents:paidByCategory.fixed+paidByCategory.variable+paidByCategory.standalone,
     pendingCents:pending.reduce((total,bill)=>total+bill.amount_cents,0)
   };
 }
@@ -946,7 +952,11 @@ async function renderAdminExpenses(target){
   mounted.innerHTML = '<section class="expense-workspace" aria-label="Controle de gastos">'+
     '<label class="expense-month">Mês de referência<input type="month" data-expense-month value="'+thisMonth+'"></label>'+
     '<div class="expense-metrics"><div>Já saiu do caixa<strong data-expense-paid>—</strong></div>'+
-    '<div>A pagar no mês<strong data-expense-pending>—</strong></div></div>'+
+    '<div>A pagar no mês<strong data-expense-pending>—</strong></div>'+
+    '<div class="expense-paid-categories" role="group" aria-label="Já saiu do caixa por categoria">'+
+    '<div>Contas fixas<strong data-paid-category="fixed">—</strong></div>'+
+    '<div>Contas variáveis<strong data-paid-category="variable">—</strong></div>'+
+    '<div>Gastos pagos<strong data-paid-category="standalone">—</strong></div></div></div>'+
     '<h3>Registrar gasto</h3><form class="expense-form expense-card" data-expense-form>'+
     '<div class="expense-form-fields"><label>Descrição<input name="description" required maxlength="120" placeholder="Ex.: Compra de açúcar"></label>'+
     expenseAmountField()+'</div>'+expensePaymentFields(today)+
@@ -967,6 +977,7 @@ async function renderAdminExpenses(target){
   const variableBillsList = workspace.querySelector("[data-expense-variable-bills]");
   const history = workspace.querySelector("[data-expense-history]");
   const paidMetric = workspace.querySelector("[data-expense-paid]");
+  const categoryMetrics = workspace.querySelectorAll("[data-paid-category]");
   const pendingMetric = workspace.querySelector("[data-expense-pending]");
   const status = workspace.querySelector("[data-expense-status]");
   const dialog = workspace.querySelector("dialog");
@@ -1001,12 +1012,13 @@ async function renderAdminExpenses(target){
     const isCurrent = ()=>version===loadVersion && workspace.isConnected && state.role==="admin";
     status.textContent = "";
     paidMetric.textContent = pendingMetric.textContent = "—";
+    categoryMetrics.forEach(metric=>{metric.textContent = "—";});
     billsList.textContent = variableBillsList.textContent = history.textContent = "Carregando…";
     try{
       const [bills,expenses,variableBills] = await Promise.all([
         loadExpensePages(()=>db.from("lacorte_fixed_bills").select("id,description,amount_cents,due_day")
           .lte("starts_on",start).order("due_day").order("id")),
-        loadExpensePages(()=>db.from("lacorte_expenses").select("id,description,amount_cents,payment_method,paid_on,fixed_bill_id,bill_month")
+        loadExpensePages(()=>db.from("lacorte_expenses").select("id,description,amount_cents,payment_method,paid_on,fixed_bill_id,variable_bill_id,bill_month")
           .or("and(paid_on.gte."+start+",paid_on.lte."+end+"),bill_month.eq."+start).order("paid_on",{ascending:false}).order("id")),
         loadExpensePages(()=>db.from("lacorte_variable_bills")
           .select("id,description,amount_cents,due_on,payment:lacorte_expenses!lacorte_expenses_variable_bill_id_fkey(amount_cents,payment_method,paid_on)")
@@ -1015,6 +1027,9 @@ async function renderAdminExpenses(target){
       if(!isCurrent()) return;
       const summary = expenseMonthSummary(expenses,bills,start,end,variableBills);
       paidMetric.textContent = money(summary.paidCents/100);
+      categoryMetrics.forEach(metric=>{
+        metric.textContent = money(summary.paidByCategory[metric.dataset.paidCategory]/100);
+      });
       pendingMetric.textContent = money(summary.pendingCents/100);
       renderBills(billsList,bills.map(bill=>({
         ...bill,

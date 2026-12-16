@@ -302,6 +302,9 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 .expense-metrics>div{color:#d3c7bb}
 .expense-metrics strong{display:block;margin-top:4px;color:#fff;font-size:clamp(19px,4vw,32px);overflow-wrap:anywhere}
 .expense-metrics>div:first-child strong,.expense-settled{color:#ffac76}
+.expense-paid-categories{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.expense-paid-categories>div+div{border-left:1px solid #554135;padding-left:10px}
+.expense-paid-categories strong{font-size:clamp(15px,3.6vw,24px);color:#ffac76}
 .expense-form{display:grid;gap:14px}
 .expense-form-fields{grid-template-columns:minmax(0,2fr) minmax(120px,1fr)}
 .expense-form fieldset{min-width:0;margin:0;padding:0;border:0}
