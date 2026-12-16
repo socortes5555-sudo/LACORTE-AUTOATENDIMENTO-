@@ -60,6 +60,131 @@ async function loadStandaloneProductSales(range, barberId){
   }
 }
 
+async function openCompletedAppointmentEditor(row, items, products, payments, refresh){
+  if(state.role !== "admin" || content.querySelector(".payment-dialog-backdrop")) return;
+  const previousFocus = document.activeElement;
+  const overlay = document.createElement("div");
+  overlay.className = "payment-dialog-backdrop";
+  overlay.innerHTML = `<form class="payment-dialog admin-form" role="dialog" aria-modal="true" aria-labelledby="completed-edit-title">
+    <h3 id="completed-edit-title">Editar atendimento #${Number(queueTicketNumber(row))}</h3>
+    <fieldset disabled data-edit-fields>
+      <legend>Serviços</legend><div data-edit-services></div>
+      <button type="button" class="btn btn-secondary" data-add-service>Adicionar serviço</button>
+      <p data-product-total></p>
+      <label>Desconto (R$)<input name="discount" type="number" min="0" max="99999999.99" step="0.01" required></label>
+      <p>Total do atendimento <strong data-edit-total></strong></p>
+      <p>Informe quanto foi recebido em cada forma de pagamento.</p>
+      <div class="payment-split-fields" data-edit-payments></div>
+    </fieldset>
+    <p role="alert" data-edit-error></p>
+    <div class="actions"><button type="button" class="btn btn-secondary" data-edit-close>Voltar</button>
+    <button type="submit" class="btn btn-primary" disabled>Salvar</button></div>
+  </form>`;
+  content.append(overlay);
+  const form = overlay.querySelector("form");
+  const fields = form.querySelector("[data-edit-fields]");
+  const services = form.querySelector("[data-edit-services]");
+  const back = form.querySelector("[data-edit-close]");
+  const save = form.querySelector("[type=submit]");
+  const errorMessage = form.querySelector("[data-edit-error]");
+  const close = () => { overlay.remove(); if(previousFocus?.isConnected) previousFocus.focus(); };
+  back.onclick = close;
+  back.focus();
+  overlay.addEventListener("keydown", event => {
+    if(event.key === "Escape" && !back.disabled){ event.preventDefault(); close(); }
+    if(event.key !== "Tab") return;
+    const focusable = [...form.querySelectorAll("button,input,select")].filter(el => !el.matches(":disabled"));
+    const first = focusable[0], last = focusable.at(-1);
+    if(event.shiftKey && document.activeElement === first){ event.preventDefault(); last.focus(); }
+    if(!event.shiftKey && document.activeElement === last){ event.preventDefault(); first.focus(); }
+  });
+  const cents = value => Math.round((Number(value) || 0) * 100);
+  const productCents = products.reduce((sum, item) => sum + cents(item.line_total), 0);
+  if(products.length) form.querySelector("[data-product-total]").textContent = "Produtos na comanda: " + money(productCents / 100);
+  const discount = form.elements.discount;
+  discount.value = Number(row.discount_amount || 0).toFixed(2);
+  const methods = ["pix","dinheiro","debito","credito"];
+  const paid = payments.length ? payments : [{payment_method:row.payment_method, amount:row.total_amount}];
+  const paymentFields = form.querySelector("[data-edit-payments]");
+  paymentFields.innerHTML = methods.map(method => {
+    const amount = paid.filter(line => line.payment_method === method).reduce((sum, line) => sum + cents(line.amount), 0);
+    return `<label>${safe(barberPaymentLabels[method])} (R$)<input data-method="${method}" type="number" min="0" max="99999999.99" step="0.01" value="${(amount/100).toFixed(2)}"></label>`;
+  }).join("");
+  const paymentInputs = [...paymentFields.querySelectorAll("input")];
+
+  const updateTotal = () => {
+    const serviceCents = [...services.querySelectorAll("input")].reduce((sum, input) => sum + cents(input.value), 0);
+    const total = serviceCents + productCents - cents(discount.value);
+    form.querySelector("[data-edit-total]").textContent = money(total / 100);
+    return total;
+  };
+  form.addEventListener("input", updateTotal);
+  try {
+    const result = await db.from("services").select("id,name,price").eq("active",true).order("name");
+    if(result.error) throw result.error;
+    if(!overlay.isConnected) return;
+    const catalog = result.data || [];
+    function addService(item){
+      const line = document.createElement("div");
+      line.dataset.itemId = item?.id || "";
+      const options = catalog.filter(service => service.id !== item?.service_id);
+      line.innerHTML = `<label>Serviço<select required>
+        ${item ? `<option value="${safe(item.service_id)}">${safe(item.service_name)}</option>` : '<option value="">Escolha um serviço</option>'}
+        ${options.map(service => `<option value="${safe(service.id)}">${safe(service.name)}</option>`).join("")}
+        </select></label>
+        <label>Valor do serviço (R$)<input type="number" min="0" max="99999999.99" step="0.01" required value="${item ? Number(item.unit_price).toFixed(2) : ""}"></label>
+        <button type="button" class="btn btn-secondary">Remover serviço</button>`;
+      const select = line.querySelector("select");
+      const price = line.querySelector("input");
+      select.onchange = () => {
+        const newPrice = select.value === item?.service_id ? item.unit_price : catalog.find(service => service.id === select.value)?.price;
+        price.value = newPrice == null ? "" : Number(newPrice).toFixed(2);
+        updateTotal();
+      };
+      line.querySelector("button").onclick = () => { line.remove(); addButton.focus(); updateTotal(); };
+      services.append(line);
+      return select;
+    }
+    const addButton = form.querySelector("[data-add-service]");
+    items.forEach(addService);
+    addButton.onclick = () => addService().focus();
+    updateTotal();
+    fields.disabled = save.disabled = false;
+  } catch(error){
+    errorMessage.textContent = "Não foi possível carregar o catálogo: " + error.message;
+    return;
+  }
+
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const paymentLines = paymentInputs.map(input => ({method:input.dataset.method, amount:cents(input.value)/100}))
+      .filter(line => line.amount > 0);
+    if(paymentInputs.reduce((sum, input) => sum + cents(input.value), 0) !== updateTotal()){
+      errorMessage.textContent = "A soma dos pagamentos precisa ser igual ao total do atendimento.";
+      return;
+    }
+    const serviceLines = [...services.children].map(line => ({
+      item_id:line.dataset.itemId || null,
+      service_id:line.querySelector("select").value,
+      price:cents(line.querySelector("input").value)/100
+    }));
+    fields.disabled = save.disabled = back.disabled = true;
+    errorMessage.textContent = "";
+    try {
+      const result = await db.rpc("lacorte_edit_completed_appointment", {
+        p_queue_id:row.id, p_expected_edit:row.completed_edited_at,
+        p_services:serviceLines, p_discount:cents(discount.value)/100, p_payments:paymentLines
+      });
+      if(result.error) throw result.error;
+      close();
+      refresh();
+    } catch(error){
+      errorMessage.textContent = "Não foi possível salvar: " + error.message;
+      fields.disabled = save.disabled = back.disabled = false;
+    }
+  };
+}
+
 async function renderAdminReports(view="reports", target){
   if(state.role !== "admin") return;
   const embedded = target;
@@ -71,7 +196,7 @@ async function renderAdminReports(view="reports", target){
   try {
     range = reportDateRange();
     let queueQuery = db.from("lacorte_queue")
-      .select("id,customer_id,barber_id,queue_date,queue_number,group_ticket_number,group_id,participant_index,participant_name,status,total_amount,gross_amount,discount_amount,commission_percent,commission_amount,payment_method,created_at,completed_at,cancelled_at,cancel_reason")
+      .select("id,customer_id,barber_id,queue_date,queue_number,group_ticket_number,group_id,participant_index,participant_name,status,total_amount,gross_amount,discount_amount,commission_percent,commission_amount,payment_method,created_at,completed_at,cancelled_at,cancel_reason,completed_edited_at")
       .gte("queue_date",range.start).lte("queue_date",range.end);
     queueQuery = view === "history" ? queueQuery.eq("status","completed") : queueQuery.neq("status","cancelled");
     const queueResult = await queueQuery.order("queue_date",{ascending:true}).order("created_at",{ascending:true});
@@ -85,7 +210,7 @@ async function renderAdminReports(view="reports", target){
     const queueIds = rows.map(function(row){return row.id;});
     const lookups = await Promise.all([
       customerIds.length ? db.from("customers").select("id,first_name,last_name,phone").in("id",customerIds) : Promise.resolve({data:[],error:null}),
-      queueIds.length ? db.from("lacorte_queue_items").select("queue_id,service_name,unit_price").in("queue_id",queueIds) : Promise.resolve({data:[],error:null}),
+      queueIds.length ? db.from("lacorte_queue_items").select("id,queue_id,service_id,service_name,unit_price").in("queue_id",queueIds).order("created_at").order("id") : Promise.resolve({data:[],error:null}),
       queueIds.length ? db.from("lacorte_queue_payments").select("queue_id,payment_method,amount").in("queue_id",queueIds) : Promise.resolve({data:[],error:null}),
       queueIds.length ? db.from("lacorte_queue_product_items").select("queue_id,product_name_snapshot,sku_snapshot,quantity,unit_price,line_total,commission_percent_snapshot").in("queue_id",queueIds) : Promise.resolve({data:[],error:null})
     ]);
@@ -223,7 +348,10 @@ async function renderAdminReports(view="reports", target){
         (row.cancel_reason ? '<span><b>Motivo</b> '+safe(row.cancel_reason)+'</span>' : '')+
         (services?'<div><b>Serviços</b><ul class="admin-history-items" aria-label="Serviços">'+services+'</ul></div>':'')+
         (productLines?'<div><b>Produtos</b><ul class="admin-history-items" aria-label="Produtos vendidos">'+productLines+'</ul></div>':'')+
-        '</div>'+ (row.status!=="cancelled" ? '<button type="button" class="btn btn-secondary" data-cancel-appointment="'+safe(row.id)+'">Cancelar atendimento</button>' : '')+'</details></article>';
+        '</div><div class="actions">'+
+        (row.status==="completed" ? '<button type="button" class="btn btn-primary" data-edit-appointment="'+safe(row.id)+'">Editar atendimento</button>' : '')+
+        (row.status!=="cancelled" ? '<button type="button" class="btn btn-secondary" data-cancel-appointment="'+safe(row.id)+'">Cancelar atendimento</button>' : '')+
+        '</div></details></article>';
     };
     // The owner and José always occupy the first row; other professionals never displace them.
     const team = barberResult.data || [];
@@ -267,6 +395,12 @@ async function renderAdminReports(view="reports", target){
         '<article class="summary"><span class="muted">Comissões de terceiros</span><strong>'+money(commissions)+'</strong></article>'+
         '<article class="summary"><span class="muted">Após comissões de terceiros</span><strong>'+money(net)+'</strong></article>'+
         '<article class="summary"><span class="muted">Atendimentos concluídos</span><strong>'+counts.completed+'</strong></article></div>';
+      const recentCompleted = [...completedRows].sort((a,b)=>String(b.completed_at||b.created_at).localeCompare(String(a.completed_at||a.created_at)));
+      html += '<section class="summary admin-history-panel"><h3>ATENDIMENTOS CONCLUÍDOS</h3>'+
+        (recentCompleted.length ? '<div class="admin-history-records">'+recentCompleted.slice(0,adminHistoryLimit).map(renderHistoryRecord).join("")+'</div>' :
+          '<p class="muted">Nenhum atendimento neste período.</p>')+
+        (recentCompleted.length>adminHistoryLimit ? '<button type="button" class="btn btn-secondary" data-more-history>Carregar mais atendimentos</button>' : '')+
+        '</section>';
       const serviceGrossRevenue = Math.max(0,grossRevenue-productSales.gross);
       const serviceNetRevenue = Math.max(0,revenue-productSales.net);
       html += '<section class="summary admin-revenue-composition"><h3>COMPOSIÇÃO DO FATURAMENTO</h3>'+
@@ -298,6 +432,12 @@ async function renderAdminReports(view="reports", target){
     target.innerHTML = html;
     target.querySelectorAll("[data-more-history]").forEach(button=>button.onclick=()=>{adminHistoryLimit+=20;renderAdminReports(view,embedded);});
     target.querySelectorAll("[data-cancel-appointment]").forEach(button=>button.addEventListener("click",()=>openCancelAppointmentDialog(button.dataset.cancelAppointment,()=>renderAdminReports(view,embedded))));
+    target.querySelectorAll("[data-edit-appointment]").forEach(button => button.onclick = () => {
+      const id = button.dataset.editAppointment;
+      const row = completedRows.find(entry => entry.id === id);
+      if(row) openCompletedAppointmentEditor(row, itemsByQueue[id] || [], productItemsByQueue[id] || [],
+        paymentLinesByQueue[id] || [], () => renderAdminReports(view,embedded));
+    });
     const filter = target.querySelector("#report-filter");
     filter.querySelector("#report-period").addEventListener("change",function(){
       const custom=this.value==="custom";

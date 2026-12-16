@@ -603,10 +603,12 @@ function stopQueueRealtime(){
 function subscribeToQueueRealtime(){
   if(!db || typeof db.channel !== "function") return;
   stopQueueRealtime();
-  const refreshActiveStaffView=function(){
+  const refreshActiveStaffView=function(change){
     if(content.querySelector(".payment-dialog-backdrop")) return;
     if(state.role==="admin"){
-      if(adminView === "settings"){
+      if(["history","reports"].includes(adminView) && change?.new?.completed_edited_at){
+        renderAdminReports(adminView);
+      }else if(adminView === "settings"){
         const queue = content.querySelector("[data-admin-queue]");
         if(queue && !queue.querySelector(".payment-dialog-backdrop")) renderAdminQueue(queue);
       }else if(["queue","fila"].includes(adminView) && !content.querySelector("[data-admin-queue] .payment-dialog-backdrop")){
