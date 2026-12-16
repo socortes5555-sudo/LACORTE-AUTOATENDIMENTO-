@@ -167,6 +167,30 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 .admin-history-group .admin-history-record summary{min-height:28px;padding:4px 0}
 .admin-history-group .admin-history-details{grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 0 6px;line-height:1.35;overflow-wrap:anywhere}
 .admin-history-details b,.admin-history-items strong{color:#fff}
+.admin-history-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+  margin-top:4px
+}
+.admin-history-action{
+  min-height:32px;
+  padding:3px 7px;
+  border:1px solid #555;
+  border-radius:6px;
+  background:#222;
+  color:#ddd;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:600;
+  line-height:1.25;
+  white-space:nowrap;
+  cursor:pointer
+}
+.admin-history-action-edit{border-color:#8a4b21;background:#38251a;color:#ffad72}
+.admin-history-action:focus-visible{outline:2px solid #ffad72;outline-offset:1px}
+
 .admin-history-items{display:grid;gap:2px;list-style:none;margin:2px 0 0;padding:0}
 .admin-history-items li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px;overflow-wrap:anywhere}
 .admin-history-item-price{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}

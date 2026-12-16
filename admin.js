@@ -348,9 +348,9 @@ async function renderAdminReports(view="reports", target){
         (row.cancel_reason ? '<span><b>Motivo</b> '+safe(row.cancel_reason)+'</span>' : '')+
         (services?'<div><b>Serviços</b><ul class="admin-history-items" aria-label="Serviços">'+services+'</ul></div>':'')+
         (productLines?'<div><b>Produtos</b><ul class="admin-history-items" aria-label="Produtos vendidos">'+productLines+'</ul></div>':'')+
-        '</div><div class="actions">'+
-        (row.status==="completed" ? '<button type="button" class="btn btn-primary" data-edit-appointment="'+safe(row.id)+'">Editar atendimento</button>' : '')+
-        (row.status!=="cancelled" ? '<button type="button" class="btn btn-secondary" data-cancel-appointment="'+safe(row.id)+'">Cancelar atendimento</button>' : '')+
+        '</div><div class="admin-history-actions">'+
+        (row.status==="completed" ? '<button type="button" class="admin-history-action admin-history-action-edit" data-edit-appointment="'+safe(row.id)+'" aria-label="Editar atendimento">Editar</button>' : '')+
+        (row.status!=="cancelled" ? '<button type="button" class="admin-history-action" data-cancel-appointment="'+safe(row.id)+'" aria-label="Cancelar atendimento">Cancelar</button>' : '')+
         '</div></details></article>';
     };
     // The owner and José always occupy the first row; other professionals never displace them.
