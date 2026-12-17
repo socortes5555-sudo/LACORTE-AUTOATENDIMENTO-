@@ -46,8 +46,8 @@ O cliente não escolhe barbeiro. A entrada é registrada na fila compartilhada, 
 
 ## Estado atual da confirmação do cliente
 
-- A Edge Function `lacorte-kiosk` ativa em produção é a versão 12 e ainda aceita as ações antigas `register` e `identify`.
-- O PR #19 contém a implementação OTP por e-mail e teve CI concluída com sucesso, mas permanece aberto e não publicada. O código atual do PR exige que o cliente recorrente informe e-mail; isso não atende ao requisito de busca por nome/telefone e deve ser corrigido antes da incorporação.
+- A Edge Function `lacorte-kiosk` em produção continua no fluxo legado sem OTP, com as ações `register` e `identify`; a versão numérica publicada não foi reconfirmada nesta revisão.
+- O PR #19 contém a implementação OTP por e-mail, permanece aberto e não foi publicado. Na versão em preparação, clientes recorrentes continuam iniciando pela busca por nome completo ou telefone com DDD; o servidor envia o código ao e-mail já vinculado sem revelá-lo ao navegador. A confirmação e a vinculação de cadastros legados seguem os fluxos descritos no roteiro de implantação.
 - Os testes em `tests/kiosk-email-otp.test.mjs` verificam a busca por nome/telefone, o envio ao e-mail vinculado, a revalidação do vínculo e a rota separada para cadastro legado.
 - A migração aditiva do índice único de e-mails ativos já consta no histórico do banco. Nenhum cadastro foi removido para preparar essa mudança.
 - OTP por WhatsApp continua desativado: não há provedor oficial gratuito configurado.
