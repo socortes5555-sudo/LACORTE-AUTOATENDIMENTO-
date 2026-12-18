@@ -384,6 +384,14 @@ async function loadBarberReportRows(range, completedOnly = true){
   }
 }
 
+async function loadBarberAttributedProductSales(range, barberId){
+  const result=await db.rpc("lacorte_barber_product_sales_report",{
+    p_barber_id:barberId,p_start:range.start,p_end:range.end
+  });
+  if(result.error) throw result.error;
+  return result.data||[];
+}
+
 
 async function renderBarberReports(){
   if(!(state.role === "barber" || (state.role === "admin" && state.barberId))) return renderQueueDashboard();
@@ -402,7 +410,9 @@ async function renderBarberReports(){
     const range = barberReportRange(period);
     const [done, standaloneSales] = await Promise.all([
       loadBarberReportRows(range),
-      loadBarberProductSalesAccess().then(allowed=>allowed ? loadStandaloneProductSales(range, state.barberId) : [])
+      state.role==="barber"
+        ? loadBarberAttributedProductSales(range,state.barberId)
+        : loadStandaloneProductSales(range,state.barberId)
     ]);
     const queueIds = done.map(row=>row.id);
     const serviceNames = {}, paymentsByQueue = {}, productItemsByQueue = {};
@@ -431,6 +441,29 @@ async function renderBarberReports(){
         total+Number(item.line_total)*Number(item.commission_percent_snapshot)/100,0);
       return sum+Math.round(amount*rate*100)/100;
     },standaloneSales.reduce((sum,sale)=>sum+Number(sale.commission_amount),0));
+    const productEntries=[];
+    for(const row of done){
+      const gross=Number(row.gross_amount??row.total_amount);
+      const netFactor=gross>0?Math.max(0,Number(row.total_amount||0))/gross:0;
+      for(const item of productItemsByQueue[row.id]||[]){
+        const lineTotal=Number(item.line_total??Number(item.unit_price||0)*Number(item.quantity||0));
+        const rate=Number(item.commission_percent_snapshot||0);
+        productEntries.push({
+          name:item.product_name_snapshot||"Produto",quantity:Number(item.quantity||0),
+          total:lineTotal,commission:Math.round(lineTotal*rate/100*netFactor*100)/100,
+          created_at:row.completed_at||row.created_at,source:"Atendimento",settled:false
+        });
+      }
+    }
+    standaloneSales.forEach(sale=>productEntries.push({
+      name:sale.product_name,quantity:Number(sale.quantity||0),total:Number(sale.total_amount||0),
+      commission:Number(sale.commission_amount||0),created_at:sale.created_at,
+      source:"Venda avulsa",settled:Boolean(sale.settlement_id)
+    }));
+    productEntries.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+    const productQuantity=productEntries.reduce((sum,item)=>sum+item.quantity,0);
+    const productRevenue=productEntries.reduce((sum,item)=>sum+item.total,0);
+    const productCommissionTotal=productEntries.reduce((sum,item)=>sum+item.commission,0);
     const labels = {pix:"PIX",dinheiro:"Dinheiro",credito:"Crédito",debito:"Débito",outros:"Sem detalhamento"};
     const payments = {pix:0,dinheiro:0,credito:0,debito:0,outros:0};
     for(const sale of standaloneSales) payments[sale.payment_method] += Number(sale.total_amount);
@@ -482,11 +515,10 @@ async function renderBarberReports(){
         ["#ff7900","#58d2b2","#839cff","#d19bff","#8c8c8c"])+'</section>'+
       '<section class="summary barber-chart"><div class="barber-chart-heading"><div><h3>Serviços realizados</h3>'+
       '<p>Quantidade de cada serviço concluído</p></div></div>'+servicesHtml+'</section></div>';
-    if(canBarberSellProducts() && standaloneSales.length){
-      html += '<section class="summary"><h3>Vendas avulsas de produtos</h3><ul>'+standaloneSales.map(sale=>
-        '<li>'+safe(formatDateTime(sale.created_at))+' · '+Number(sale.quantity)+'× '+safe(sale.product_name)+
-        ' · '+money(Number(sale.total_amount))+' · Comissão '+money(Number(sale.commission_amount))+'</li>').join('')+'</ul></section>';
-    }
+    html += '<section class="summary barber-products-report"><div class="barber-chart-heading"><div><h3>Produtos vendidos</h3><p>'+productQuantity+' unidade(s) · '+money(productRevenue)+' em vendas</p></div><strong>Comissão '+money(productCommissionTotal)+'</strong></div>'+
+      (productEntries.length?'<ul class="expense-list">'+productEntries.map(item=>
+        '<li><span><strong>'+Number(item.quantity)+'× '+safe(item.name)+'</strong><small>'+safe(formatDateTime(item.created_at))+' · '+safe(item.source)+(item.source==="Venda avulsa"?(item.settled?' · Comissão quitada':' · Comissão pendente'):'')+'</small></span><strong>'+money(item.total)+'<small>Comissão: '+money(item.commission)+'</small></strong></li>'
+      ).join('')+'</ul>':'<p class="barber-chart-empty">Nenhum produto vendido neste período.</p>')+'</section>';
     if(!loading.isConnected) return;
     content.innerHTML = (state.role === "admin" ? adminNavigation()+html :
       professionalNavigation("reports")+'<main class="professional-main"><h1>Meus relatórios</h1>'+html+'</main>');
