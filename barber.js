@@ -537,11 +537,6 @@ async function renderBarberReports(){
       });
     });
   }catch(error){
-    if(canBarberSellProducts() && standaloneSales.length){
-      html += '<section class="summary"><h3>Vendas avulsas de produtos</h3><ul>'+standaloneSales.map(sale=>
-        '<li>'+safe(formatDateTime(sale.created_at))+' · '+Number(sale.quantity)+'× '+safe(sale.product_name)+
-        ' · '+money(Number(sale.total_amount))+' · Comissão '+money(Number(sale.commission_amount))+'</li>').join('')+'</ul></section>';
-    }
     if(!loading.isConnected) return;
     content.innerHTML = (state.role === "admin" ? adminNavigation() : professionalNavigation("reports"))+
       '<section class="summary"><p class="muted">'+safe(error.message)+'</p>'+
