@@ -88,6 +88,7 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
   const back = form.querySelector("[data-edit-close]");
   const save = form.querySelector("[type=submit]");
   const errorMessage = form.querySelector("[data-edit-error]");
+  let barberSelect;
   const close = () => { overlay.remove(); if(previousFocus?.isConnected) previousFocus.focus(); };
   back.onclick = close;
   back.focus();
@@ -127,7 +128,7 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
     const catalog = result.data || [];
     const barberResult = await db.from("barbers").select("id,name,active").order("name");
     if(barberResult.error) throw barberResult.error;
-    const barberSelect = form.querySelector("[data-edit-barber]");
+    barberSelect = form.querySelector("[data-edit-barber]");
     const availableBarbers = (barberResult.data || []).filter(barber => barber.active || barber.id === row.barber_id);
     barberSelect.innerHTML = availableBarbers.map(barber => `<option value="${safe(barber.id)}">${safe(barber.name)}${barber.active ? "" : " (inativo — atual)"}</option>`).join("");
     if(!availableBarbers.some(barber => barber.id === row.barber_id)) throw new Error("O barbeiro atual não foi encontrado.");
