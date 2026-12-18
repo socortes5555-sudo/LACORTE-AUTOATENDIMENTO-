@@ -457,8 +457,9 @@ async function renderBarberReports(){
     }
     standaloneSales.forEach(sale=>productEntries.push({
       name:sale.product_name,quantity:Number(sale.quantity||0),total:Number(sale.total_amount||0),
-      commission:Number(sale.commission_amount||0),created_at:sale.created_at,
-      source:"Venda avulsa",settled:Boolean(sale.settlement_id)
+      commission:Number(sale.commission_amount||0),adjustmentDue:Number(sale.commission_adjustment_due||0),
+      created_at:sale.created_at,source:"Venda avulsa",
+      settled:Boolean(sale.settlement_id) && Number(sale.commission_adjustment_due||0)===0
     }));
     productEntries.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
     const productQuantity=productEntries.reduce((sum,item)=>sum+item.quantity,0);
@@ -517,7 +518,7 @@ async function renderBarberReports(){
       '<p>Quantidade de cada serviço concluído</p></div></div>'+servicesHtml+'</section></div>';
     html += '<section class="summary barber-products-report"><div class="barber-chart-heading"><div><h3>Produtos vendidos</h3><p>'+productQuantity+' unidade(s) · '+money(productRevenue)+' em vendas</p></div><strong>Comissão '+money(productCommissionTotal)+'</strong></div>'+
       (productEntries.length?'<ul class="expense-list">'+productEntries.map(item=>
-        '<li><span><strong>'+Number(item.quantity)+'× '+safe(item.name)+'</strong><small>'+safe(formatDateTime(item.created_at))+' · '+safe(item.source)+(item.source==="Venda avulsa"?(item.settled?' · Comissão quitada':' · Comissão pendente'):'')+'</small></span><strong>'+money(item.total)+'<small>Comissão: '+money(item.commission)+'</small></strong></li>'
+        '<li><span><strong>'+Number(item.quantity)+'× '+safe(item.name)+'</strong><small>'+safe(formatDateTime(item.created_at))+' · '+safe(item.source)+(item.source==="Venda avulsa"?(item.adjustmentDue>0?' · Diferença pendente: '+money(item.adjustmentDue):(item.settled?' · Comissão quitada':' · Comissão pendente')):'')+'</small></span><strong>'+money(item.total)+'<small>Comissão: '+money(item.commission)+'</small></strong></li>'
       ).join('')+'</ul>':'<p class="barber-chart-empty">Nenhum produto vendido neste período.</p>')+'</section>';
     if(!loading.isConnected) return;
     content.innerHTML = (state.role === "admin" ? adminNavigation()+html :
