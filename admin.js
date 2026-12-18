@@ -43,6 +43,34 @@ function summarizeAdminProductSales(completedRows, itemsByQueue, standaloneSales
 }
 
 const productSaleDay = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"});
+async function openStandaloneProductSaleEditor(sale, barbers, refresh){
+  if(state.role!=="admin" || sale.settlement_id || content.querySelector(".payment-dialog-backdrop")) return;
+  const previousFocus=document.activeElement;
+  const overlay=document.createElement("div");
+  overlay.className="payment-dialog-backdrop";
+  const form=document.createElement("form");
+  form.className="payment-dialog admin-form";
+  form.setAttribute("role","dialog"); form.setAttribute("aria-modal","true");
+  const title=document.createElement("h3"); title.textContent="Corrigir barbeiro da venda"; form.append(title);
+  const summary=document.createElement("p"); summary.textContent=sale.customer_name+" • "+sale.quantity+"× "+sale.product_name+" • "+money(Number(sale.total_amount)); form.append(summary);
+  const label=document.createElement("label"); label.textContent="Barbeiro responsável";
+  const select=document.createElement("select"); select.required=true;
+  (barbers||[]).filter(b=>b.active||b.id===sale.barber_id).forEach(b=>{const o=document.createElement("option");o.value=b.id;o.textContent=b.name;select.append(o);});
+  if(![...select.options].some(o=>o.value===sale.barber_id)){const o=document.createElement("option");o.value=sale.barber_id||"";o.textContent="Responsável atual";select.append(o);}
+  select.value=sale.barber_id||""; label.append(select); form.append(label);
+  const error=document.createElement("p"); error.setAttribute("role","alert"); form.append(error);
+  const actions=document.createElement("div"); actions.className="actions";
+  const cancel=document.createElement("button"); cancel.type="button"; cancel.className="btn btn-secondary"; cancel.textContent="Voltar";
+  const save=document.createElement("button"); save.type="submit"; save.className="btn btn-primary"; save.textContent="Salvar alterações";
+  actions.append(cancel,save); form.append(actions); overlay.append(form); content.append(overlay);
+  const close=()=>{overlay.remove();if(previousFocus?.isConnected)previousFocus.focus();};
+  cancel.onclick=close; cancel.focus();
+  form.onsubmit=async event=>{event.preventDefault();if(!select.value){error.textContent="Selecione o barbeiro responsável.";return;}
+    select.disabled=cancel.disabled=save.disabled=true; error.textContent="Salvando...";
+    try{const result=await db.rpc("lacorte_edit_product_sale_barber",{p_sale_id:sale.id,p_barber_id:select.value});if(result.error)throw result.error;close();refresh();}
+    catch(e){error.textContent="Não foi possível salvar: "+e.message;select.disabled=cancel.disabled=save.disabled=false;}
+  };
+}
 async function loadStandaloneProductSales(range, barberId){
   const sales = [];
   const pageSize = 500;
@@ -50,7 +78,7 @@ async function loadStandaloneProductSales(range, barberId){
   const end = reportShiftDate(range.end, 1) + "T00:00:00-03:00";
   for(let offset=0;;offset+=pageSize){
     const query = db.from("lacorte_product_sales")
-      .select("id,customer_name,product_name,product_code,quantity,unit_price,total_amount,payment_method,created_at,barber_id,commission_amount")
+      .select("id,customer_name,product_name,product_code,quantity,unit_price,total_amount,payment_method,created_at,barber_id,commission_amount,settlement_id")
       .gte("created_at", start).lt("created_at", end)
       .order("created_at", {ascending:false}).order("id", {ascending:false});
     const result = await (barberId ? query.eq("barber_id",barberId) : query).range(offset, offset+pageSize-1);
@@ -391,7 +419,7 @@ async function renderAdminReports(view="reports", target){
       html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>VENDAS AVULSAS DE PRODUTOS</h3><p class="muted">'+standaloneSales.length+' venda(s) no período</p></div><strong>'+money(standaloneTotal)+'</strong></div>'+
         (standaloneSales.length ? '<div class="admin-history-records">'+standaloneSales.slice(0,adminHistoryLimit).map(sale=>
           '<article class="admin-history-record admin-standalone-sale"><div class="admin-history-row"><strong>Produto</strong><div><strong>'+safe(sale.customer_name)+'</strong><small>'+safe(formatDateTime(sale.created_at))+' • '+safe(barberById[sale.barber_id]||adminOwnerName())+'</small></div>'+
-          '<strong>Total '+money(Number(sale.total_amount))+'</strong><span>'+safe(barberPaymentLabels[sale.payment_method]||sale.payment_method)+'</span></div>'+
+          '<strong>Total '+money(Number(sale.total_amount))+'</strong><span>'+safe(barberPaymentLabels[sale.payment_method]||sale.payment_method)+'</span>'+(sale.settlement_id?'<small>Comissão já quitada</small>':'<button type="button" class="btn btn-secondary" data-edit-product-sale="'+safe(sale.id)+'">Editar barbeiro</button>')+'</div>'+
           '<div class="admin-history-details"><div><ul class="admin-history-items" aria-label="Produtos vendidos">'+
           renderHistoryItem(sale.product_name, sale.total_amount, Number(sale.quantity)+'× ')+
           '</ul>'+(sale.product_code?'<small>Código '+safe(sale.product_code)+'</small>':'')+'</div></div></article>'
@@ -448,6 +476,10 @@ async function renderAdminReports(view="reports", target){
       if(row) openCompletedAppointmentEditor(row, itemsByQueue[id] || [], productItemsByQueue[id] || [],
         paymentLinesByQueue[id] || [], () => renderAdminReports(view,embedded));
     });
+     target.querySelectorAll("[data-edit-product-sale]").forEach(button=>button.onclick=()=>{
+       const sale=standaloneSales.find(entry=>entry.id===button.dataset.editProductSale);
+       if(sale) openStandaloneProductSaleEditor(sale,barberResult.data||[],()=>renderAdminReports(view,embedded));
+     });
     const filter = target.querySelector("#report-filter");
     filter.querySelector("#report-period").addEventListener("change",function(){
       const custom=this.value==="custom";
