@@ -1,4 +1,4 @@
-create or replace function public.lacorte_edit_product_sale_barber(
+create or replace function private.lacorte_edit_product_sale_barber(
   p_sale_id uuid,
   p_barber_id text
 ) returns jsonb
@@ -54,6 +54,20 @@ begin
     'commission_percent',v_rate
   );
 end;
+$$;
+
+revoke all on function private.lacorte_edit_product_sale_barber(uuid,text) from public, anon;
+grant execute on function private.lacorte_edit_product_sale_barber(uuid,text) to authenticated;
+
+create or replace function public.lacorte_edit_product_sale_barber(
+  p_sale_id uuid,
+  p_barber_id text
+) returns jsonb
+language sql
+security invoker
+set search_path=''
+as $$
+  select private.lacorte_edit_product_sale_barber(p_sale_id,p_barber_id);
 $$;
 
 revoke all on function public.lacorte_edit_product_sale_barber(uuid,text) from public, anon;
