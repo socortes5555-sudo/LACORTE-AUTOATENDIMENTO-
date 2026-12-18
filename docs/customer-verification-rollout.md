@@ -1,10 +1,10 @@
 # Implantação segura da confirmação de clientes
 
-## Estado verificado em 26/11/2026
+## Estado verificado em 18/12/2026
 
-- A Edge Function `lacorte-kiosk` em produção está na versão 12 e ainda implementa cadastro e identificação sem OTP (ações `register` e `identify`).
-- O PR [#19](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/pull/19) contém a implementação de OTP por e-mail. A CI do commit atual concluiu com sucesso (execução [45669893158](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/actions/runs/45669893158)), mas o PR permanece aberto e não foi publicado.
-- **Compatibilidade pendente no PR #19:** a tela de cliente recorrente atualmente pede o e-mail, substituindo a busca existente por nome completo ou telefone. Isso não atende ao requisito da LaCorte. Antes de incorporar OTP, a tela deve continuar aceitando nome ou telefone e o servidor deve resolver o cadastro e enviar o código ao e-mail já vinculado, sem revelar o endereço completo ao navegador.
+- A versão numérica atualmente publicada da Edge Function `lacorte-kiosk` não foi confirmada nesta revisão. O README da `main` também contém uma referência antiga à versão 12; não use esse número como prova do estado remoto. Antes de qualquer ativação, consultar o painel/registro de deploy do Supabase e confirmar as ações efetivamente disponíveis.
+- O PR [#19](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/pull/19) permanece aberto e contém a implementação de OTP por e-mail. A descrição atual do PR informa busca recorrente por nome/telefone e envio ao e-mail já vinculado. A execução de CI citada no texto original é histórica; consultar a CI do head atual do PR antes de aprovar ou integrar.
+- **Compatibilidade da busca recorrente:** a descrição atual do PR #19 informa que o cliente continua localizando o cadastro por nome completo ou telefone com DDD. A branch `automation/customer-email-otp-20261125` contém `tests/customer-return-identifier.test.mjs`, que verifica o campo `customer-identifier`, o texto de busca por nome/celular e o envio de `identifier` ao endpoint. Essa inspeção confirma a intenção da interface, mas não substitui a execução da suíte completa nem a revisão de ponta a ponta do fluxo no backend. Antes de integrar, executar esse teste na branch efetivamente vinculada ao PR e revisar o diff completo contra a `main` atual.
 - Se houver nomes iguais, orientar o cliente a usar o telefone. Se o cadastro antigo não tiver e-mail vinculado, manter uma opção separada de vinculação: o cliente informa um e-mail que controla, confirma o OTP e depois comprova os dados exatos do cadastro antigo. Não permitir que o cliente escolha outro cadastro apenas por conhecer o nome.
 - O teste `tests/customer-return-identifier.test.mjs` protege a entrada por nome/telefone e deve passar na versão OTP final.
 - A migração aditiva `20261123181605_customer_email_otp_unique_index` consta no histórico do banco.
