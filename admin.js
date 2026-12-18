@@ -664,7 +664,7 @@ async function renderAdminManagement(view=adminView, target){
           html += '<article class="lacorte-team-card"><div class="lacorte-team-card-head"><strong>' + safe(b.name) + '</strong><span>Administrador</span></div><p class="muted">Conta do proprietário protegida.</p></article>';
           return;
         }
-        html += '<article class="lacorte-team-card"><div class="lacorte-team-card-head"><strong>' + safe(b.name) + '</strong><span>' + (b.active ? 'Ativo' : 'Inativo') + '</span></div><div class="lacorte-team-actions"><button class="btn btn-secondary" type="button" data-edit-barber="' + safe(b.id) + '" aria-expanded="false">EDITAR</button><button class="btn btn-secondary" type="button" data-delete-barber="' + safe(b.id) + '">EXCLUIR BARBEIRO</button><button class="btn btn-secondary" type="button" data-resend-barber="' + safe(b.id) + '">REENVIAR CONVITE</button></div><form class="admin-form lacorte-team-compact" data-barber-form="' + safe(b.id) + '" hidden><label>Nome<input name="first_name" required value="' + safe(b.first_name || b.name.split(" ")[0]) + '"></label><label>Sobrenome<input name="last_name" required value="' + safe(b.last_name || b.name.split(" ").slice(1).join(" ")) + '"></label><label>Idade<input name="age" type="number" min="16" max="110" required value="' + safe(b.age || "") + '"></label><label>E-mail<input type="email" readonly value="' + safe(b.email || "") + '"></label><label class="admin-check"><input name="active" type="checkbox" ' + (b.active ? 'checked' : '') + '> Profissional ativo</label><button class="btn btn-primary" type="submit">SALVAR ALTERAÇÕES</button></form></article>';
+        html += '<article class="lacorte-team-card"><div class="lacorte-team-card-head"><strong>' + safe(b.name) + '</strong><span>' + (b.active ? 'Ativo' : 'Inativo') + '</span></div><div class="lacorte-team-actions"><button class="btn btn-secondary" type="button" data-edit-barber="' + safe(b.id) + '" aria-expanded="false">EDITAR</button><button class="btn btn-secondary" type="button" data-delete-barber="' + safe(b.id) + '">EXCLUIR BARBEIRO</button><button class="btn btn-secondary" type="button" data-resend-barber="' + safe(b.id) + '">REENVIAR CONVITE</button></div><form class="admin-form lacorte-team-compact" data-barber-form="' + safe(b.id) + '" hidden><label>Nome<input name="first_name" required value="' + safe(b.first_name || b.name.split(" ")[0]) + '"></label><label>Sobrenome<input name="last_name" required value="' + safe(b.last_name || b.name.split(" ").slice(1).join(" ")) + '"></label><label>Idade<input name="age" type="number" min="16" max="110" required value="' + safe(b.age || "") + '"></label><label>E-mail<input type="email" readonly value="' + safe(b.email || "") + '"></label><label>Comissão sobre serviços (%)<input name="commission_percent" type="number" min="0" max="100" step="0.01" required value="' + Number(b.commission_percent ?? 50) + '"></label><small class="muted">Aplicada aos próximos serviços concluídos deste profissional.</small><label class="admin-check"><input name="active" type="checkbox" ' + (b.active ? 'checked' : '') + '> Profissional ativo</label><button class="btn btn-primary" type="submit">SALVAR ALTERAÇÕES</button></form></article>';
       });
       if(!barberRows.length) html += '<p class="muted">Nenhum profissional cadastrado.</p>';
       html += '</div></div></section></div>';
@@ -766,7 +766,11 @@ async function renderAdminManagement(view=adminView, target){
         const button=form.querySelector('button[type="submit"]');
         button.disabled=true;
         try {
+          const commissionPercent=Number(fd.get("commission_percent"));
+          if(!Number.isFinite(commissionPercent)||commissionPercent<0||commissionPercent>100)throw new Error("A comissão de serviços deve ficar entre 0 e 100.");
           const data=await runAdminTeamAction({action:"update",id:form.dataset.barberForm,first_name:String(fd.get("first_name")||"").trim(),last_name:String(fd.get("last_name")||"").trim(),age:Number(fd.get("age")),active:fd.get("active")==="on"});
+          const commissionResult=await db.rpc("lacorte_admin_update_barber_service_commission",{p_barber_id:form.dataset.barberForm,p_commission_percent:commissionPercent});
+          if(commissionResult.error)throw commissionResult.error;
           if(target.isConnected)await renderAdminManagement(view,embedded);
           alert(data.message);
         } catch(error) { alert(error.message); }
@@ -862,12 +866,12 @@ function inventoryStockFields(product){
 
 function inventoryProductFields(product){
   return '<div class="inventory-fields"><label>Nome do produto<input name="name" maxlength="100" required placeholder="Ex.: Pomada modeladora" value="'+safe(product?.name || '')+'"></label>'+
-    '<label>Preço de venda (R$)<input name="price" type="number" min="0" step="0.01" max="99999999.99" required placeholder="0,00" value="'+(product?Number(product.price).toFixed(2):'')+'"></label></div>'+
+    '<label>Preço de venda (R$)<input name="price" type="number" min="0" step="0.01" max="99999999.99" required placeholder="0,00" value="'+(product?Number(product.price).toFixed(2):'')+'"></label>'+
+    '<label>Comissão padrão do produto (%)<input name="commission_percent" type="number" min="0" max="100" step="0.01" required value="'+Number(product?.commission_percent ?? 0)+'"></label></div>'+
     productPhotoField(product)+
     (!product?'<fieldset><legend>Estoque inicial</legend>'+inventoryStockFields()+'</fieldset>':'')+
     '<details class="inventory-optional"><summary>Mais informações</summary><div class="inventory-fields">'+
-    '<label>Código do produto<input name="sku" maxlength="40" placeholder="Opcional" value="'+safe(product?.sku || '')+'"></label>'+
-    '<label>Comissão padrão (%)<input name="commission_percent" type="number" min="0" max="100" step="0.01" required value="'+Number(product?.commission_percent ?? 0)+'"></label></div>'+
+    '<label>Código do produto<input name="sku" maxlength="40" placeholder="Opcional" value="'+safe(product?.sku || '')+'"></label></div>'+
     '<label>Descrição<textarea name="description" maxlength="240" rows="2" placeholder="Opcional">'+safe(product?.description || '')+'</textarea></label></details>'+
     (product?'<label class="inventory-active"><input name="active" type="checkbox" '+(product.active?'checked':'')+'> Disponível para venda</label>':'');
 }
@@ -935,7 +939,7 @@ async function renderAdminProducts(target){
         const tone=!product.active?'inactive':low(product)?'low':'ok';
         return '<article class="inventory-card"><div class="inventory-card-top"><div class="inventory-photo">'+photo+'</div>'+
           '<div><h4>'+safe(product.name)+'</h4>'+(product.sku?'<small>Cód. '+safe(product.sku)+'</small>':'')+
-          '<strong class="inventory-price">'+money(Number(product.price))+'</strong></div></div>'+
+          '<strong class="inventory-price">'+money(Number(product.price))+'</strong><small>Comissão: '+Number(product.commission_percent||0)+'%</small></div></div>'+
           '<div class="inventory-card-stock"><span><strong>'+Number(product.stock_quantity)+'</strong> un. em estoque</span>'+
           '<span class="inventory-badge inventory-badge-'+tone+'">'+status+'</span></div>'+
           '<div class="inventory-card-actions"><button type="button" class="btn btn-outline" data-inventory-edit="'+safe(product.id)+'" aria-label="Editar '+safe(product.name)+'">Editar produto</button>'+
