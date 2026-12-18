@@ -68,6 +68,7 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
   overlay.innerHTML = `<form class="payment-dialog admin-form" role="dialog" aria-modal="true" aria-labelledby="completed-edit-title">
     <h3 id="completed-edit-title">Editar atendimento #${Number(queueTicketNumber(row))}</h3>
     <fieldset disabled data-edit-fields>
+      <label>Barbeiro responsável<select name="barber" required data-edit-barber></select></label>
       <legend>Serviços</legend><div data-edit-services></div>
       <button type="button" class="btn btn-secondary" data-add-service>Adicionar serviço</button>
       <p data-product-total></p>
@@ -124,6 +125,13 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
     if(result.error) throw result.error;
     if(!overlay.isConnected) return;
     const catalog = result.data || [];
+    const barberResult = await db.from("barbers").select("id,name,active").order("name");
+    if(barberResult.error) throw barberResult.error;
+    const barberSelect = form.querySelector("[data-edit-barber]");
+    const availableBarbers = (barberResult.data || []).filter(barber => barber.active || barber.id === row.barber_id);
+    barberSelect.innerHTML = availableBarbers.map(barber => `<option value="${safe(barber.id)}">${safe(barber.name)}${barber.active ? "" : " (inativo — atual)"}</option>`).join("");
+    if(!availableBarbers.some(barber => barber.id === row.barber_id)) throw new Error("O barbeiro atual não foi encontrado.");
+    barberSelect.value = row.barber_id;
     function addService(item){
       const line = document.createElement("div");
       line.dataset.itemId = item?.id || "";
@@ -173,7 +181,8 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
     try {
       const result = await db.rpc("lacorte_edit_completed_appointment", {
         p_queue_id:row.id, p_expected_edit:row.completed_edited_at,
-        p_services:serviceLines, p_discount:cents(discount.value)/100, p_payments:paymentLines
+        p_services:serviceLines, p_discount:cents(discount.value)/100, p_payments:paymentLines,
+        p_barber_id:barberSelect.value
       });
       if(result.error) throw result.error;
       close();
