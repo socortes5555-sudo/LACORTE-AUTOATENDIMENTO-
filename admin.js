@@ -99,6 +99,8 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
       <label>Barbeiro responsável<select name="barber" required data-edit-barber></select></label>
       <legend>Serviços</legend><div data-edit-services></div>
       <button type="button" class="btn btn-secondary" data-add-service>Adicionar serviço</button>
+      <legend>Produtos</legend><div data-edit-products></div>
+      <button type="button" class="btn btn-secondary" data-add-product>Adicionar produto</button>
       <p data-product-total></p>
       <label>Desconto (R$)<input name="discount" type="number" min="0" max="99999999.99" step="0.01" required></label>
       <p>Total do atendimento <strong data-edit-total></strong></p>
@@ -129,8 +131,10 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
     if(!event.shiftKey && document.activeElement === last){ event.preventDefault(); first.focus(); }
   });
   const cents = value => Math.round((Number(value) || 0) * 100);
-  const productCents = products.reduce((sum, item) => sum + cents(item.line_total), 0);
-  if(products.length) form.querySelector("[data-product-total]").textContent = "Produtos na comanda: " + money(productCents / 100);
+  const existingProductCents = products.reduce((sum, item) => sum + cents(item.line_total), 0);
+  const productLines = form.querySelector("[data-edit-products]");
+  let addedProducts = [];
+  if(products.length) form.querySelector("[data-product-total]").textContent = "Produtos já lançados: " + money(existingProductCents / 100);
   const discount = form.elements.discount;
   discount.value = Number(row.discount_amount || 0).toFixed(2);
   const methods = ["pix","dinheiro","debito","credito"];
@@ -144,7 +148,8 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
 
   const updateTotal = () => {
     const serviceCents = [...services.querySelectorAll("input")].reduce((sum, input) => sum + cents(input.value), 0);
-    const total = serviceCents + productCents - cents(discount.value);
+    const addedProductCents = [...productLines.querySelectorAll("[data-product-line]")].reduce((sum,line)=>sum+cents(line.querySelector("[data-product-quantity]").value)*cents(line.querySelector("[data-product-select]").selectedOptions[0]?.dataset.price||0)/100,0);
+    const total = serviceCents + existingProductCents + addedProductCents - cents(discount.value);
     form.querySelector("[data-edit-total]").textContent = money(total / 100);
     return total;
   };
@@ -154,6 +159,9 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
     if(result.error) throw result.error;
     if(!overlay.isConnected) return;
     const catalog = result.data || [];
+    const productResult = await db.from("lacorte_products").select("id,name,sku,price,stock_quantity").eq("active",true).gt("stock_quantity",0).order("name");
+    if(productResult.error) throw productResult.error;
+    const productCatalog = productResult.data || [];
     const barberResult = await db.from("barbers").select("id,name,active").order("name");
     if(barberResult.error) throw barberResult.error;
     barberSelect = form.querySelector("[data-edit-barber]");
@@ -185,6 +193,28 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
     const addButton = form.querySelector("[data-add-service]");
     items.forEach(addService);
     addButton.onclick = () => addService().focus();
+    const addProductButton = form.querySelector("[data-add-product]");
+    function addProduct(){
+      if(!productCatalog.length){ errorMessage.textContent="Não há produtos ativos com estoque disponível."; return; }
+      const line=document.createElement("div");
+      line.dataset.productLine="true";
+      line.innerHTML=`<label>Produto<select data-product-select required><option value="">Selecione um produto</option>${productCatalog.map(p=>`<option value="${safe(p.id)}" data-price="${Number(p.price)}" data-stock="${Number(p.stock_quantity)}">${safe(p.name)} — ${safe(p.sku||"sem código")} (estoque: ${Number(p.stock_quantity)})</option>`).join("")}</select></label>
+        <label>Quantidade<input data-product-quantity type="number" min="1" max="99" step="1" value="1" required></label>
+        <span data-product-line-total></span><button type="button" class="btn btn-secondary">Remover produto</button>`;
+      const select=line.querySelector("[data-product-select]");
+      const quantity=line.querySelector("[data-product-quantity]");
+      const recalc=()=>{
+        const option=select.selectedOptions[0], price=Number(option?.dataset.price||0), stock=Number(option?.dataset.stock||0);
+        quantity.max=String(Math.min(99,stock));
+        if(Number(quantity.value)>stock) quantity.value=String(stock);
+        line.querySelector("[data-product-line-total]").textContent=option?.value?money(price*Math.max(1,Number(quantity.value)||1)):"";
+        updateTotal();
+      };
+      select.onchange=recalc; quantity.oninput=recalc;
+      line.querySelector("button").onclick=()=>{line.remove();updateTotal();};
+      productLines.append(line); select.focus();
+    }
+    addProductButton.onclick=addProduct;
     updateTotal();
     fields.disabled = save.disabled = false;
   } catch(error){
@@ -205,15 +235,38 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
       service_id:line.querySelector("select").value,
       price:cents(line.querySelector("input").value)/100
     }));
+    const newProductLines=[...productLines.querySelectorAll("[data-product-line]")].map(line=>({
+      product_id:line.querySelector("[data-product-select]").value,
+      quantity:Number(line.querySelector("[data-product-quantity]").value),
+      unit_price:Number(line.querySelector("[data-product-select]").selectedOptions[0]?.dataset.price||0)
+    }));
     fields.disabled = save.disabled = back.disabled = true;
     errorMessage.textContent = "";
     try {
+      let editPayments=paymentLines;
+      if(newProductLines.length){
+        const addCents=newProductLines.reduce((sum,p)=>sum+cents(p.unit_price)*p.quantity,0);
+        const baseCents=updateTotal()-addCents;
+        const finalCents=paymentLines.reduce((sum,p)=>sum+cents(p.amount),0);
+        let remaining=baseCents;
+        editPayments=paymentLines.map((p,index)=>{
+          const amount=index===paymentLines.length-1?remaining:Math.floor(cents(p.amount)*baseCents/Math.max(1,finalCents));
+          remaining-=amount;
+          return {method:p.method,amount:amount/100};
+        }).filter(p=>p.amount>0);
+      }
       const result = await db.rpc("lacorte_edit_completed_appointment", {
         p_queue_id:row.id, p_expected_edit:row.completed_edited_at,
-        p_services:serviceLines, p_discount:cents(discount.value)/100, p_payments:paymentLines,
+        p_services:serviceLines, p_discount:cents(discount.value)/100, p_payments:editPayments,
         p_barber_id:barberSelect.value
       });
       if(result.error) throw result.error;
+      if(newProductLines.length){
+        const productSave=await db.rpc("lacorte_add_products_to_completed_appointment",{
+          p_queue_id:row.id,p_products:newProductLines,p_payments:paymentLines
+        });
+        if(productSave.error) throw productSave.error;
+      }
       close();
       refresh();
     } catch(error){
