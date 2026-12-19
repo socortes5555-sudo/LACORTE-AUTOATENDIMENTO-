@@ -14,15 +14,14 @@ test('relatórios consultam os snapshots históricos dos produtos vendidos', () 
   assert.match(admin, /productItemsByQueue/);
 });
 
-test('faturamento de produtos é separado de serviços e respeita o desconto do atendimento', () => {
+test('faturamento dos atendimentos permanece unificado e os produtos mantêm o rateio interno', () => {
   assert.match(helper, /row\.gross_amount \?\? row\.total_amount/);
   assert.match(helper, /row\.discount_amount/);
   assert.match(helper, /item\.line_total/);
   assert.match(helper, /netFactor/);
-  assert.match(admin, /serviceGrossRevenue/);
-  assert.match(admin, /serviceNetRevenue/);
-  assert.match(admin, /productSales\.gross/);
-  assert.match(admin, /productSales\.net/);
+  assert.match(admin, /grossRevenue/);
+  assert.match(admin, /revenue/);
+  assert.doesNotMatch(admin, /serviceGrossRevenue|serviceNetRevenue/);
 });
 
 test('os relatórios usam nome, preço e quantidade históricos, sem consultar o catálogo atual', () => {
