@@ -739,7 +739,7 @@ function openProductSaleDialog(trigger){
     <h3 id="product-sale-title">Venda avulsa de produto</h3>
     <form>
       <fieldset data-sale-fields>
-        <label>Nome ou telefone do cliente<input name="customer_search" type="search" maxlength="120" autocomplete="off"></label>
+        <label>Nome ou telefone do cliente (opcional)<input name="customer_search" type="search" maxlength="120" autocomplete="off" placeholder="Deixe em branco se não quiser informar"></label>
         <button type="button" class="btn btn-secondary" data-find-customer>Buscar cliente</button>
         <p role="status" data-customer-status></p><div data-customer-results></div>
         <label>Nome do produto<input name="product_search" type="search" maxlength="100" placeholder="Ex.: Gel Cera" autocomplete="off" required></label>
@@ -783,7 +783,7 @@ function openProductSaleDialog(trigger){
     commission.hidden=!canBarberSellProducts();
     commission.textContent='Sua comissão (5%): '+money(Math.round(total*5)/100);
     fields.disabled=busy||Boolean(pending);
-    submit.disabled=busy||(!pending&&(!customer||!product||!Number.isInteger(quantity)||quantity<1||quantity>available||!form.elements.payment.value));
+    submit.disabled=busy||(!pending&&(!product||!Number.isInteger(quantity)||quantity<1||quantity>available||!form.elements.payment.value));
     submit.textContent=pending&&!busy?'Tentar confirmar venda':'Registrar venda';
     close.disabled=busy||Boolean(pending);
   }
@@ -886,7 +886,7 @@ function openProductSaleDialog(trigger){
       const date=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
       for(const sale of result.data){
         const row=document.createElement('li');
-        row.textContent=date.format(new Date(sale.created_at))+' • '+sale.customer_name+' • '+sale.quantity+'× '+sale.product_name+' • '+money(Number(sale.total_amount))+' • '+barberPaymentLabels[sale.payment_method];
+        row.textContent=date.format(new Date(sale.created_at))+' • '+(sale.customer_name||'Cliente não informado')+' • '+sale.quantity+'× '+sale.product_name+' • '+money(Number(sale.total_amount))+' • '+barberPaymentLabels[sale.payment_method];
         list.append(row);
       }
       if(result.data.length) return;
@@ -904,7 +904,7 @@ function openProductSaleDialog(trigger){
     event.preventDefault();
     if(submit.disabled) return;
     const payload=pending||{
-      p_request_id:crypto.randomUUID(),p_customer_id:customer.customer_id,p_product_id:product.id,
+      p_request_id:crypto.randomUUID(),p_customer_id:customer?.customer_id||null,p_product_id:product.id,
       p_quantity:Number(form.elements.quantity.value),p_unit_price:Number(product.price),p_payment_method:form.elements.payment.value
     };
     busy=true;
