@@ -966,14 +966,28 @@ async function openWalkInDialog(refresh){
     cpf.after(toggle);drawEye();
     form.addEventListener('change',e=>{if(e.target.name==='customer_mode'||e.target.name==='anonymous'){cpf.type='password';drawEye();}});
   }
-  let busy=false,selectedCustomer=null,searchSequence=0,searchTimer,catalog=[];
+  let busy=false,selectedCustomer=null,searchSequence=0,searchTimer,catalog=[],customerPlan=null,planAvailableCount=0;
   const requestId=crypto.randomUUID();
   const anonymous=form.elements.anonymous;
   const searchInput=form.elements.search_customer,searchButton=form.querySelector('[data-search-customer]'),searchStatus=form.querySelector('[data-search-status]'),searchResults=form.querySelector('[data-search-results]');
   const planStatus=form.querySelector('[data-plan-status]');
   const existingMode=()=>!anonymous.checked&&form.elements.customer_mode.value==='existing';
   const selected=()=>Array.from(form.querySelectorAll('[name=service]:checked')).map(i=>i.value);
-  const update=()=>{const ids=selected();form.querySelector('[data-total]').textContent='Total: '+money(catalog.filter(s=>ids.includes(s.id)).reduce((sum,s)=>sum+Number(s.price),0));submit.disabled=busy||!ids.length||(existingMode()&&!selectedCustomer);};
+  const update=()=>{
+    const ids=selected();
+    const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+    const planUsable=!!customerPlan&&customerPlan.status==='active'&&customerPlan.expires_at>=today&&Number(customerPlan.included_cuts)>Number(customerPlan.used_cuts)&&planAvailableCount>0;
+    const coveredId=planUsable&&customerPlan.included_service_id&&ids.includes(customerPlan.included_service_id)?customerPlan.included_service_id:null;
+    const total=catalog.filter(s=>ids.includes(s.id)).reduce((sum,s)=>sum+(s.id===coveredId?0:Number(s.price)),0);
+    form.querySelector('[data-total]').textContent='Total: '+money(total)+(coveredId?' • '+(catalog.find(s=>s.id===coveredId)?.name||'Serviço')+' coberto pelo plano':'');
+    form.querySelectorAll('[data-price-for]').forEach(el=>{
+      const item=catalog.find(s=>s.id===el.dataset.priceFor);
+      const isCovered=!!coveredId&&el.dataset.priceFor===coveredId;
+      el.textContent=isCovered?'PLANO • '+money(0):money(Number(item?.price||0));
+      el.classList.toggle('plan-covered-price',isCovered);
+    });
+    submit.disabled=busy||!ids.length||(existingMode()&&!selectedCustomer);
+  };
   function syncMode(){
     const enabled=anonymous.checked,existing=existingMode(),isNew=!enabled&&!existing;
     form.querySelector('[data-customer-mode]').hidden=enabled;form.querySelector('[data-person]').hidden=!isNew;form.querySelector('[data-existing]').hidden=!existing;form.querySelector('[data-anonymous-note]').hidden=!enabled;
@@ -984,13 +998,13 @@ async function openWalkInDialog(refresh){
     searchInput.disabled=!existing||busy;searchButton.disabled=!existing||busy;
     submit.textContent=enabled?'Registrar serviço':'Adicionar à fila';update();
   }
-  function clearSearch(){searchSequence++;clearTimeout(searchTimer);selectedCustomer=null;searchResults.replaceChildren();planStatus.hidden=true;planStatus.textContent='';update();}
+  function clearSearch(){searchSequence++;clearTimeout(searchTimer);selectedCustomer=null;customerPlan=null;planAvailableCount=0;searchResults.replaceChildren();planStatus.hidden=true;planStatus.textContent='';update();}
   async function showCustomerPlan(customerId,sequence){
     if(state.role!=='admin'&&state.role!=='barber')return;
     planStatus.hidden=false;planStatus.textContent='Consultando plano do cliente...';
     try{
       const result=await db.from('lacorte_customer_plans')
-        .select('plan_name,included_cuts,used_cuts,expires_at,status')
+        .select('id,plan_name,included_cuts,used_cuts,expires_at,status,included_service_id')
         .eq('customer_id',customerId)
         .in('status',['active','exhausted','expired','suspended'])
         .order('created_at',{ascending:false})
@@ -998,12 +1012,20 @@ async function openWalkInDialog(refresh){
       if(sequence!==searchSequence||!overlay.isConnected)return;
       if(result.error)throw result.error;
       const plan=(result.data||[])[0];
-      if(!plan){planStatus.textContent='Este cliente não possui plano cadastrado.';return;}
+      customerPlan=plan||null;planAvailableCount=0;
+      if(!plan){planStatus.textContent='Este cliente não possui plano cadastrado.';update();return;}
       const remaining=Math.max(0,Number(plan.included_cuts||0)-Number(plan.used_cuts||0));
+      if(plan.included_service_id){
+        const reserved=await db.from('lacorte_plan_cut_reservations').select('id',{count:'exact',head:true}).eq('customer_plan_id',plan.id).eq('status','reserved');
+        if(sequence!==searchSequence||!overlay.isConnected)return;
+        if(!reserved.error)planAvailableCount=Math.max(0,remaining-Number(reserved.count||0));
+      }
+      const service=catalog.find(item=>item.id===plan.included_service_id);
+      const serviceName=service?.name||'serviço contratado';
       const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
       const expired=plan.expires_at&&plan.expires_at<today;
       if(plan.status==='active'&&!expired&&remaining>0){
-        planStatus.textContent='PLANO ATIVO: '+plan.plan_name+' • '+remaining+' serviço(s) restante(s) de '+Number(plan.included_cuts||0)+'. Válido até '+plan.expires_at+'.';
+        planStatus.textContent='PLANO ATIVO: '+plan.plan_name+' • Benefício: '+(plan.included_service_id?serviceName:'serviço ainda não definido')+' • '+remaining+' restante(s) de '+Number(plan.included_cuts||0)+'.'+(plan.included_service_id&&planAvailableCount===0?' Sem saldo disponível no momento.':'')+' Válido até '+plan.expires_at+'.';
       }else if(plan.status==='suspended'){
         planStatus.textContent='PLANO SUSPENSO: '+plan.plan_name+'.';
       }else if(expired||plan.status==='expired'){
@@ -1012,8 +1034,9 @@ async function openWalkInDialog(refresh){
         planStatus.textContent='PLANO ESGOTADO: '+plan.plan_name+' • 0 serviço(s) restante(s).';
       }
     }catch(err){
-      if(sequence===searchSequence&&overlay.isConnected)planStatus.textContent='Não foi possível consultar o plano: '+err.message;
+      if(sequence===searchSequence&&overlay.isConnected){customerPlan=null;planAvailableCount=0;planStatus.textContent='Não foi possível consultar o plano: '+err.message;update();}
     }
+    update();
   }
   async function searchCustomer(){
     clearSearch();if(!overlay.isConnected||!existingMode()||busy)return;
