@@ -2485,11 +2485,11 @@ async function renderAdminOverview(){
   const rows=financialRows.filter(row=>selected==='all'||row.barber_id===selected);
   const totals=adminOverviewTotals(rows);const payments={pix:0,dinheiro:0,credito:0,debito:0,outros:0};
   const normalizeOverviewPaymentMethod=value=>{
-   const method=String(value??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase().replace(/[\\s_-]+/g,'');
+   const method=String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/[\s_-]+/g,'');
    if(['pix'].includes(method))return 'pix';
    if(['dinheiro','cash','especie'].includes(method))return 'dinheiro';
-   if(['credito','credit','cartao credito','cartãocredito','creditcard'].includes(method))return 'credito';
-   if(['debito','debit','cartao debito','cartãodebito','debitcard'].includes(method))return 'debito';
+   if(['credito','credit','cartaocredito','creditcard'].includes(method))return 'credito';
+   if(['debito','debit','cartaodebito','debitcard'].includes(method))return 'debito';
    if(['outro','outros'].includes(method))return 'outros';
    return 'outros';
   };
