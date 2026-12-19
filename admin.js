@@ -1479,7 +1479,7 @@ async function renderAdminPlans(target){
       db.from("lacorte_customer_plans").select("*").order("created_at", {ascending:false}),
       db.from("services").select("id,name,price").eq("active",true).order("name")
     ]);
-    results.forEach(function(r){ if(r.error) throw new Error(r.error.message); });
+    const queryErrors = results.map((r,i)=>r.error ? ["planos","clientes","assinaturas","serviços"][i]+": "+r.error.message : "").filter(Boolean);
     const rows = results[0].data || [];
     const customers = results[1].data || [];
     const subscriptions = results[2].data || [];
@@ -1501,7 +1501,7 @@ async function renderAdminPlans(target){
     }
     const customerById = {};
     customers.forEach(function(c){ customerById[c.id] = c; });
-    let html = "";
+    let html = queryErrors.length ? '<section class="summary admin-error"><strong>Alguns dados dos planos não carregaram.</strong><p>'+safe(queryErrors.join(" • "))+'</p><p>As opções de gestão continuam disponíveis; tente atualizar a tela após corrigir a consulta.</p></section>' : "";
     const sevenDaysDate = new Date();
     sevenDaysDate.setDate(sevenDaysDate.getDate()+7);
     const sevenDaysString = localDateString(sevenDaysDate);
