@@ -2466,15 +2466,33 @@ async function renderAdminOverview(){
   adminOverviewPeriod??=loadAdminDisplaySettings().period||'month';
   const period=adminOverviewPeriod,selected=adminOverviewBarber,today=localQueueDate();
   const range=period==='custom'?adminOverviewCustomRange:reportDateRange(period);
-  const [allRows,queueRows,teamResult,standaloneSales]=await Promise.all([loadOverviewRows(range.start,range.end),loadQueueRows(),db.from('barbers').select('id,name,active,commission_percent,product_sales_enabled').order('id'),loadStandaloneProductSales(range)]);
+  const planStart=range.start+'T00:00:00-03:00',planEnd=reportShiftDate(range.end,1)+'T00:00:00-03:00';
+  const [allRows,queueRows,teamResult,standaloneSales,planResult]=await Promise.all([
+   loadOverviewRows(range.start,range.end),loadQueueRows(),
+   db.from('barbers').select('id,name,active,commission_percent,product_sales_enabled').order('id'),
+   loadStandaloneProductSales(range),
+   db.from('lacorte_customer_plans').select('id,customer_id,monthly_price,paid_at,payment_method').not('paid_at','is',null).gte('paid_at',planStart).lt('paid_at',planEnd)
+  ]);
+  if(planResult.error)throw planResult.error;
   const saleRows=standaloneSales.map(sale=>({...sale,barber_id:sale.barber_id||'barbeiro-1',queue_date:productSaleDay.format(new Date(sale.created_at)),status:'completed'}));
-  const financialRows=[...allRows,...saleRows];
+  const planRows=(planResult.data||[]).map(sale=>{
+   const day=productSaleDay.format(new Date(sale.paid_at));
+   const matching=allRows.find(row=>row.status==='completed'&&row.customer_id===sale.customer_id&&row.queue_date===day);
+   return {...sale,barber_id:matching?.barber_id||'barbeiro-1',queue_date:day,total_amount:Number(sale.monthly_price||0),commission_amount:0,payment_method:sale.payment_method,status:'completed'};
+  });
+  const financialRows=[...allRows,...saleRows,...planRows];
   if(teamResult.error)throw teamResult.error;
   const rows=financialRows.filter(row=>selected==='all'||row.barber_id===selected);
   const totals=adminOverviewTotals(rows);const payments={pix:0,dinheiro:0,credito:0,debito:0,outros:0};
   const ids=allRows.filter(row=>row.status==='completed'&&(selected==='all'||row.barber_id===selected)).map(row=>row.id);
   const paymentLines=await loadAdminPaymentLines(ids);
-  totals.done.forEach(row=>{const lines=paymentLines[row.id];if(lines?.length){lines.forEach(line=>payments[Object.hasOwn(payments,line.payment_method)?line.payment_method:'outros']+=Number(line.amount||0));}else payments[Object.hasOwn(payments,row.payment_method)?row.payment_method:'outros']+=Number(row.total_amount||0);});
+  totals.done.forEach(row=>{
+   const lines=paymentLines[row.id];
+   if(lines?.length){lines.forEach(line=>payments[Object.hasOwn(payments,line.payment_method)?line.payment_method:'outros']+=Number(line.amount||0));}
+   else payments[Object.hasOwn(payments,row.payment_method)?row.payment_method:'outros']+=Number(row.total_amount||0);
+  });
+  saleRows.filter(row=>selected==='all'||row.barber_id===selected).forEach(row=>payments[Object.hasOwn(payments,row.payment_method)?row.payment_method:'outros']+=Number(row.total_amount||0));
+  planRows.filter(row=>selected==='all'||row.barber_id===selected).forEach(row=>payments[Object.hasOwn(payments,row.payment_method)?row.payment_method:'outros']+=Number(row.total_amount||0));
   if(!target.isConnected||period!==adminOverviewPeriod||selected!==adminOverviewBarber)return;
   const days=new Map();for(let day=range.start;day<=range.end;day=reportShiftDate(day,1))days.set(day,0);
   totals.done.forEach(row=>days.set(row.queue_date,(days.get(row.queue_date)||0)+Number(row.total_amount||0)));
