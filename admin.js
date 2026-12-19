@@ -1476,12 +1476,14 @@ async function renderAdminPlans(target){
     const results = await Promise.all([
       db.from("lacorte_plans").select("id,name,description,monthly_price,benefits,active").eq("active",true).order("created_at", {ascending:false}),
       db.from("customers").select("id,first_name,last_name,phone,email,deleted_at").order("first_name"),
-      db.from("lacorte_customer_plans").select("*").order("created_at", {ascending:false})
+      db.from("lacorte_customer_plans").select("*").order("created_at", {ascending:false}),
+      db.from("services").select("id,name,price").eq("active",true).order("name")
     ]);
     results.forEach(function(r){ if(r.error) throw new Error(r.error.message); });
     const rows = results[0].data || [];
     const customers = results[1].data || [];
     const subscriptions = results[2].data || [];
+    const services = results[3].data || [];
     const localDateString = function(date){
       return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
     };
@@ -1524,8 +1526,8 @@ async function renderAdminPlans(target){
         customers.filter(c=>!c.deleted_at).map(function(c){return '<option value="'+safe(c.id)+'">'+safe(c.first_name+' '+c.last_name)+' • '+safe(c.phone || c.email || '')+'</option>';}).join('') +
         '</select><label>Plano</label><select name="plan_id" required><option value="">Selecione o plano</option>' +
         rows.filter(function(p){return p.active;}).map(function(p){return '<option value="'+safe(p.id)+'">'+safe(p.name)+' • '+money(p.monthly_price)+'</option>';}).join('') +
-        '</select><label>Quantidade de serviços incluídos</label><input name="included_cuts" type="number" min="1" max="999" step="1" required value="1">' +
-        '<small class="muted">Quantidade de serviços que o cliente poderá utilizar nesta assinatura.</small>' +
+        '</select><label>Serviço incluído no plano</label><select name="included_service_id" required><option value="">Selecione o serviço contratado</option>' + services.map(function(s){return '<option value="'+safe(s.id)+'">'+safe(s.name)+' • '+money(Number(s.price))+'</option>';}).join('') + '</select><label>Quantidade de serviços incluídos</label><input name="included_cuts" type="number" min="1" max="999" step="1" required value="1">' +
+        '<small class="muted">O saldo será usado somente quando este serviço for finalizado.</small>' +
         '<label>Início da assinatura</label><input name="start_date" type="date" required value="'+dateValue(today)+'">' +
         '<label>Vencimento</label><input name="expires_at" type="date" required value="'+dateValue(nextMonth)+'">' +
         '<label>Pagamento confirmado por</label><select name="payment_method" required><option value="">Selecione</option><option>InfinitePay</option><option>Pix</option><option>Dinheiro</option><option value="Crédito">Cartão de crédito</option><option value="Débito">Cartão de débito</option><option>Cartão</option><option>Outro</option></select>' +
@@ -1552,7 +1554,7 @@ async function renderAdminPlans(target){
           : "";
       const searchText = [customerName,c.phone || "",c.email || "",sub.plan_name || "",statusLabel].join(" ").toLowerCase();
       const paidDate = sub.paid_at ? new Date(sub.paid_at).toLocaleString("pt-BR") : "Não informado";
-      html += '<article class="summary admin-item" data-subscription-history-card data-search="'+safe(searchText)+'"><h3>'+safe(sub.plan_name)+'</h3><p><strong>Cliente:</strong> '+safe(customerName)+'</p><p><strong>Telefone:</strong> '+safe(c.phone || "—")+'</p><p><strong>Período:</strong> '+safe(sub.start_date)+' até '+safe(sub.expires_at)+'</p>'+expiryNotice+'<p><strong>Cortes:</strong> '+Number(sub.used_cuts)+' usados • '+remaining+' restantes de '+Number(sub.included_cuts)+'</p><p><strong>Valor:</strong> '+money(sub.monthly_price)+' • <strong>Pagamento:</strong> '+safe(sub.payment_method || "—")+'</p><p><strong>Pagamento registrado:</strong> '+safe(paidDate)+'</p><p><strong>Status:</strong> '+safe(statusLabel)+'</p>';
+      html += '<article class="summary admin-item" data-subscription-history-card data-search="'+safe(searchText)+'"><h3>'+safe(sub.plan_name)+'</h3><p><strong>Cliente:</strong> '+safe(customerName)+'</p><p><strong>Telefone:</strong> '+safe(c.phone || "—")+'</p><p><strong>Serviço contratado:</strong> '+safe(services.find(function(s){return s.id===sub.included_service_id;})?.name || "Não definido")+'</p>'+(sub.included_service_id?'':'<label>Definir serviço contratado<select data-subscription-service="'+safe(sub.id)+'"><option value="">Selecione o serviço</option>'+services.map(function(s){return '<option value="'+safe(s.id)+'">'+safe(s.name)+' • '+money(Number(s.price))+'</option>';}).join('')+'</select></label><button type="button" class="btn btn-primary" data-save-subscription-service="'+safe(sub.id)+'">SALVAR SERVIÇO DO PLANO</button>')+'<p><strong>Período:</strong> '+safe(sub.start_date)+' até '+safe(sub.expires_at)+'</p>'+expiryNotice+'<p><strong>Serviços:</strong> '+Number(sub.used_cuts)+' usados • '+remaining+' restantes de '+Number(sub.included_cuts)+'</p><p><strong>Valor:</strong> '+money(sub.monthly_price)+' • <strong>Pagamento:</strong> '+safe(sub.payment_method || "—")+'</p><p><strong>Pagamento registrado:</strong> '+safe(paidDate)+'</p><p><strong>Status:</strong> '+safe(statusLabel)+'</p>';
       if(sub.notes) html += '<p><strong>Observação:</strong> '+safe(sub.notes)+'</p>';
       if(sub.status === "active") html += '<button class="btn btn-secondary" type="button" data-suspend-plan="'+safe(sub.id)+'">SUSPENDER ASSINATURA</button>';
       if(sub.status === "suspended") html += '<button class="btn btn-primary" type="button" data-reactivate-plan="'+safe(sub.id)+'">REATIVAR ASSINATURA</button>';
@@ -1613,7 +1615,8 @@ async function renderAdminPlans(target){
       const plan = rows.find(function(p){return p.id === String(fd.get("plan_id") || "");});
       const startDate = String(fd.get("start_date") || "");
       const expiresAt = String(fd.get("expires_at") || "");
-      if(!customerId || !plan || !startDate || !expiresAt || expiresAt < startDate) return alert("Confira cliente, plano e datas.");
+      if(!customerId || !plan || !includedServiceId || !services.some(function(s){return s.id===includedServiceId;}) || !startDate || !expiresAt || expiresAt < startDate) return alert("Confira cliente, plano, serviço contratado e datas.");
+      const includedServiceId = String(fd.get("included_service_id") || "");
       const includedCuts = Number(fd.get("included_cuts"));
       if(!Number.isInteger(includedCuts) || includedCuts < 1 || includedCuts > 999) return alert("Informe uma quantidade válida de serviços, entre 1 e 999.");
       const existing = await db.from("lacorte_customer_plans").select("id").eq("customer_id",customerId).eq("status","active").limit(1);
@@ -1621,13 +1624,24 @@ async function renderAdminPlans(target){
       if(existing.data && existing.data.length) return alert("Este cliente já possui uma assinatura ativa. Suspenda a anterior antes de ativar outra.");
       const saved = await db.from("lacorte_customer_plans").insert({
         customer_id:customerId,plan_id:plan.id,plan_name:plan.name,monthly_price:plan.monthly_price,
-        start_date:startDate,expires_at:expiresAt,included_cuts:includedCuts,used_cuts:0,status:"active",
+        start_date:startDate,expires_at:expiresAt,included_service_id:includedServiceId,included_cuts:includedCuts,used_cuts:0,status:"active",
         paid_at:new Date().toISOString(),payment_method:String(fd.get("payment_method") || ""),
         notes:String(fd.get("notes") || "").trim()
       });
       if(saved.error) return alert("Erro ao ativar assinatura: "+saved.error.message);
       alert("Assinatura ativada. O pagamento foi registrado como confirmado manualmente.");
       if(target.isConnected) renderAdminPlans(embedded);
+    });
+    target.querySelectorAll("[data-save-subscription-service]").forEach(function(button){
+      button.addEventListener("click",async function(){
+        const select=target.querySelector('[data-subscription-service="'+button.dataset.saveSubscriptionService+'"]');
+        const serviceId=select?.value||"";
+        if(!services.some(function(s){return s.id===serviceId;})) return alert("Selecione o serviço contratado no plano.");
+        button.disabled=true;
+        const saved=await db.from("lacorte_customer_plans").update({included_service_id:serviceId,updated_at:new Date().toISOString()}).eq("id",button.dataset.saveSubscriptionService);
+        if(saved.error){button.disabled=false;return alert("Não foi possível salvar o serviço do plano: "+saved.error.message);}
+        if(target.isConnected) renderAdminPlans(embedded);
+      });
     });
     target.querySelectorAll("[data-suspend-plan]").forEach(function(button){
       button.addEventListener("click", async function(){
