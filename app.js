@@ -1068,7 +1068,7 @@ async function openWalkInDialog(refresh){
     if(result.error)throw result.error;
     catalog=result.data||[];
     if(!overlay.isConnected)return;
-    form.querySelector('[data-options]').innerHTML=catalog.map(s=>'<label class="walkin-service-card"><input type="checkbox" name="service" value="'+safe(s.id)+'"><span class="walkin-service-name">'+safe(s.name)+'</span><strong class="walkin-service-price">'+money(Number(s.price))+'</strong></label>').join('')||'Nenhum serviço disponível.';
+    form.querySelector('[data-options]').innerHTML=catalog.map(s=>'<label class="walkin-service-card"><input type="checkbox" name="service" value="'+safe(s.id)+'"><span class="walkin-service-name">'+safe(s.name)+'</span><strong class="walkin-service-price" data-price-for="'+safe(s.id)+'">'+money(Number(s.price))+'</strong></label>').join('')||'Nenhum serviço disponível.';
     update();
     form.onsubmit=async e=>{
       e.preventDefault();if(busy)return;
