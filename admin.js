@@ -1182,7 +1182,7 @@ async function renderAdminExpenses(target){
     '<div class="expense-tabs" role="group" aria-label="Seções do controle de gastos">'+
     '<button type="button" class="btn" data-expense-tab="expenses" aria-controls="expense-main-panel" aria-pressed="true">Gastos</button>'+
     '<button type="button" class="btn" data-expense-tab="me" aria-controls="expense-me-panel" aria-pressed="false">ME · 6%</button>'+
-    '<button type="button" class="btn" data-expense-tab="net" aria-controls="expense-net-panel" aria-pressed="false">Líquido</button></div>'+
+    '<button type="button" class="btn" data-expense-tab="net" aria-controls="expense-net-panel" aria-pressed="false">Líquido</button><button type="button" class="btn" data-expense-tab="advances" aria-controls="expense-advances-panel" aria-pressed="false">Adiantamentos do José</button></div>'+
     '<div class="expense-panel" id="expense-main-panel" data-expense-panel="expenses">'+
     '<div class="expense-metrics"><div>Já saiu do caixa<strong data-expense-paid>—</strong></div>'+
     '<div>A pagar no mês<strong data-expense-pending>—</strong></div>'+
@@ -1222,6 +1222,17 @@ async function renderAdminExpenses(target){
     '<p class="expense-note">Pix e cartões antes do repasse de comissões. A comissão do José é calculada sobre o valor cheio.</p>'+
     '<p class="expense-note" data-card-type-note hidden>Cartões sem indicação de crédito ou débito entram no total recebido com taxa da máquina pendente.</p>'+
     '<p class="expense-status" role="status" data-receipts-status></p></section>'+
+    '<section class="expense-panel" id="expense-advances-panel" data-expense-panel="advances" aria-label="Adiantamentos do José" hidden>'+
+    '<div class="expense-me-metrics"><div class="expense-card">Total neste mês<strong data-advance-month-total>—</strong></div>'+
+    '<div class="expense-card">Total acumulado<strong data-advance-all-total>—</strong></div></div>'+
+    '<h3>Registrar adiantamento ou empréstimo</h3><form class="expense-form expense-card" data-advance-form>'+
+    '<div class="expense-form-fields"><label>Data<input type="date" name="taken_on" required value="'+today+'"></label>'+
+    '<label>Valor (R$)<input name="amount" type="number" min="0.01" max="999999.99" step="0.01" required placeholder="0,00"></label></div>'+
+    '<label>Observação (opcional)<input name="description" maxlength="160" placeholder="Ex.: Adiantamento da semana"></label>'+
+    '<div class="expense-form-actions"><button type="submit" class="btn btn-primary">Registrar retirada</button></div>'+
+    '<p class="expense-status" role="status" data-advance-status></p></form>'+
+    '<section><h3>Histórico de retiradas</h3><div class="expense-card" data-advance-history>Carregando…</div></section>'+
+    '<p class="expense-note">Controle administrativo dos valores entregues ao José. Não altera automaticamente comissões nem os totais de recebimentos.</p></section>'+
     '<dialog class="expense-dialog" aria-labelledby="expense-dialog-title"></dialog></section>';
 
   const workspace = mounted.querySelector(".expense-workspace");
@@ -1240,6 +1251,11 @@ async function renderAdminExpenses(target){
   const meReceipts = workspace.querySelector("[data-me-receipts]");
   const receiptStatuses = workspace.querySelectorAll("[data-receipts-status]");
   const cardTypeNote = workspace.querySelector("[data-card-type-note]");
+  const advanceHistory = workspace.querySelector("[data-advance-history]");
+  const advanceForm = workspace.querySelector("[data-advance-form]");
+  const advanceStatus = workspace.querySelector("[data-advance-status]");
+  const advanceMonthTotal = workspace.querySelector("[data-advance-month-total]");
+  const advanceAllTotal = workspace.querySelector("[data-advance-all-total]");
   let loadVersion = 0;
   let meLoadVersion = 0;
   let activeTab = "expenses";
@@ -1253,6 +1269,27 @@ async function renderAdminExpenses(target){
     const [year,monthNumber] = start.split("-").map(Number);
     const lastDay = new Date(year,monthNumber,0,12).getDate();
     return {start,end:start.slice(0,8)+lastDay,lastDay};
+  }
+
+  async function refreshAdvances(){
+    advanceStatus.textContent = "";
+    advanceHistory.textContent = "Carregando…";
+    try{
+      const result = await loadExpensePages(()=>db.from("lacorte_jose_advances")
+        .select("id,taken_on,amount_cents,description,created_at").order("taken_on",{ascending:false}).order("created_at",{ascending:false}));
+      if(!workspace.isConnected || state.role!=="admin") return;
+      const selectedMonth = month.value || thisMonth;
+      const selected = result.filter(row=>String(row.taken_on).slice(0,7)===selectedMonth);
+      const monthCents = selected.reduce((sum,row)=>sum+Number(row.amount_cents||0),0);
+      const allCents = result.reduce((sum,row)=>sum+Number(row.amount_cents||0),0);
+      advanceMonthTotal.textContent = money(monthCents/100);
+      advanceAllTotal.textContent = money(allCents/100);
+      advanceHistory.innerHTML = selected.length ? '<ul class="expense-list">'+selected.map(row=>
+        '<li><div><strong>José</strong><small>'+expenseDateLabel(row.taken_on)+(row.description?' · '+safe(row.description):'')+'</small></div><strong>'+money(row.amount_cents/100)+'</strong></li>'
+      ).join("")+'</ul>' : "Nenhum adiantamento registrado neste mês.";
+    }catch(error){
+      advanceHistory.textContent = "Não foi possível carregar os adiantamentos: "+error.message;
+    }
   }
 
   async function refreshMe(){
@@ -1450,6 +1487,7 @@ async function renderAdminExpenses(target){
   month.addEventListener("change",()=>{
     if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month.value)) month.value = thisMonth;
     if(activeTab==="expenses") void refresh();
+    else if(activeTab==="advances") void refreshAdvances();
     else void refreshMe();
   });
   tabs.forEach(tab=>tab.addEventListener("click",()=>{
@@ -1458,10 +1496,32 @@ async function renderAdminExpenses(target){
     tabs.forEach(button=>button.setAttribute("aria-pressed",String(button===tab)));
     panels.forEach(panel=>{panel.hidden = panel.dataset.expensePanel!==activeTab;});
     if(activeTab==="expenses") void refresh();
+    else if(activeTab==="advances") void refreshAdvances();
     else void refreshMe();
   }));
   workspace.querySelector("[data-expense-new-bill]").onclick = ()=>openNewBill("fixed");
   workspace.querySelector("[data-expense-new-variable]").onclick = ()=>openNewBill("variable");
+  advanceForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(state.role!=="admin") return;
+    const submit=advanceForm.querySelector('[type="submit"]');
+    const takenOn=advanceForm.elements.taken_on.value;
+    const amount=Number(advanceForm.elements.amount.value);
+    const description=advanceForm.elements.description.value.trim();
+    const amountCents=Math.round(amount*100);
+    if(!takenOn || takenOn>today || !Number.isFinite(amountCents) || amountCents<1 || amountCents>99999999){
+      advanceStatus.textContent="Confira a data e o valor do adiantamento.";return;
+    }
+    submit.disabled=true;advanceStatus.textContent="Salvando…";
+    try{
+      const saved=await db.from("lacorte_jose_advances").insert({taken_on:takenOn,amount_cents:amountCents,description});
+      if(saved.error) throw saved.error;
+      advanceForm.elements.amount.value="";advanceForm.elements.description.value="";
+      advanceStatus.textContent="Adiantamento registrado.";
+      await refreshAdvances();
+    }catch(error){advanceStatus.textContent="Não foi possível registrar: "+error.message;}
+    finally{submit.disabled=false;}
+  });
   await refresh();
 }
 
