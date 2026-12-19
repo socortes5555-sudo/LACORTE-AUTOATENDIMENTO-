@@ -1524,7 +1524,9 @@ async function renderAdminPlans(target){
         customers.filter(c=>!c.deleted_at).map(function(c){return '<option value="'+safe(c.id)+'">'+safe(c.first_name+' '+c.last_name)+' • '+safe(c.phone || c.email || '')+'</option>';}).join('') +
         '</select><label>Plano</label><select name="plan_id" required><option value="">Selecione o plano</option>' +
         rows.filter(function(p){return p.active;}).map(function(p){return '<option value="'+safe(p.id)+'">'+safe(p.name)+' • '+money(p.monthly_price)+'</option>';}).join('') +
-        '</select><label>Início da assinatura</label><input name="start_date" type="date" required value="'+dateValue(today)+'">' +
+        '</select><label>Quantidade de serviços incluídos</label><input name="included_cuts" type="number" min="1" max="999" step="1" required value="1">' +
+        '<small class="muted">Quantidade de serviços que o cliente poderá utilizar nesta assinatura.</small>' +
+        '<label>Início da assinatura</label><input name="start_date" type="date" required value="'+dateValue(today)+'">' +
         '<label>Vencimento</label><input name="expires_at" type="date" required value="'+dateValue(nextMonth)+'">' +
         '<label>Pagamento confirmado por</label><select name="payment_method" required><option value="">Selecione</option><option>InfinitePay</option><option>Pix</option><option>Dinheiro</option><option value="Crédito">Cartão de crédito</option><option value="Débito">Cartão de débito</option><option>Cartão</option><option>Outro</option></select>' +
         '<label>Observação (opcional)</label><input name="notes" maxlength="500" placeholder="Ex.: comprovante conferido">' +
@@ -1612,8 +1614,8 @@ async function renderAdminPlans(target){
       const startDate = String(fd.get("start_date") || "");
       const expiresAt = String(fd.get("expires_at") || "");
       if(!customerId || !plan || !startDate || !expiresAt || expiresAt < startDate) return alert("Confira cliente, plano e datas.");
-      const includedCuts = planIncludedCuts(plan);
-      if(!includedCuts) return alert("Informe a quantidade de cortes nos benefícios do plano (ex.: 4 cortes por mês) antes de ativar a assinatura.");
+      const includedCuts = Number(fd.get("included_cuts"));
+      if(!Number.isInteger(includedCuts) || includedCuts < 1 || includedCuts > 999) return alert("Informe uma quantidade válida de serviços, entre 1 e 999.");
       const existing = await db.from("lacorte_customer_plans").select("id").eq("customer_id",customerId).eq("status","active").limit(1);
       if(existing.error) return alert("Não foi possível verificar assinaturas anteriores: "+existing.error.message);
       if(existing.data && existing.data.length) return alert("Este cliente já possui uma assinatura ativa. Suspenda a anterior antes de ativar outra.");
