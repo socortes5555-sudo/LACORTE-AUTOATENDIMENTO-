@@ -532,7 +532,7 @@ async function renderAdminReports(view="reports", target){
       html += '<section class="summary report-chart"><h3>FATURAMENTO POR DIA</h3><p class="muted">'+safe(range.label)+' • '+safe(range.start)+' até '+safe(range.end)+'</p>'+lcAdminRevenueChart(dailyItems.map(item=>item.value),range.end,range.start)+'</section>';
       html += '<div class="report-chart-grid"><section class="summary report-chart"><h3>COMISSÕES POR BARBEIRO</h3>'+reportPieChart(commissionItems,money)+'</section>'+
         '<section class="summary report-chart"><h3>SERVIÇOS MAIS REALIZADOS</h3>'+reportPieChart(serviceItems,function(value){return value+" atend.";})+'</section></div>';
-      html += '<section class="summary report-chart"><h3>PRODUTOS MAIS VENDIDOS</h3>'+reportPieChart(productSales.items.slice(0,8).map(function(item){return {label:item.label,value:item.quantity};}),function(value){return value+" un.";})+'</section>';
+      html += '<section class="summary report-chart"><h3>PRODUTOS MAIS VENDIDOS</h3>'+(productSales.items.length?reportPieChart(productSales.items.slice(0,8).map(function(item){return {label:item.label,value:item.quantity};}),function(value){return value+" un."; }):'<p class="muted">Nenhum produto vendido neste período</p>')+'</section>';
       const statusItems=[
         {label:"Aguardando",value:counts.waiting},
         {label:"Em atendimento",value:counts.in_progress},
