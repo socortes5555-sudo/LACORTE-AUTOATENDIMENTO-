@@ -977,11 +977,12 @@ async function openWalkInDialog(refresh){
     name:card.querySelector('[data-family-name]').value.trim(),
     service_ids:Array.from(card.querySelectorAll('[data-family-service]:checked')).map(input=>input.value)
   }));
-  function renderFamilyPeople(){
+  function renderFamilyPeople(rows=collectFamilyPeople()){
     const root=form.querySelector('[data-family-people]');
     if(!root)return;
-    root.innerHTML=Array.from({length:familyCount},(_,index)=>'<article data-family-card style="border:1px solid var(--border-color,#444);border-radius:10px;padding:12px;margin:10px 0"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Pessoa '+(index+2)+'</strong><button type="button" class="btn btn-outline" data-remove-family="'+index+'">Remover</button></div><label>Nome da pessoa<input data-family-name maxlength="100" placeholder="Ex.: João, filho"></label><fieldset style="border:0;padding:0;margin-top:8px"><legend>Serviços desta pessoa</legend>'+catalog.map(service=>'<label class="walkin-service-card"><input type="checkbox" data-family-service value="'+safe(service.id)+'"><span class="walkin-service-name">'+safe(service.name)+'</span><strong class="walkin-service-price">'+money(Number(service.price))+'</strong></label>').join('')+'</fieldset></article>').join('');
-    root.querySelectorAll('[data-remove-family]').forEach(button=>button.onclick=()=>{if(busy)return;familyCount=Math.max(0,familyCount-1);renderFamilyPeople();update();});
+    familyCount=rows.length;
+    root.innerHTML=rows.map((person,index)=>'<article data-family-card style="border:1px solid var(--border-color,#444);border-radius:10px;padding:12px;margin:10px 0"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Pessoa '+(index+2)+'</strong><button type="button" class="btn btn-outline" data-remove-family="'+index+'">Remover</button></div><label>Nome da pessoa<input data-family-name maxlength="100" placeholder="Ex.: João, filho" value="'+safe(person.name||'')+'"></label><fieldset style="border:0;padding:0;margin-top:8px"><legend>Serviços desta pessoa</legend>'+catalog.map(service=>'<label class="walkin-service-card"><input type="checkbox" data-family-service value="'+safe(service.id)+'" '+((person.service_ids||[]).includes(service.id)?'checked':'')+'><span class="walkin-service-name">'+safe(service.name)+'</span><strong class="walkin-service-price">'+money(Number(service.price))+'</strong></label>').join('')+'</fieldset></article>').join('');
+    root.querySelectorAll('[data-remove-family]').forEach(button=>button.onclick=()=>{if(busy)return;const next=collectFamilyPeople();next.splice(Number(button.dataset.removeFamily),1);renderFamilyPeople(next);update();});
     root.querySelectorAll('input').forEach(input=>input.addEventListener('input',update));
     root.querySelectorAll('input[type=checkbox]').forEach(input=>input.addEventListener('change',update));
     form.querySelector('[data-add-family-person]').disabled=familyCount>=5||anonymous.checked||busy;
@@ -1006,7 +1007,7 @@ async function openWalkInDialog(refresh){
   function syncMode(){
     const enabled=anonymous.checked,existing=existingMode(),isNew=!enabled&&!existing;
     form.querySelector('[data-customer-mode]').hidden=enabled;form.querySelector('[data-person]').hidden=!isNew;form.querySelector('[data-existing]').hidden=!existing;form.querySelector('[data-anonymous-note]').hidden=!enabled;
-    form.querySelector('[data-simple-person]').hidden=!enabled;form.querySelector('[data-family]').hidden=enabled;
+    form.querySelector('[data-simple-person]').hidden=!enabled;form.querySelector('[data-family]').hidden=enabled;if(enabled&&familyCount){familyCount=0;renderFamilyPeople([]);}
     for(const field of [form.elements.simple_first_name,form.elements.simple_last_name]){field.required=enabled;field.disabled=!enabled||busy;}
     for(const radio of form.querySelectorAll('[name=customer_mode]'))radio.disabled=enabled||busy;
     for(const field of [form.elements.name,form.elements.phone,form.elements.cpf]){field.required=isNew;field.disabled=!isNew||busy;}
@@ -1076,7 +1077,7 @@ async function openWalkInDialog(refresh){
   searchButton.onclick=searchCustomer;
   form.addEventListener('change',e=>{if(e.target===anonymous||e.target.name==='customer_mode'){clearSearch();searchStatus.textContent='Digite pelo menos 3 letras ou 4 números.';syncMode();}else update();});
   syncMode();
-  form.querySelector('[data-add-family-person]').onclick=()=>{if(busy||anonymous.checked||familyCount>=5)return;familyCount++;renderFamilyPeople();update();form.querySelectorAll('[data-family-name]')[familyCount-1]?.focus();};
+  form.querySelector('[data-add-family-person]').onclick=()=>{if(busy||anonymous.checked||familyCount>=5)return;const next=collectFamilyPeople();next.push({name:'',service_ids:[]});renderFamilyPeople(next);update();form.querySelectorAll('[data-family-name]')[familyCount-1]?.focus();};
   close.onclick=()=>{if(!busy)overlay.remove();};
   overlay.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy)overlay.remove();});
   searchInput.focus();
