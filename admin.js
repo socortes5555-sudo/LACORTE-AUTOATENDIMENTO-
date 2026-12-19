@@ -2484,15 +2484,25 @@ async function renderAdminOverview(){
   if(teamResult.error)throw teamResult.error;
   const rows=financialRows.filter(row=>selected==='all'||row.barber_id===selected);
   const totals=adminOverviewTotals(rows);const payments={pix:0,dinheiro:0,credito:0,debito:0,outros:0};
+  const normalizeOverviewPaymentMethod=value=>{
+   const method=String(value??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLowerCase().replace(/[\\s_-]+/g,'');
+   if(['pix'].includes(method))return 'pix';
+   if(['dinheiro','cash','especie'].includes(method))return 'dinheiro';
+   if(['credito','credit','cartao credito','cartãocredito','creditcard'].includes(method))return 'credito';
+   if(['debito','debit','cartao debito','cartãodebito','debitcard'].includes(method))return 'debito';
+   if(['outro','outros'].includes(method))return 'outros';
+   return 'outros';
+  };
+  const addOverviewPayment=(method,amount)=>{payments[normalizeOverviewPaymentMethod(method)]+=Number(amount||0);};
   const ids=allRows.filter(row=>row.status==='completed'&&(selected==='all'||row.barber_id===selected)).map(row=>row.id);
   const paymentLines=await loadAdminPaymentLines(ids);
   totals.done.forEach(row=>{
    const lines=paymentLines[row.id];
-   if(lines?.length){lines.forEach(line=>payments[Object.hasOwn(payments,line.payment_method)?line.payment_method:'outros']+=Number(line.amount||0));}
-   else payments[Object.hasOwn(payments,row.payment_method)?row.payment_method:'outros']+=Number(row.total_amount||0);
+   if(lines?.length){lines.forEach(line=>addOverviewPayment(line.payment_method,line.amount));}
+   else addOverviewPayment(row.payment_method,row.total_amount);
   });
-  saleRows.filter(row=>selected==='all'||row.barber_id===selected).forEach(row=>payments[Object.hasOwn(payments,row.payment_method)?row.payment_method:'outros']+=Number(row.total_amount||0));
-  planRows.filter(row=>selected==='all'||row.barber_id===selected).forEach(row=>payments[Object.hasOwn(payments,row.payment_method)?row.payment_method:'outros']+=Number(row.total_amount||0));
+  saleRows.filter(row=>selected==='all'||row.barber_id===selected).forEach(row=>addOverviewPayment(row.payment_method,row.total_amount));
+  planRows.filter(row=>selected==='all'||row.barber_id===selected).forEach(row=>addOverviewPayment(row.payment_method,row.total_amount));
   if(!target.isConnected||period!==adminOverviewPeriod||selected!==adminOverviewBarber)return;
   const days=new Map();for(let day=range.start;day<=range.end;day=reportShiftDate(day,1))days.set(day,0);
   totals.done.forEach(row=>days.set(row.queue_date,(days.get(row.queue_date)||0)+Number(row.total_amount||0)));
