@@ -240,11 +240,19 @@ async function renderAdminReports(view="reports", target){
     const queueResult = await queueQuery.order("queue_date",{ascending:true}).order("created_at",{ascending:true});
     if(queueResult.error) throw new Error("Não foi possível consultar os atendimentos: "+queueResult.error.message);
     const standaloneSales = await loadStandaloneProductSales(range);
+    const planStart = range.start + "T00:00:00-03:00";
+    const planEnd = reportShiftDate(range.end, 1) + "T00:00:00-03:00";
+    const planResult = await db.from("lacorte_customer_plans")
+      .select("id,customer_id,plan_name,monthly_price,paid_at,payment_method,status,created_at")
+      .not("paid_at","is",null).gte("paid_at",planStart).lt("paid_at",planEnd)
+      .order("paid_at",{ascending:false});
+    if(planResult.error) throw new Error("Não foi possível consultar as vendas de planos: "+planResult.error.message);
+    const planSales = planResult.data || [];
     const rows = (queueResult.data || []).filter(row=>view==="history"?row.status==="completed":row.status!=="cancelled");
     const completedRows = rows.filter(function(row){return row.status === "completed";});
     const barberResult = await db.from("barbers").select("id,name,active").order("name");
     if(barberResult.error) throw new Error("Não foi possível consultar os barbeiros: "+barberResult.error.message);
-    const customerIds = Array.from(new Set(rows.map(function(row){return row.customer_id;}).filter(Boolean)));
+    const customerIds = Array.from(new Set([...rows.map(function(row){return row.customer_id;}),...planSales.map(sale=>sale.customer_id)].filter(Boolean)));
     const queueIds = rows.map(function(row){return row.id;});
     const lookups = await Promise.all([
       customerIds.length ? db.from("customers").select("id,first_name,last_name,phone").in("id",customerIds) : Promise.resolve({data:[],error:null}),
@@ -275,9 +283,10 @@ async function renderAdminReports(view="reports", target){
     });
     const productSales = summarizeAdminProductSales(completedRows,productItemsByQueue,standaloneSales);
     const standaloneRevenue = standaloneSales.reduce((sum,sale)=>sum+Number(sale.total_amount),0);
+    const planRevenue = planSales.reduce((sum,sale)=>sum+Number(sale.monthly_price||0),0);
 
-    const revenue = completedRows.reduce(function(sum,row){return sum+Number(row.total_amount || 0);},0) + standaloneRevenue;
-    const grossRevenue = completedRows.reduce(function(sum,row){return sum+Number(row.gross_amount ?? row.total_amount ?? 0);},0) + standaloneRevenue;
+    const revenue = completedRows.reduce(function(sum,row){return sum+Number(row.total_amount || 0);},0) + standaloneRevenue + planRevenue;
+    const grossRevenue = completedRows.reduce(function(sum,row){return sum+Number(row.gross_amount ?? row.total_amount ?? 0);},0) + standaloneRevenue + planRevenue;
     const discountTotal = completedRows.reduce(function(sum,row){return sum+Number(row.discount_amount || 0);},0);
     const commissions = completedRows.filter(row => row.barber_id !== "barbeiro-1").reduce(function(sum,row){return sum+Number(row.commission_amount || 0);},0)
       + standaloneSales.reduce((sum,sale)=>sum+Number(sale.commission_amount),0);
@@ -290,7 +299,12 @@ async function renderAdminReports(view="reports", target){
       if(lines.length) lines.forEach(function(line){if(paymentTotals[line.payment_method] !== undefined) paymentTotals[line.payment_method] += Number(line.amount||0);});
       else if(paymentTotals[row.payment_method] !== undefined) paymentTotals[row.payment_method] += Number(row.total_amount||0);
     });
-    for(const sale of standaloneSales) paymentTotals[sale.payment_method] += Number(sale.total_amount);
+    for(const sale of standaloneSales) paymentTotals[String(sale.payment_method||"").toLowerCase()] += Number(sale.total_amount);
+    for(const sale of planSales){
+      const method=String(sale.payment_method||"").toLowerCase();
+      const normalized=method==="pix"?"pix":method==="dinheiro"?"dinheiro":(method==="credito"||method==="crédito")?"credito":(method==="debito"||method==="débito")?"debito":null;
+      if(normalized) paymentTotals[normalized]+=Number(sale.monthly_price||0);
+    }
     const paymentMethodLabel = method => barberPaymentLabels[method] || method || "—";
     const paymentLabelForRow = function(row, showAmounts){
       const lines = paymentLinesByQueue[row.id] || [];
@@ -316,6 +330,10 @@ async function renderAdminReports(view="reports", target){
     for(const sale of standaloneSales){
       const date=productSaleDay.format(new Date(sale.created_at));
       daily[date]=(daily[date]||0)+Number(sale.total_amount);
+    }
+    for(const sale of planSales){
+      const date=productSaleDay.format(new Date(sale.paid_at));
+      daily[date]=(daily[date]||0)+Number(sale.monthly_price||0);
     }
     const dailyItems = cursorDates.map(function(date){
       return {label:date.slice(8,10)+"/"+date.slice(5,7),value:daily[date] || 0};
@@ -415,6 +433,13 @@ async function renderAdminReports(view="reports", target){
       html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><h3>Registros por barbeiro</h3></div>'+
         '<div class="admin-history-split">'+history+'</div>'+(historyGroups.some(group=>group.rows.length>adminHistoryLimit)?'<button type="button" class="btn btn-secondary" data-more-history>Carregar mais atendimentos</button>':'')+
         '</section>';
+      const planTotal = planSales.reduce((sum,sale)=>sum+Number(sale.monthly_price||0),0);
+      html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>PLANOS VENDIDOS</h3><p class="muted">'+planSales.length+' venda(s) no período</p></div><strong>'+money(planTotal)+'</strong></div>'+
+        (planSales.length ? '<div class="admin-history-records">'+planSales.slice(0,adminHistoryLimit).map(sale=>{
+          const customer=customerById[sale.customer_id];
+          const customerName=[customer?.first_name,customer?.last_name].filter(Boolean).join(' ')||'Cliente';
+          return '<article class="admin-history-record"><div class="admin-history-row"><strong>Plano</strong><div><strong>'+safe(customerName)+'</strong><small>'+safe(sale.plan_name)+' • '+safe(formatDateTime(sale.paid_at))+'</small></div><strong>Total '+money(Number(sale.monthly_price||0))+'</strong><span>'+safe(sale.payment_method||'—')+'</span></div></article>';
+        }).join('')+'</div>' : '<p class="muted">Nenhuma venda de plano neste período.</p>')+'</section>';
       const standaloneTotal = standaloneSales.reduce((sum,sale)=>sum+Number(sale.total_amount),0);
       html += '<section class="summary admin-history-panel"><div class="admin-history-heading"><div><h3>VENDAS AVULSAS DE PRODUTOS</h3><p class="muted">'+standaloneSales.length+' venda(s) no período</p></div><strong>'+money(standaloneTotal)+'</strong></div>'+
         (standaloneSales.length ? '<div class="admin-history-records">'+standaloneSales.slice(0,adminHistoryLimit).map(sale=>
@@ -439,15 +464,22 @@ async function renderAdminReports(view="reports", target){
           '<p class="muted">Nenhum atendimento neste período.</p>')+
         (recentCompleted.length>adminHistoryLimit ? '<button type="button" class="btn btn-secondary" data-more-history>Carregar mais atendimentos</button>' : '')+
         '</section>';
-      const serviceGrossRevenue = Math.max(0,grossRevenue-productSales.gross);
-      const serviceNetRevenue = Math.max(0,revenue-productSales.net);
+      const serviceGrossRevenue = Math.max(0,grossRevenue-productSales.gross-planRevenue);
+      const serviceNetRevenue = Math.max(0,revenue-productSales.net-planRevenue);
       html += '<section class="summary admin-revenue-composition"><h3>COMPOSIÇÃO DO FATURAMENTO</h3>'+
         '<div class="summary-row"><span>Serviços • bruto</span><strong>'+money(serviceGrossRevenue)+'</strong></div>'+
         '<div class="summary-row"><span>Produtos • bruto</span><strong>'+money(productSales.gross)+'</strong></div>'+
         '<div class="summary-row"><span>Serviços • líquido</span><strong>'+money(serviceNetRevenue)+'</strong></div>'+
         '<div class="summary-row"><span>Produtos • líquido</span><strong>'+money(productSales.net)+'</strong></div>'+
+        '<div class="summary-row"><span>Planos vendidos</span><strong>'+money(planRevenue)+'</strong></div>'+
         '<div class="summary-row"><span>Unidades de produtos vendidas</span><strong>'+productSales.quantity+'</strong></div>'+
         '<p class="muted">O desconto de cada atendimento é rateado proporcionalmente entre serviços e produtos, usando os preços históricos gravados na comanda.</p></section>';
+      html += '<section class="summary admin-history-panel"><h3>PLANOS VENDIDOS NO PERÍODO</h3>'+
+        (planSales.length ? '<div class="admin-history-records">'+planSales.slice(0,adminHistoryLimit).map(sale=>{
+          const customer=customerById[sale.customer_id];
+          const customerName=[customer?.first_name,customer?.last_name].filter(Boolean).join(' ')||'Cliente';
+          return '<article class="admin-history-record"><div class="admin-history-row"><strong>'+safe(sale.plan_name)+'</strong><div><strong>'+safe(customerName)+'</strong><small>'+safe(formatDateTime(sale.paid_at))+' • '+safe(sale.payment_method||'—')+'</small></div><strong>'+money(Number(sale.monthly_price||0))+'</strong></div></article>';
+        }).join('')+'</div>' : '<p class="muted">Nenhuma venda de plano neste período.</p>')+'</section>';
       html += '<section class="summary admin-product-sales"><h3>PRODUTOS VENDIDOS NO PERÍODO</h3>'+
         (productSales.items.length ? productSales.items.map(function(item){
           return '<div class="summary-row"><span><strong>'+safe(item.label)+'</strong><small>'+item.quantity+' un. • bruto '+money(item.gross)+'</small></span><strong>'+money(item.net)+' líquido</strong></div>';
