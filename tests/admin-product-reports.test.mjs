@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const admin = readFileSync('admin.js', 'utf8');
 const helperStart = admin.indexOf('function summarizeAdminProductSales');
-const helperEnd = admin.indexOf('async function renderAdminReports', helperStart);
+const helperEnd = admin.indexOf('\nconst productSaleDay', helperStart);
 const helper = admin.slice(helperStart, helperEnd);
 
 test('relatórios consultam os snapshots históricos dos produtos vendidos', () => {
