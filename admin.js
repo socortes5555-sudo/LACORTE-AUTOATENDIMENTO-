@@ -2496,7 +2496,7 @@ async function renderAdminOverview(){
   const addOverviewPayment=(method,amount)=>{payments[normalizeOverviewPaymentMethod(method)]+=Number(amount||0);};
   const ids=allRows.filter(row=>row.status==='completed'&&(selected==='all'||row.barber_id===selected)).map(row=>row.id);
   const paymentLines=await loadAdminPaymentLines(ids);
-  totals.done.forEach(row=>{
+  allRows.filter(row=>row.status==='completed'&&(selected==='all'||row.barber_id===selected)).forEach(row=>{
    const lines=paymentLines[row.id];
    if(lines?.length){lines.forEach(line=>addOverviewPayment(line.payment_method,line.amount));}
    else addOverviewPayment(row.payment_method,row.total_amount);
