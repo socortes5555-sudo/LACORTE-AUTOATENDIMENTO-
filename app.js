@@ -955,7 +955,7 @@ async function openWalkInDialog(refresh){
   if(!['admin','barber'].includes(state.role)||content.querySelector('.payment-dialog-backdrop')) return;
   const overlay=document.createElement('div');
   overlay.className='payment-dialog-backdrop';
-  overlay.innerHTML='<section class="payment-dialog walkin-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-title"><h3 id="walkin-title">Adicionar cliente avulso</h3><form><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" name="anonymous" style="width:auto;min-height:0;flex:none"> Atendimento sem cadastro</label><p class="muted" data-anonymous-note hidden>Informe nome e sobrenome. O cliente aparecerá na lista após finalizar o pagamento.</p><div data-simple-person hidden><label>Nome<input name="simple_first_name" maxlength="80" autocomplete="given-name"></label><label>Sobrenome<input name="simple_last_name" maxlength="100" autocomplete="family-name"></label></div><fieldset data-customer-mode style="border:0;padding:0"><legend>Cliente</legend><label style="display:flex;align-items:center;gap:10px"><input type="radio" name="customer_mode" value="existing" checked style="width:auto;min-height:0;flex:none"> Cliente já cadastrado</label><label style="display:flex;align-items:center;gap:10px"><input type="radio" name="customer_mode" value="new" style="width:auto;min-height:0;flex:none"> Novo cliente</label></fieldset><div data-existing><label>Nome ou telefone<input name="search_customer" type="search" maxlength="120" autocomplete="off" placeholder="Digite o nome ou celular"></label><button type="button" class="btn btn-secondary" data-search-customer>Buscar cliente</button><p class="muted" role="status" data-search-status>Digite pelo menos 3 letras ou 4 números.</p><div data-search-results></div></div><div data-person hidden><label>Nome<input name="name" required maxlength="100" autocomplete="name"></label><label>Telefone com DDD<input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"></label><label>CPF<input name="cpf" type="password" inputmode="numeric" autocomplete="off" required minlength="11" maxlength="14" placeholder="Somente números"></label><small class="muted">CPF protegido. Consulta exclusiva do administrador.</small></div><fieldset style="border:0;margin-top:14px;padding:0"><legend>Serviços do atendimento</legend><div data-options>Carregando serviços...</div></fieldset><p data-total></p><p role="alert" data-error></p><div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button type="submit" class="btn btn-primary" disabled>Adicionar à fila</button></div></form></section>';
+  overlay.innerHTML='<section class="payment-dialog walkin-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-title"><h3 id="walkin-title">Adicionar cliente avulso</h3><form><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" name="anonymous" style="width:auto;min-height:0;flex:none"> Atendimento sem cadastro</label><p class="muted" data-anonymous-note hidden>Informe nome e sobrenome. O cliente aparecerá na lista após finalizar o pagamento.</p><div data-simple-person hidden><label>Nome<input name="simple_first_name" maxlength="80" autocomplete="given-name"></label><label>Sobrenome<input name="simple_last_name" maxlength="100" autocomplete="family-name"></label></div><fieldset data-customer-mode style="border:0;padding:0"><legend>Cliente</legend><label style="display:flex;align-items:center;gap:10px"><input type="radio" name="customer_mode" value="existing" checked style="width:auto;min-height:0;flex:none"> Cliente já cadastrado</label><label style="display:flex;align-items:center;gap:10px"><input type="radio" name="customer_mode" value="new" style="width:auto;min-height:0;flex:none"> Novo cliente</label></fieldset><div data-existing><label>Nome ou telefone<input name="search_customer" type="search" maxlength="120" autocomplete="off" placeholder="Digite o nome ou celular"></label><button type="button" class="btn btn-secondary" data-search-customer>Buscar cliente</button><p class="muted" role="status" data-search-status>Digite pelo menos 3 letras ou 4 números.</p><p class="muted" data-plan-status hidden></p><div data-search-results></div></div><div data-person hidden><label>Nome<input name="name" required maxlength="100" autocomplete="name"></label><label>Telefone com DDD<input name="phone" type="tel" required maxlength="20" autocomplete="tel" placeholder="(48) 99999-9999"></label><label>CPF<input name="cpf" type="password" inputmode="numeric" autocomplete="off" required minlength="11" maxlength="14" placeholder="Somente números"></label><small class="muted">CPF protegido. Consulta exclusiva do administrador.</small></div><fieldset style="border:0;margin-top:14px;padding:0"><legend>Serviços do atendimento</legend><div data-options>Carregando serviços...</div></fieldset><p data-total></p><p role="alert" data-error></p><div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button type="submit" class="btn btn-primary" disabled>Adicionar à fila</button></div></form></section>';
   content.append(overlay);
   const form=overlay.querySelector('form'),submit=form.querySelector('[type=submit]'),close=form.querySelector('[data-close]'),error=form.querySelector('[data-error]');
   if(state.role==='admin'){
@@ -970,6 +970,7 @@ async function openWalkInDialog(refresh){
   const requestId=crypto.randomUUID();
   const anonymous=form.elements.anonymous;
   const searchInput=form.elements.search_customer,searchButton=form.querySelector('[data-search-customer]'),searchStatus=form.querySelector('[data-search-status]'),searchResults=form.querySelector('[data-search-results]');
+  const planStatus=form.querySelector('[data-plan-status]');
   const existingMode=()=>!anonymous.checked&&form.elements.customer_mode.value==='existing';
   const selected=()=>Array.from(form.querySelectorAll('[name=service]:checked')).map(i=>i.value);
   const update=()=>{const ids=selected();form.querySelector('[data-total]').textContent='Total: '+money(catalog.filter(s=>ids.includes(s.id)).reduce((sum,s)=>sum+Number(s.price),0));submit.disabled=busy||!ids.length||(existingMode()&&!selectedCustomer);};
@@ -983,7 +984,37 @@ async function openWalkInDialog(refresh){
     searchInput.disabled=!existing||busy;searchButton.disabled=!existing||busy;
     submit.textContent=enabled?'Registrar serviço':'Adicionar à fila';update();
   }
-  function clearSearch(){searchSequence++;clearTimeout(searchTimer);selectedCustomer=null;searchResults.replaceChildren();update();}
+  function clearSearch(){searchSequence++;clearTimeout(searchTimer);selectedCustomer=null;searchResults.replaceChildren();planStatus.hidden=true;planStatus.textContent='';update();}
+  async function showCustomerPlan(customerId,sequence){
+    if(state.role!=='admin'&&state.role!=='barber')return;
+    planStatus.hidden=false;planStatus.textContent='Consultando plano do cliente...';
+    try{
+      const result=await db.from('lacorte_customer_plans')
+        .select('plan_name,included_cuts,used_cuts,expires_at,status')
+        .eq('customer_id',customerId)
+        .in('status',['active','exhausted','expired','suspended'])
+        .order('created_at',{ascending:false})
+        .limit(1);
+      if(sequence!==searchSequence||!overlay.isConnected)return;
+      if(result.error)throw result.error;
+      const plan=(result.data||[])[0];
+      if(!plan){planStatus.textContent='Este cliente não possui plano cadastrado.';return;}
+      const remaining=Math.max(0,Number(plan.included_cuts||0)-Number(plan.used_cuts||0));
+      const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+      const expired=plan.expires_at&&plan.expires_at<today;
+      if(plan.status==='active'&&!expired&&remaining>0){
+        planStatus.textContent='PLANO ATIVO: '+plan.plan_name+' • '+remaining+' serviço(s) restante(s) de '+Number(plan.included_cuts||0)+'. Válido até '+plan.expires_at+'.';
+      }else if(plan.status==='suspended'){
+        planStatus.textContent='PLANO SUSPENSO: '+plan.plan_name+'.';
+      }else if(expired||plan.status==='expired'){
+        planStatus.textContent='PLANO VENCIDO: '+plan.plan_name+'.';
+      }else{
+        planStatus.textContent='PLANO ESGOTADO: '+plan.plan_name+' • 0 serviço(s) restante(s).';
+      }
+    }catch(err){
+      if(sequence===searchSequence&&overlay.isConnected)planStatus.textContent='Não foi possível consultar o plano: '+err.message;
+    }
+  }
   async function searchCustomer(){
     clearSearch();if(!overlay.isConnected||!existingMode()||busy)return;
     const q=searchInput.value.trim(),numeric=/^[0-9+(). -]+$/.test(q);
@@ -996,7 +1027,7 @@ async function openWalkInDialog(refresh){
       const rows=result.data||[];searchStatus.textContent=rows.length?'Selecione o cadastro correto.':'Nenhum cliente encontrado. Se for novo, selecione Novo cliente.';
       for(const row of rows){
         const button=document.createElement('button');button.type='button';button.className='btn btn-secondary';button.style.marginBottom='6px';button.textContent=row.customer_name+(row.phone?' • '+row.phone:'');
-        button.onclick=()=>{if(busy)return;selectedCustomer=row.customer_id;searchResults.replaceChildren();searchStatus.textContent='Cliente selecionado: '+row.customer_name+(row.phone?' • '+row.phone:'');update();};
+        button.onclick=()=>{if(busy)return;selectedCustomer=row.customer_id;searchResults.replaceChildren();searchStatus.textContent='Cliente selecionado: '+row.customer_name+(row.phone?' • '+row.phone:'');update();void showCustomerPlan(row.customer_id,sequence);};
         searchResults.append(button);
       }
     }catch(err){if(sequence===searchSequence&&overlay.isConnected)searchStatus.textContent='Não foi possível buscar: '+err.message;}
