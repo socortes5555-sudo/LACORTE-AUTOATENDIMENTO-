@@ -453,7 +453,7 @@ async function renderAdminReports(view="reports", target){
       return '<article class="admin-history-record">'+
         '<div class="admin-history-ticket"><span>#'+Number(queueTicketNumber(row))+'</span><strong>'+money(historyTotal)+'</strong></div>'+
         '<strong class="admin-history-customer">'+safe(name)+'</strong>'+
-        '<small class="admin-history-services">'+safe(items.map(item=>item.service_name).join(" + ")||itemSummary)+'</small>'+
+        '<small class="admin-history-services">'+safe(itemSummary)+'</small>'+
         (attachedPlans.length ? '<ul class="admin-history-items admin-history-plan-lines" aria-label="Planos vendidos">'+attachedPlans.map(sale=>renderHistoryItem('Plano '+sale.plan_name,sale.monthly_price)).join('')+'</ul>' : '')+
         '<div class="admin-history-payment">'+safe(paymentLabelForRow(row, false))+'</div>'+
         '<details><summary>Detalhes</summary><div class="admin-history-details">'+
@@ -527,27 +527,6 @@ async function renderAdminReports(view="reports", target){
         (recentCompleted.length ? '<div class="admin-history-records">'+recentCompleted.slice(0,adminHistoryLimit).map(renderHistoryRecord).join("")+'</div>' :
           '<p class="muted">Nenhum atendimento neste período.</p>')+
         (recentCompleted.length>adminHistoryLimit ? '<button type="button" class="btn btn-secondary" data-more-history>Carregar mais atendimentos</button>' : '')+
-        '</section>';
-      const serviceGrossRevenue = Math.max(0,grossRevenue-productSales.gross-planRevenue);
-      const serviceNetRevenue = Math.max(0,revenue-productSales.net-planRevenue);
-      html += '<section class="summary admin-revenue-composition"><h3>COMPOSIÇÃO DO FATURAMENTO</h3>'+
-        '<div class="summary-row"><span>Serviços • bruto</span><strong>'+money(serviceGrossRevenue)+'</strong></div>'+
-        '<div class="summary-row"><span>Produtos • bruto</span><strong>'+money(productSales.gross)+'</strong></div>'+
-        '<div class="summary-row"><span>Serviços • líquido</span><strong>'+money(serviceNetRevenue)+'</strong></div>'+
-        '<div class="summary-row"><span>Produtos • líquido</span><strong>'+money(productSales.net)+'</strong></div>'+
-        '<div class="summary-row"><span>Planos vendidos</span><strong>'+money(planRevenue)+'</strong></div>'+
-        '<div class="summary-row"><span>Unidades de produtos vendidas</span><strong>'+productSales.quantity+'</strong></div>'+
-        '<p class="muted">O desconto de cada atendimento é rateado proporcionalmente entre serviços e produtos, usando os preços históricos gravados na comanda.</p></section>';
-      html += '<section class="summary admin-history-panel"><h3>PLANOS VENDIDOS NO PERÍODO</h3>'+
-        (planSales.length ? '<div class="admin-history-records">'+planSales.slice(0,adminHistoryLimit).map(sale=>{
-          const customer=customerById[sale.customer_id];
-          const customerName=[customer?.first_name,customer?.last_name].filter(Boolean).join(' ')||'Cliente';
-          return '<article class="admin-history-record"><div class="admin-history-row"><strong>'+safe(sale.plan_name)+'</strong><div><strong>'+safe(customerName)+'</strong><small>'+safe(formatDateTime(sale.paid_at))+' • '+safe(sale.payment_method||'—')+'</small></div><strong>'+money(Number(sale.monthly_price||0))+'</strong></div></article>';
-        }).join('')+'</div>' : '<p class="muted">Nenhuma venda de plano neste período.</p>')+'</section>';
-      html += '<section class="summary admin-product-sales"><h3>PRODUTOS VENDIDOS NO PERÍODO</h3>'+
-        (productSales.items.length ? productSales.items.map(function(item){
-          return '<div class="summary-row"><span><strong>'+safe(item.label)+'</strong><small>'+item.quantity+' un. • bruto '+money(item.gross)+'</small></span><strong>'+money(item.net)+' líquido</strong></div>';
-        }).join("") : '<p class="muted">Nenhum produto vendido neste período.</p>')+
         '</section>';
       html += '<section class="summary"><h3>FORMAS DE PAGAMENTO</h3>'+Object.keys(paymentTotals).map(function(method){return '<div class="summary-row"><span>'+({pix:"PIX",dinheiro:"Dinheiro",credito:"Crédito",debito:"Débito"}[method])+'</span><strong>'+money(paymentTotals[method])+'</strong></div>';}).join("")+'</section>';
       html += '<section class="summary report-chart"><h3>FATURAMENTO POR DIA</h3><p class="muted">'+safe(range.label)+' • '+safe(range.start)+' até '+safe(range.end)+'</p>'+lcAdminRevenueChart(dailyItems.map(item=>item.value),range.end,range.start)+'</section>';
