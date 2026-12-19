@@ -360,6 +360,12 @@ async function renderAdminReports(view="reports", target){
     const serviceItems = Object.keys(serviceCounts).map(function(name){
       return {label:name,value:serviceCounts[name]};
     }).sort(function(a,b){return b.value-a.value;}).slice(0,8);
+    const planSalesByQueue = {};
+    for(const sale of planSales){
+      const saleDay=productSaleDay.format(new Date(sale.paid_at));
+      const match=completedRows.find(row=>row.customer_id===sale.customer_id && row.queue_date===saleDay);
+      if(match) (planSalesByQueue[match.id]||(planSalesByQueue[match.id]=[])).push(sale);
+    }
     const renderHistoryItem = function(name, amount, quantityLabel = ""){
       return '<li><span>'+quantityLabel+'<strong>'+safe(name)+'</strong></span>'+
         '<span class="admin-history-item-price">'+money(Number(amount ?? 0))+'</span></li>';
@@ -370,6 +376,9 @@ async function renderAdminReports(view="reports", target){
         return renderHistoryItem(item.service_name, item.unit_price);
       }).join("");
       const soldProducts = productItemsByQueue[row.id] || [];
+      const attachedPlans = planSalesByQueue[row.id] || [];
+      const attachedPlanTotal = attachedPlans.reduce((sum,sale)=>sum+Number(sale.monthly_price||0),0);
+      const historyTotal = Number(row.total_amount||0)+attachedPlanTotal;
       const soldProductQuantity = soldProducts.reduce((total,item)=>total+Number(item.quantity||0),0);
       const productLines = soldProducts.map(function(item){
         return renderHistoryItem(item.product_name_snapshot, item.line_total ?? Number(item.quantity)*Number(item.unit_price), Number(item.quantity)+'× ');
@@ -389,9 +398,10 @@ async function renderAdminReports(view="reports", target){
       const showPaymentDetails = payments.length > 1 ||
         (payments.length === 1 && Number(payments[0].amount) !== Number(row.total_amount));
       return '<article class="admin-history-record">'+
-        '<div class="admin-history-ticket"><span>#'+Number(queueTicketNumber(row))+'</span><strong>'+money(Number(row.total_amount || 0))+'</strong></div>'+
+        '<div class="admin-history-ticket"><span>#'+Number(queueTicketNumber(row))+'</span><strong>'+money(historyTotal)+'</strong></div>'+
         '<strong class="admin-history-customer">'+safe(name)+'</strong>'+
         '<small class="admin-history-services">'+safe(items.map(item=>item.service_name).join(" + ")||itemSummary)+'</small>'+
+        (attachedPlans.length ? '<ul class="admin-history-items admin-history-plan-lines" aria-label="Planos vendidos">'+attachedPlans.map(sale=>renderHistoryItem('Plano '+sale.plan_name,sale.monthly_price)).join('')+'</ul>' : '')+
         '<div class="admin-history-payment">'+safe(paymentLabelForRow(row, false))+'</div>'+
         '<details><summary>Detalhes</summary><div class="admin-history-details">'+
         '<span><b>Barbeiro</b> '+safe(barber)+'</span>'+
@@ -404,6 +414,7 @@ async function renderAdminReports(view="reports", target){
         (row.cancel_reason ? '<span><b>Motivo</b> '+safe(row.cancel_reason)+'</span>' : '')+
         (services?'<div><b>Serviços</b><ul class="admin-history-items" aria-label="Serviços">'+services+'</ul></div>':'')+
         (productLines?'<div><b>Produtos</b><ul class="admin-history-items" aria-label="Produtos vendidos">'+productLines+'</ul></div>':'')+
+        (attachedPlans.length?'<div><b>Planos vendidos</b><ul class="admin-history-items" aria-label="Planos vendidos">'+attachedPlans.map(sale=>renderHistoryItem(sale.plan_name,sale.monthly_price)).join('')+'</ul></div>':'')+
         '</div><div class="admin-history-actions">'+
         (row.status==="completed" ? '<button type="button" class="admin-history-action admin-history-action-edit" data-edit-appointment="'+safe(row.id)+'" aria-label="Editar atendimento">Editar</button>' : '')+
         (row.status!=="cancelled" ? '<button type="button" class="admin-history-action" data-cancel-appointment="'+safe(row.id)+'" aria-label="Cancelar atendimento">Cancelar</button>' : '')+
@@ -415,7 +426,7 @@ async function renderAdminReports(view="reports", target){
     const primaryIds = ["barbeiro-1", jose?.id || "barbeiro-2"];
     const otherIds = [...new Set(rows.map(row=>row.barber_id||"unassigned"))].filter(id=>!primaryIds.includes(id));
     const historyGroups = view === "history" ? [...primaryIds,...otherIds].map(id=>({id,name:id==="barbeiro-1"?"Meus atendimentos":(id==="unassigned"?"Sem barbeiro identificado":(barberById[id]||(id===primaryIds[1]?"José":id))),rows:rows.filter(row=>(row.barber_id||"unassigned")===id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))})) : [];
-    const history = historyGroups.map(group=>'<section class="admin-history-group"><div class="admin-history-heading"><div><h3>'+safe(group.name)+'</h3><p class="muted">'+group.rows.length+(group.rows.length===1?' atendimento':' atendimentos')+'</p></div><strong>'+money(group.rows.reduce((sum,row)=>sum+Number(row.total_amount||0),0))+'</strong></div>'+(group.rows.length?'<div class="admin-history-records">'+group.rows.slice(0,adminHistoryLimit).map(renderHistoryRecord).join("")+'</div>':'<p class="muted">Nenhum atendimento neste período.</p>')+'</section>').join("");
+    const history = historyGroups.map(group=>'<section class="admin-history-group"><div class="admin-history-heading"><div><h3>'+safe(group.name)+'</h3><p class="muted">'+group.rows.length+(group.rows.length===1?' atendimento':' atendimentos')+'</p></div><strong>'+money(group.rows.reduce((sum,row)=>sum+Number(row.total_amount||0)+(planSalesByQueue[row.id]||[]).reduce((n,sale)=>n+Number(sale.monthly_price||0),0),0))+'</strong></div>'+(group.rows.length?'<div class="admin-history-records">'+group.rows.slice(0,adminHistoryLimit).map(renderHistoryRecord).join("")+'</div>':'<p class="muted">Nenhum atendimento neste período.</p>')+'</section>').join("");
 
     const periodOptions = '<option value="today" '+(adminReportFilters.period==="today"?"selected":"")+'>Hoje</option>'+
       '<option value="week" '+(adminReportFilters.period==="week"?"selected":"")+'>Esta semana</option>'+
