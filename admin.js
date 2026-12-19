@@ -1615,8 +1615,8 @@ async function renderAdminPlans(target){
       const plan = rows.find(function(p){return p.id === String(fd.get("plan_id") || "");});
       const startDate = String(fd.get("start_date") || "");
       const expiresAt = String(fd.get("expires_at") || "");
-      if(!customerId || !plan || !includedServiceId || !services.some(function(s){return s.id===includedServiceId;}) || !startDate || !expiresAt || expiresAt < startDate) return alert("Confira cliente, plano, serviço contratado e datas.");
       const includedServiceId = String(fd.get("included_service_id") || "");
+      if(!customerId || !plan || !includedServiceId || !services.some(function(s){return s.id===includedServiceId;}) || !startDate || !expiresAt || expiresAt < startDate) return alert("Confira cliente, plano, serviço contratado e datas.");
       const includedCuts = Number(fd.get("included_cuts"));
       if(!Number.isInteger(includedCuts) || includedCuts < 1 || includedCuts > 999) return alert("Informe uma quantidade válida de serviços, entre 1 e 999.");
       const existing = await db.from("lacorte_customer_plans").select("id").eq("customer_id",customerId).eq("status","active").limit(1);
