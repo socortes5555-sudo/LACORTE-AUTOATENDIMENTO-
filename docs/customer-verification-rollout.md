@@ -1,20 +1,20 @@
 # Implantação segura da confirmação de clientes
 
-## Estado verificado em 26/11/2026
+## Estado verificado em 19/12/2026
 
-- A Edge Function `lacorte-kiosk` em produção está na versão 12 e ainda implementa cadastro e identificação sem OTP (ações `register` e `identify`).
-- O PR [#19](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/pull/19) contém a implementação de OTP por e-mail. A CI do commit atual concluiu com sucesso (execução [45669893158](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/actions/runs/45669893158)), mas o PR permanece aberto e não foi publicado.
-- **Compatibilidade pendente no PR #19:** a tela de cliente recorrente atualmente pede o e-mail, substituindo a busca existente por nome completo ou telefone. Isso não atende ao requisito da LaCorte. Antes de incorporar OTP, a tela deve continuar aceitando nome ou telefone e o servidor deve resolver o cadastro e enviar o código ao e-mail já vinculado, sem revelar o endereço completo ao navegador.
-- Se houver nomes iguais, orientar o cliente a usar o telefone. Se o cadastro antigo não tiver e-mail vinculado, manter uma opção separada de vinculação: o cliente informa um e-mail que controla, confirma o OTP e depois comprova os dados exatos do cadastro antigo. Não permitir que o cliente escolha outro cadastro apenas por conhecer o nome.
-- O teste `tests/customer-return-identifier.test.mjs` protege a entrada por nome/telefone e deve passar na versão OTP final.
-- A migração aditiva `20261123181605_customer_email_otp_unique_index` consta no histórico do banco.
-- A configuração de SMTP e do modelo de e-mail não pode ser confirmada pelas integrações disponíveis nesta execução.
-- WhatsApp OTP não está configurado. Só deve ser habilitado se houver um provedor oficial cujo plano gratuito seja suficiente, sem contratar serviço nem expor credenciais.
+- A versão numérica atualmente publicada da Edge Function `lacorte-kiosk` não foi confirmada nesta revisão. Não use referências antigas de versão como prova do estado remoto; antes de ativar OTP, consulte o painel/registro de deploy do Supabase e confirme as ações efetivamente disponíveis.
+- O PR [#19](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/pull/19) permanece aberto e contém a implementação de OTP por e-mail. A descrição atual informa que clientes recorrentes são localizados por nome completo ou telefone com DDD e recebem o código no e-mail já vinculado. A CI citada na descrição é histórica; consulte as execuções do head atual antes de aprovar ou integrar.
+- **Compatibilidade da busca recorrente:** a branch vinculada ao PR #19 contém `tests/customer-return-identifier.test.mjs`, que verifica o campo `customer-identifier`, a busca por nome/celular e o envio de `identifier` ao endpoint. Essa inspeção de teste não substitui execução integral da suíte nem revisão ponta a ponta do backend contra a `main` atual.
+- Se houver nomes iguais, orientar o cliente a usar o telefone. Se o cadastro antigo não tiver e-mail vinculado, manter uma opção separada de vinculação: o cliente informa um e-mail que controla, confirma o OTP e comprova os dados exatos do cadastro antigo. Não permitir escolher outro cadastro apenas por conhecer o nome.
+- O teste `tests/customer-return-identifier.test.mjs` deve passar na versão OTP final.
+- A migração aditiva `20261123181605_customer_email_otp_unique_index` consta no histórico do banco; confirme que já foi aplicada no ambiente-alvo antes de qualquer ativação.
+- A configuração de SMTP e do modelo de e-mail não foi confirmada pelas integrações disponíveis nesta revisão.
+- WhatsApp OTP não está configurado. Só deve ser habilitado se houver provedor oficial com plano gratuito suficiente, sem contratação nem exposição de credenciais.
 
 ## Pré-requisitos no Supabase
 
 1. No painel do projeto, abra **Authentication → SMTP Settings** e habilite um servidor SMTP próprio.
-2. Escolha somente um serviço cujo plano gratuito atual seja suficiente para o volume esperado. Confirme limites, exigência de domínio/remetente e política de uso antes de criar a conta. Nenhum provedor foi contratado nesta etapa.
+2. Escolha somente um serviço cujo plano gratuito atual seja suficiente para o volume esperado. Confirme limites, exigência de domínio/remetente e política de uso antes de criar a conta. Nenhum provedor deve ser contratado nesta etapa.
 3. Armazene host, porta, usuário, senha e remetente exclusivamente nas configurações seguras do Supabase. Nunca coloque esses valores em arquivos do GitHub, no front-end ou em issues.
 4. Em **Authentication → Email Templates → Magic Link**, configure o corpo para apresentar o código OTP usando `{{ .Token }}`. Se o modelo usar somente `{{ .ConfirmationURL }}`, o Supabase enviará um link em vez do código de seis dígitos esperado pela tela.
 5. Mantenha o limite de expiração do OTP curto e confira os limites de envio no painel.
@@ -50,7 +50,7 @@ Antes da liberação:
 
 1. Corrija a compatibilidade da busca recorrente por nome/telefone e faça o teste de regressão passar.
 2. Confirme SMTP e template com envio real para endereço externo.
-3. Execute a CI completa e revise o diff final.
+3. Execute a CI completa e revise o diff final contra a `main` atual.
 4. Prepare uma etapa intermediária compatível (ou uma janela controlada de manutenção) para garantir que o front-end e a função sejam atualizados em conjunto.
 5. Teste cadastro novo e cliente antigo em produção com cadastros de teste autorizados.
 6. Só então encerre as ações legadas sem OTP e confirme que a versão publicada não permite retornar ao fluxo antigo.
