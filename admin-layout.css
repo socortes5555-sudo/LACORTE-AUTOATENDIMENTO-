@@ -454,5 +454,5 @@ body.staff-portal .panel,body.staff-portal .summary,body.staff-portal .lc-admin-
 @keyframes lcBlink{0%,45%{opacity:1;transform:scale(1.15)}46%,100%{opacity:.24;transform:scale(.72)}}
 @keyframes lcStarGlow{from{filter:brightness(.9)}to{filter:brightness(1.5)}}
 @keyframes lcXmasRibbon{to{background-position:200% 0}}
-@media(max-width:760px){.lc-xmas-santa{display:none}.lc-xmas-tree{height:128px;margin-top:12px}.lc-tree-shape{transform:scale(.83);transform-origin:top center}.lc-xmas-enabled .lc-admin-sidebar{background:#07150d}}
+@media(max-width:760px){.lc-xmas-santa{display:block;padding:7px 5px}.lc-xmas-santa-art{height:92px;max-width:104px}.lc-xmas-santa small{font-size:9px}.lc-xmas-tree{height:128px;margin-top:12px}.lc-tree-shape{transform:scale(.83);transform-origin:top center}.lc-xmas-enabled .lc-admin-sidebar{background:#07150d}}
 @media(prefers-reduced-motion:reduce){.lc-xmas-enabled:before,.lc-tree-light,.lc-tree-star{animation:none!important}}
