@@ -465,20 +465,21 @@ async function renderBarberReports(){
     const productQuantity=productEntries.reduce((sum,item)=>sum+item.quantity,0);
     const productRevenue=productEntries.reduce((sum,item)=>sum+item.total,0);
     const productCommissionTotal=productEntries.reduce((sum,item)=>sum+item.commission,0);
-    const labels = {pix:"PIX",dinheiro:"Dinheiro",credito:"Crédito",debito:"Débito",outros:"Sem detalhamento"};
-    const payments = {pix:0,dinheiro:0,credito:0,debito:0,outros:0};
-    for(const sale of standaloneSales) payments[sale.payment_method] += Number(sale.total_amount);
+    const labels = {pix:"PIX",dinheiro:"Dinheiro",credito:"Crédito",debito:"Débito",nao_identificado:"Sem forma identificada"};
+    const payments = {pix:0,dinheiro:0,credito:0,debito:0,nao_identificado:0};
+    const normalizeBarberPayment = method => { const value=String(method||"").trim().toLowerCase().normalize("NFD").replace(/\\p{Diacritic}/gu,""); return Object.hasOwn(payments,value)?value:"nao_identificado"; };
+    for(const sale of standaloneSales) payments[normalizeBarberPayment(sale.payment_method)] += Number(sale.total_amount||0);
     const serviceCounts = {};
     for(const row of done){
       const lines = paymentsByQueue[row.id] || [];
       if(lines.length){
         lines.forEach(payment=>{
-          const key = Object.hasOwn(payments,payment.payment_method) ? payment.payment_method : "outros";
-          payments[key] += Number(payment.amount);
+          const key = normalizeBarberPayment(payment.payment_method);
+          payments[key] += Number(payment.amount||0);
         });
       }else{
-        const key = Object.hasOwn(payments,row.payment_method) ? row.payment_method : "outros";
-        payments[key] += Number(row.total_amount);
+        const key = normalizeBarberPayment(row.payment_method);
+        payments[key] += Number(row.total_amount||0);
       }
       (serviceNames[row.id]||[]).forEach(name=>serviceCounts[name]=(serviceCounts[name]||0)+1);
     }
