@@ -456,3 +456,54 @@ body.staff-portal .panel,body.staff-portal .summary,body.staff-portal .lc-admin-
 @keyframes lcXmasRibbon{to{background-position:200% 0}}
 @media(max-width:760px){.lc-xmas-santa{display:block;padding:7px 5px}.lc-xmas-santa-art{height:92px;max-width:104px}.lc-xmas-santa small{font-size:9px}.lc-xmas-tree{height:128px;margin-top:12px}.lc-tree-shape{transform:scale(.83);transform-origin:top center}.lc-xmas-enabled .lc-admin-sidebar{background:#07150d}}
 @media(prefers-reduced-motion:reduce){.lc-xmas-enabled:before,.lc-tree-light,.lc-tree-star{animation:none!important}}
+
+/* LA CORTE — EXPERIÊNCIA NATALINA COMPLETA NO PAINEL ADMINISTRATIVO */
+.lc-admin-app{position:relative;isolation:isolate;background:#101711!important;color:#f7f3e9}
+.lc-admin-sidebar{background:linear-gradient(180deg,#102b1b 0%,#09170f 58%,#07110b 100%)!important;border-right:1px solid #9d793c!important}
+.lc-admin-brand{padding-bottom:14px;border-bottom:1px solid #34533b}
+.lc-admin-brand>span{color:#f4d37a!important}
+.lc-admin-main{position:relative;overflow:hidden;background:radial-gradient(ellipse at 90% 0%,#1d432a 0,transparent 35%),linear-gradient(145deg,#13251a 0%,#0d1711 42%,#101711 100%)!important}
+.lc-admin-main:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(circle,#f5d77a 1px,transparent 1.8px),radial-gradient(circle,#fff 1px,transparent 1.8px);background-size:79px 83px,127px 113px;background-position:0 0,37px 43px}
+.lc-admin-main>*{position:relative;z-index:1}
+.lc-admin-header{padding:16px 18px;border:1px solid #3c6747;border-radius:16px;background:linear-gradient(110deg,#173d27,#10291b 58%,#4a1720)!important;box-shadow:0 10px 30px #0005}
+.lc-admin-header h1{color:#fff0c5!important}
+.lc-admin-header p,.lc-admin-date{color:#d7e3d5!important}
+.lc-admin-icon-btn{background:#1c3927!important;border-color:#52704d!important;color:#ffe5a0!important}
+.lc-xmas-scene{display:grid;grid-template-columns:minmax(170px,1fr) minmax(180px,240px) minmax(150px,220px);align-items:center;gap:14px;min-height:220px;margin:0 0 20px;padding:12px 22px;border:1px solid #8a6938;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 52% 100%,#235331 0,#102719 53%,#39151c 100%);box-shadow:0 12px 32px #0006,inset 0 0 30px #f5d77a12}
+.lc-xmas-greeting{display:flex;flex-direction:column;gap:7px;z-index:2}
+.lc-xmas-eyebrow{font-size:11px;letter-spacing:3px;font-weight:900;color:#f4d37a}
+.lc-xmas-greeting strong{font-size:clamp(25px,3vw,38px);font-family:Georgia,serif;color:#fff0c9;text-shadow:0 3px 12px #0008}
+.lc-xmas-greeting small{max-width:270px;color:#e0e9dd;font-size:13px;line-height:1.5}
+.lc-xmas-tree-art{position:relative;height:210px;width:100%;max-width:230px;justify-self:center;filter:drop-shadow(0 8px 12px #0008)}
+.lc-xmas-tree-art .lc-star{position:absolute;z-index:5;top:0;left:calc(50% - 14px);font-size:29px;color:#ffe68b;text-shadow:0 0 8px #fff1a5,0 0 22px #ffbf37;animation:lcStarPulse 1.6s ease-in-out infinite alternate}
+.lc-tree-layer{position:absolute;left:50%;transform:translateX(-50%);width:0;height:0;border-left:78px solid transparent;border-right:78px solid transparent;border-bottom:104px solid #17643a;top:34px;filter:drop-shadow(0 0 7px #2f9a56)}
+.lc-tree-layer.layer-two{top:67px;border-left-width:62px;border-right-width:62px;border-bottom-width:88px;border-bottom-color:#1d8048}
+.lc-tree-layer.layer-three{top:100px;border-left-width:45px;border-right-width:45px;border-bottom-width:70px;border-bottom-color:#269653}
+.lc-tree-garland{position:absolute;z-index:2;left:calc(50% - 63px);top:69px;width:126px;height:96px;border-bottom:3px solid #f1cf68;border-radius:0 0 55% 55%;transform:rotate(-4deg);filter:drop-shadow(0 0 4px #ffe08a)}
+.lc-xmas-tree-art .tree-trunk{position:absolute;left:calc(50% - 12px);bottom:15px;width:24px;height:30px;background:linear-gradient(90deg,#62351d,#a36a39,#62351d);border-radius:3px}
+.lc-xmas-tree-art .bulb{position:absolute;z-index:4;width:10px;height:10px;border-radius:50%;background:#ffe15c;box-shadow:0 0 9px 3px currentColor;animation:lcChristmasBlink 1s steps(2,end) infinite}
+.lc-xmas-tree-art .b1{top:58px;left:calc(50% - 5px);color:#ffe15c}.lc-xmas-tree-art .b2{top:83px;left:calc(50% - 46px);color:#ff5c68;background:#ff5c68;animation-delay:.2s}.lc-xmas-tree-art .b3{top:88px;left:calc(50% + 37px);color:#63dfff;background:#63dfff;animation-delay:.5s}.lc-xmas-tree-art .b4{top:119px;left:calc(50% - 58px);color:#ffcf54;background:#ffcf54;animation-delay:.7s}.lc-xmas-tree-art .b5{top:126px;left:calc(50% + 49px);color:#ff6a6a;background:#ff6a6a;animation-delay:.35s}.lc-xmas-tree-art .b6{top:147px;left:calc(50% - 26px);color:#6cff9c;background:#6cff9c;animation-delay:.8s}.lc-xmas-tree-art .b7{top:146px;left:calc(50% + 22px);color:#ffe15c;animation-delay:.1s}.lc-xmas-tree-art .b8{top:108px;left:calc(50% + 4px);color:#ff6a6a;background:#ff6a6a;animation-delay:.45s}.lc-xmas-tree-art .b9{top:105px;left:calc(50% - 18px);color:#69dfff;background:#69dfff;animation-delay:.65s}.lc-xmas-tree-art .b10{top:162px;left:calc(50% - 3px);color:#ffcf54;animation-delay:.3s}
+.lc-xmas-tree-art .gift{position:absolute;z-index:3;bottom:4px;width:37px;height:27px;border:2px solid #f4d37a;border-radius:3px}
+.lc-xmas-tree-art .gift:before{content:"";position:absolute;left:14px;top:-3px;width:6px;height:26px;background:#f4d37a}
+.lc-xmas-tree-art .gift:after{content:"";position:absolute;left:7px;top:-9px;width:20px;height:8px;border:3px solid #f4d37a;border-radius:50%}
+.lc-xmas-tree-art .gift-red{left:calc(50% - 66px);background:#a91f2c}.lc-xmas-tree-art .gift-gold{left:calc(50% - 18px);bottom:0;background:#c18a2d}.lc-xmas-tree-art .gift-green{left:calc(50% + 32px);background:#176b3b;width:31px;height:23px}
+.lc-xmas-mascot{width:100%;height:210px;max-width:205px;object-fit:contain;object-position:center bottom;justify-self:center;filter:drop-shadow(0 8px 12px #0008)}
+.lc-admin-module{padding:14px;border:1px solid #35583d;border-radius:16px;background:linear-gradient(145deg,#17271cdd,#101b14f2)!important;box-shadow:0 10px 28px #0003}
+.lc-admin-module .summary,.lc-admin-module .panel,.lc-admin-module article,.lc-admin-module .card,.lc-admin-module [class*="card"],.lc-admin-module [class*="metric"],.lc-admin-module [class*="report"],.lc-admin-module [class*="chart"],.lc-admin-module .report-table-wrap{background-color:#1b2b20!important;border-color:#466448!important;color:#f6f1e5}
+.lc-admin-module h2,.lc-admin-module h3,.lc-admin-module h4,.lc-admin-module strong{color:#fff0ce}
+.lc-admin-module p,.lc-admin-module label,.lc-admin-module small,.lc-admin-module .muted{color:#d4dfd1}
+.lc-admin-module table{background:#17271d!important;color:#f7f2e8!important;border-color:#3d5c42!important}
+.lc-admin-module th{background:#294a31!important;color:#ffe5a0!important;border-color:#526a4e!important}
+.lc-admin-module td{border-color:#354c38!important}
+.lc-admin-module tr:nth-child(even){background:#1c3023!important}
+.lc-admin-module .btn-primary,.lc-admin-module button.is-primary{background:linear-gradient(135deg,#b51f2c,#841722)!important;border-color:#e1bd69!important;color:#fff!important}
+.lc-admin-module .btn-outline{border-color:#d2ad5a!important;color:#f4d37a!important;background:#1a2b20!important}
+.lc-admin-module .btn-secondary,.lc-admin-module .btn{border-color:#53694d!important;background:#263c2b!important;color:#f8f0df!important}
+.lc-admin-module input,.lc-admin-module select,.lc-admin-module textarea{background:#0e1b13!important;border-color:#54704f!important;color:#fff!important}
+.lc-admin-nav-item.active{background:linear-gradient(100deg,#a71928,#65131d)!important;border-color:#e1bd69!important;color:#fff!important}
+.lc-admin-footer{color:#c9d6c7!important}
+@keyframes lcChristmasBlink{0%,100%{opacity:1;transform:scale(1.1)}50%{opacity:.22;transform:scale(.72)}}
+@keyframes lcStarPulse{from{filter:brightness(.9)}to{filter:brightness(1.65)}}
+@media(max-width:900px){.lc-xmas-scene{grid-template-columns:1fr 1fr;min-height:190px}.lc-xmas-greeting{grid-column:1/-1;text-align:center}.lc-xmas-greeting small{margin:auto}.lc-xmas-tree-art,.lc-xmas-mascot{height:170px}}
+@media(max-width:600px){.lc-xmas-scene{grid-template-columns:1fr 1fr;gap:4px;padding:10px;min-height:165px}.lc-xmas-greeting{grid-column:1/-1}.lc-xmas-greeting strong{font-size:25px}.lc-xmas-greeting small{font-size:11px}.lc-xmas-tree-art,.lc-xmas-mascot{height:140px}.lc-admin-module{padding:9px}.lc-admin-header{padding:12px}}
+@media(prefers-reduced-motion:reduce){.lc-xmas-tree-art .bulb,.lc-xmas-tree-art .lc-star{animation:none!important}}
