@@ -1213,17 +1213,23 @@ function expenseMonthSummary(rows,bills,start,end,variableBills=[]){
   };
 }
 
-const meReceiptLabels = {pix:"Pix",credito:"Crédito",debito:"Débito",cartao:"Cartão sem tipo informado"};
+const meReceiptLabels = {pix:"Pix",credito:"Crédito",debito:"Débito",dinheiro:"Dinheiro",cartao:"Cartão sem tipo informado",nao_identificado:"Sem forma identificada"};
 const cardFeeRates = {credito:315,debito:137};
 
 function summarizeMeReceipts(completedRows,paymentLines,standaloneSales,plans=[]){
-  const receivedByMethod = {pix:0,credito:0,debito:0,cartao:0};
+  const receivedByMethod = {pix:0,credito:0,debito:0,dinheiro:0,cartao:0,nao_identificado:0};
   const cardFees = {credito:0,debito:0};
+  const normalizeMethod = method => {
+    const value = String(method || "").trim().toLowerCase().normalize("NFD").replace(/\\p{Diacritic}/gu,"");
+    if(["pix","credito","debito","dinheiro"].includes(value)) return value;
+    if(["cartao","cartão"].includes(value)) return "cartao";
+    return "nao_identificado";
+  };
   const add = (method,amount)=>{
-    if(!Object.hasOwn(receivedByMethod,method)) return;
+    const normalized = normalizeMethod(method);
     const cents = Math.round(Number(amount || 0)*100);
-    receivedByMethod[method] += cents;
-    if(Object.hasOwn(cardFeeRates,method)) cardFees[method] += Math.round(cents*cardFeeRates[method]/10000);
+    receivedByMethod[normalized] += cents;
+    if(Object.hasOwn(cardFeeRates,normalized)) cardFees[normalized] += Math.round(cents*cardFeeRates[normalized]/10000);
   };
   for(const row of completedRows){
     const lines = paymentLines[row.id];
@@ -1234,12 +1240,10 @@ function summarizeMeReceipts(completedRows,paymentLines,standaloneSales,plans=[]
     }
   }
   for(const sale of standaloneSales) add(sale.payment_method,sale.total_amount);
-  for(const plan of plans){
-    const method = String(plan.payment_method || "").trim().toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"");
-    add(method,plan.monthly_price);
-  }
+  for(const plan of plans) add(plan.payment_method,plan.monthly_price);
   const totalCents = Object.values(receivedByMethod).reduce((total,cents)=>total+cents,0);
-  const reserveCents = Math.round(totalCents*6/100);
+  const taxableElectronicCents = receivedByMethod.pix+receivedByMethod.credito+receivedByMethod.debito+receivedByMethod.cartao;
+  const reserveCents = Math.round(taxableElectronicCents*6/100);
   const afterReserveCents = totalCents-reserveCents;
   const cardFeeCents = cardFees.credito+cardFees.debito;
   return {receivedByMethod,totalCents,reserveCents,afterReserveCents,
