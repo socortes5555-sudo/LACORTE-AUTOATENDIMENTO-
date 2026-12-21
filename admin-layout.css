@@ -406,3 +406,9 @@ body.staff-portal::before,body.staff-portal::after{content:none!important;displa
 .lc-admin-brand::after{content:"✦ FELIZ NATAL ✦";display:block;margin-top:5px;color:#f1d47e;font-size:11px;font-weight:900;letter-spacing:2px}
 @media(max-width:480px){.topbar::before{right:8px;width:72px;height:72px;top:10px}.topbar{min-height:98px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+/* CORREÇÃO DEFINITIVA: remover a trama geométrica que cobria o painel. */
+body.staff-portal{background:#101411!important;background-image:none!important;color:#fff!important}
+body.staff-portal::before,body.staff-portal::after{content:none!important;display:none!important;visibility:hidden!important;opacity:0!important;background:none!important;background-image:none!important;animation:none!important}
+body.staff-portal .panel,body.staff-portal .summary,body.staff-portal .lc-admin-card,body.staff-portal .lc-metric-card,body.staff-portal .professional-card,body.staff-portal .card,body.staff-portal article{background-color:#191d19!important;background-image:none!important;opacity:1!important}
