@@ -15,7 +15,7 @@
     button.addEventListener('click',async()=>{
       button.disabled=true;
       button.textContent='Atualizando…';
-      try { if(registration) void registration.update().catch(()=>{}); } catch {}
+      // A verificação periódica já solicitou a atualização do Service Worker.
       notice.remove?.();
       const destination=new URL(window.location.href);
       destination.searchParams.set('_lacorte_version',next);
