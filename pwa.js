@@ -15,8 +15,8 @@
     button.addEventListener('click',async()=>{
       button.disabled=true;
       button.textContent='Atualizando…';
-      try { if(registration) await registration.update(); } catch {}
-      notice.remove();
+      try { if(registration) void registration.update().catch(()=>{}); } catch {}
+      notice.remove?.();
       const destination=new URL(window.location.href);
       destination.searchParams.set('_lacorte_version',next);
       destination.searchParams.set('_refresh',String(Date.now()));
