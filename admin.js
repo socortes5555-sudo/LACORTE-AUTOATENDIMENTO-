@@ -1243,7 +1243,7 @@ function summarizeMeReceipts(completedRows,paymentLines,standaloneSales,plans=[]
   for(const sale of standaloneSales) add(sale.payment_method,sale.total_amount);
   for(const plan of plans) add(plan.payment_method,plan.monthly_price);
   const totalCents = Object.values(receivedByMethod).reduce((total,cents)=>total+cents,0);
-  const taxableElectronicCents = receivedByMethod.pix+receivedByMethod.credito+receivedByMethod.debito+receivedByMethod.cartao;
+  const taxableElectronicCents = receivedByMethod.pix+receivedByMethod.credito+receivedByMethod.debito;
   const reserveCents = Math.round(taxableElectronicCents*6/100);
   const afterReserveCents = totalCents-reserveCents;
   const cardFeeCents = cardFees.credito+cardFees.debito;
