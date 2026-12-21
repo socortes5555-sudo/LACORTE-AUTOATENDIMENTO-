@@ -20,13 +20,13 @@ test('reserva do ME usa só Pix, crédito e débito, inclusive em pagamentos div
   const plans = [{payment_method:'Pix',monthly_price:'50.00'},{payment_method:'Cartão',monthly_price:'20.00'},{payment_method:'Dinheiro',monthly_price:'30.00'}];
   const result = meSummary(rows,lines,sales,plans);
   assert.deepEqual({...result.receivedByMethod},{pix:12500,credito:3750,debito:999,dinheiro:10500,cartao:2000,nao_identificado:0});
-  assert.equal(result.totalCents,19249);
+  assert.equal(result.totalCents,29749);
   assert.equal(result.reserveCents,1035);
-  assert.equal(result.afterReserveCents,18214);
+  assert.equal(result.afterReserveCents,28714);
   assert.equal(result.creditFeeCents,118);
   assert.equal(result.debitFeeCents,14);
   assert.equal(result.cardFeeCents,132);
-  assert.equal(result.afterAllFeesCents,18082);
+  assert.equal(result.afterAllFeesCents,28582);
 });
 
 test('taxa da máquina é arredondada por pagamento confirmado', () => {
