@@ -141,7 +141,7 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
   const paid = payments.length ? payments : [{payment_method:row.payment_method, amount:row.total_amount}];
   const paymentFields = form.querySelector("[data-edit-payments]");
   paymentFields.innerHTML = methods.map(method => {
-    const amount = paid.filter(line => line.payment_method === method).reduce((sum, line) => sum + cents(line.amount), 0);
+    const amount = paid.filter(line => String(line.payment_method || "").trim().toLowerCase().normalize("NFD").replace(/\\p{Diacritic}/gu,"") === method).reduce((sum, line) => sum + cents(line.amount), 0);
     return `<label>${safe(barberPaymentLabels[method])} (R$)<input data-method="${method}" type="number" min="0" max="99999999.99" step="0.01" value="${(amount/100).toFixed(2)}"></label>`;
   }).join("");
   const paymentInputs = [...paymentFields.querySelectorAll("input")];
@@ -345,14 +345,15 @@ async function renderAdminReports(view="reports", target){
       + standaloneSales.reduce((sum,sale)=>sum+Number(sale.commission_amount),0);
     const net = revenue-commissions;
     const paymentTotals = {pix:0,dinheiro:0,credito:0,debito:0};
+    const normalizeReportPayment = method => { const value=String(method||"").trim().toLowerCase().normalize("NFD").replace(/\\p{Diacritic}/gu,""); return Object.hasOwn(paymentTotals,value)?value:null; };
     const paymentLinesByQueue = {};
     (lookups[2].data || []).forEach(function(line){(paymentLinesByQueue[line.queue_id]||(paymentLinesByQueue[line.queue_id]=[])).push(line);});
     completedRows.forEach(function(row){
       const lines=paymentLinesByQueue[row.id]||[];
-      if(lines.length) lines.forEach(function(line){if(paymentTotals[line.payment_method] !== undefined) paymentTotals[line.payment_method] += Number(line.amount||0);});
-      else if(paymentTotals[row.payment_method] !== undefined) paymentTotals[row.payment_method] += Number(row.total_amount||0);
+      if(lines.length) lines.forEach(function(line){const method=normalizeReportPayment(line.payment_method);if(method) paymentTotals[method] += Number(line.amount||0);});
+      else {const method=normalizeReportPayment(row.payment_method);if(method) paymentTotals[method] += Number(row.total_amount||0);}
     });
-    for(const sale of standaloneSales) paymentTotals[String(sale.payment_method||"").toLowerCase()] += Number(sale.total_amount);
+    for(const sale of standaloneSales){const method=normalizeReportPayment(sale.payment_method);if(method) paymentTotals[method] += Number(sale.total_amount||0);}
     for(const sale of planSales){
       const method=String(sale.payment_method||"").toLowerCase();
       const normalized=method==="pix"?"pix":method==="dinheiro"?"dinheiro":(method==="credito"||method==="crédito")?"credito":(method==="debito"||method==="débito")?"debito":null;
