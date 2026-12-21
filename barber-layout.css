@@ -165,4 +165,20 @@ body.staff-portal::after{background-image:linear-gradient(0deg,transparent 45%,#
 .btn-primary{box-shadow:0 0 0 1px #c8a45244,0 5px 18px #1b633344}
 .topbar{border-bottom:1px solid #28583d}
 .topbar::after{content:"🎄  FELIZ NATAL  ✨";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#e6c878;font-size:10px;font-weight:800;letter-spacing:2px;text-shadow:0 0 12px #d7ad5b88}
-@media(prefers-reduced-motion:reduce){body.staff-portal::before,body.staff-portal::after{animation:none}}
+@media(prefers-reduced-motion:reduce){body.staff-portal::before,body.staff-portal::after{animation:none}}/* Natal LaCorte: cores sólidas, contraste alto e mascote visível. */
+body.staff-portal{position:relative;background-color:#101411;background-image:linear-gradient(135deg,#14251b 0%,#101411 48%,#241313 100%);color:#fff}
+body.staff-portal::before,body.staff-portal::after{content:none!important;display:none!important}
+.staff-portal .panel,.staff-portal .summary,.staff-portal .lc-admin-card,.staff-portal .professional-card,.staff-portal .card{background:#191d19!important;color:#fff!important;border-color:#806536!important;opacity:1!important}
+.staff-portal .panel *,.staff-portal .summary *,.staff-portal .lc-admin-card *,.staff-portal .professional-card *,.staff-portal .card *{opacity:1}
+.staff-portal .muted,.staff-portal small,.staff-portal label{color:#e2e2dc}
+.lc-admin-sidebar,.professional-nav{background:#111a14!important;border-color:#b18b3e!important}
+.lc-admin-nav-item.active{background:#185331!important;border:1px solid #d7b65c!important;color:#fff!important;box-shadow:inset 4px 0 #d7b65c}
+.professional-nav-item.active{color:#f0d27a!important;background:#1b422b!important}
+.professional-nav-item.active::after{background:#d7b65c!important;height:3px}
+.btn-primary{background:#17643a!important;color:#fff!important;border:1px solid #d7b65c!important;box-shadow:none!important}
+.topbar{position:relative;isolation:isolate;overflow:hidden;min-height:104px;background:#14271b!important;border-bottom:3px solid #b18b3e!important}
+.topbar::before{content:"";position:absolute;z-index:0;right:14px;top:5px;width:94px;height:94px;background:url("assets/lacorte-mascote-192.png") center/contain no-repeat}
+.topbar::after{content:"✦ FELIZ NATAL ✦";position:absolute;left:50%;bottom:7px;transform:translateX(-50%);color:#f1d47e;font-size:11px;font-weight:900;letter-spacing:2px;white-space:nowrap}
+.lc-admin-brand::after{content:"✦ FELIZ NATAL ✦";display:block;margin-top:5px;color:#f1d47e;font-size:11px;font-weight:900;letter-spacing:2px}
+@media(max-width:480px){.topbar::before{right:8px;width:72px;height:72px;top:10px}.topbar{min-height:98px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
