@@ -467,7 +467,7 @@ async function renderBarberReports(){
     const productCommissionTotal=productEntries.reduce((sum,item)=>sum+item.commission,0);
     const labels = {pix:"PIX",dinheiro:"Dinheiro",credito:"Crédito",debito:"Débito",nao_identificado:"Sem forma identificada"};
     const payments = {pix:0,dinheiro:0,credito:0,debito:0,nao_identificado:0};
-    const normalizeBarberPayment = method => { const value=String(method||"").trim().toLowerCase().normalize("NFD").replace(/\\p{Diacritic}/gu,""); return Object.hasOwn(payments,value)?value:"nao_identificado"; };
+    const normalizeBarberPayment = method => { const value=String(method||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); return Object.hasOwn(payments,value)?value:"nao_identificado"; };
     for(const sale of standaloneSales) payments[normalizeBarberPayment(sale.payment_method)] += Number(sale.total_amount||0);
     const serviceCounts = {};
     for(const row of done){
