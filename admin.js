@@ -616,7 +616,7 @@ async function renderAdminCustomers(target){
       if(!history[row.customer_id]) history[row.customer_id]=[];
       history[row.customer_id].push(row);
     });
-    const attendedCustomers = customers.filter(function(customer){return (history[customer.id] || []).some(function(row){return row.status==="completed";});});
+    const attendedCustomers = customers.filter(function(customer){return (history[customer.id] || []).some(function(row){return row.status==="completed";});}).sort(function(a,b){ const nameA=((a.first_name||"")+" "+(a.last_name||"")).trim(); const nameB=((b.first_name||"")+" "+(b.last_name||"")).trim(); return nameA.localeCompare(nameB,"pt-BR",{sensitivity:"base"}); });
     let html = "";
     html += '<section class="summary"><h3>BASE DE CLIENTES</h3><p class="muted">'+attendedCustomers.length+' cadastro(s) carregado(s). Pesquise por nome, telefone, CPF ou e-mail.</p><label for="customer-admin-search">BUSCAR CLIENTE</label><input id="customer-admin-search" type="search" placeholder="Digite nome, telefone, CPF ou e-mail"></section>';
     if(!attendedCustomers.length) html += '<section class="summary"><p class="muted">Nenhum cliente com atendimento finalizado.</p></section>';
