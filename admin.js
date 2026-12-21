@@ -141,7 +141,7 @@ async function openCompletedAppointmentEditor(row, items, products, payments, re
   const paid = payments.length ? payments : [{payment_method:row.payment_method, amount:row.total_amount}];
   const paymentFields = form.querySelector("[data-edit-payments]");
   paymentFields.innerHTML = methods.map(method => {
-    const amount = paid.filter(line => String(line.payment_method || "").trim().toLowerCase().normalize("NFD").replace(/\\p{Diacritic}/gu,"") === method).reduce((sum, line) => sum + cents(line.amount), 0);
+    const amount = paid.filter(line => String(line.payment_method || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"") === method).reduce((sum, line) => sum + cents(line.amount), 0);
     return `<label>${safe(barberPaymentLabels[method])} (R$)<input data-method="${method}" type="number" min="0" max="99999999.99" step="0.01" value="${(amount/100).toFixed(2)}"></label>`;
   }).join("");
   const paymentInputs = [...paymentFields.querySelectorAll("input")];
@@ -345,7 +345,7 @@ async function renderAdminReports(view="reports", target){
       + standaloneSales.reduce((sum,sale)=>sum+Number(sale.commission_amount),0);
     const net = revenue-commissions;
     const paymentTotals = {pix:0,dinheiro:0,credito:0,debito:0};
-    const normalizeReportPayment = method => { const value=String(method||"").trim().toLowerCase().normalize("NFD").replace(/\\p{Diacritic}/gu,""); return Object.hasOwn(paymentTotals,value)?value:null; };
+    const normalizeReportPayment = method => { const value=String(method||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); return Object.hasOwn(paymentTotals,value)?value:null; };
     const paymentLinesByQueue = {};
     (lookups[2].data || []).forEach(function(line){(paymentLinesByQueue[line.queue_id]||(paymentLinesByQueue[line.queue_id]=[])).push(line);});
     completedRows.forEach(function(row){
@@ -1221,7 +1221,7 @@ function summarizeMeReceipts(completedRows,paymentLines,standaloneSales,plans=[]
   const receivedByMethod = {pix:0,credito:0,debito:0,dinheiro:0,cartao:0,nao_identificado:0};
   const cardFees = {credito:0,debito:0};
   const normalizeMethod = method => {
-    const value = String(method || "").trim().toLowerCase().normalize("NFD").replace(/\\p{Diacritic}/gu,"");
+    const value = String(method || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
     if(["pix","credito","debito","dinheiro"].includes(value)) return value;
     if(["cartao","cartão"].includes(value)) return "cartao";
     return "nao_identificado";
