@@ -12,9 +12,14 @@
     const label=document.createElement('span');label.textContent='Atualização disponível para a LaCorte.';
     const button=document.createElement('button');button.type='button';button.textContent='Atualizar agora';
     button.style.cssText='border:0;border-radius:8px;background:#ff7900;color:#111;padding:10px 14px;font:600 14px system-ui;cursor:pointer';
-    button.addEventListener('click',()=>{
+    button.addEventListener('click',async()=>{
+      button.disabled=true;
+      button.textContent='Atualizando…';
+      try { if(registration) await registration.update(); } catch {}
+      notice.remove();
       const destination=new URL(window.location.href);
       destination.searchParams.set('_lacorte_version',next);
+      destination.searchParams.set('_refresh',String(Date.now()));
       window.location.replace(destination.href);
     });
     notice.append(label,button);document.body.append(notice);
@@ -27,7 +32,10 @@
       const response=await fetch(url,{cache:'no-store'});
       if(!response.ok)return;
       const latest=await response.json();
-      if(typeof latest.version==='string' && latest.version!==version)showUpdate(latest.version);
+      if(typeof latest.version==='string'){
+        if(latest.version!==version)showUpdate(latest.version);
+        else document.getElementById('lacorte-update')?.remove();
+      }
       if(registration)await registration.update();
     } catch { /* Uma falha de conexão não interrompe o atendimento em andamento. */ }
     finally { checking=false; }
