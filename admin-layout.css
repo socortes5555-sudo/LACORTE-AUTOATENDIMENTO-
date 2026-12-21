@@ -412,3 +412,47 @@ body.staff-portal::before,body.staff-portal::after{content:none!important;displa
 body.staff-portal{background:#101411!important;background-image:none!important;color:#fff!important}
 body.staff-portal::before,body.staff-portal::after{content:none!important;display:none!important;visibility:hidden!important;opacity:0!important;background:none!important;background-image:none!important;animation:none!important}
 body.staff-portal .panel,body.staff-portal .summary,body.staff-portal .lc-admin-card,body.staff-portal .lc-metric-card,body.staff-portal .professional-card,body.staff-portal .card,body.staff-portal article{background-color:#191d19!important;background-image:none!important;opacity:1!important}
+
+
+/* Tema especial de Natal — restrito ao painel administrativo. */
+.lc-xmas-enabled{background:radial-gradient(ellipse at 50% 22%,#183a24 0,#07150d 42%,#050706 100%);border-right-color:#31543b}
+.lc-xmas-enabled:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#b20e20,#f4d36b,#168548,#b20e20);background-size:200% 100%;animation:lcXmasRibbon 5s linear infinite}
+.lc-xmas-enabled .lc-admin-brand{position:relative}
+.lc-xmas-enabled .lc-admin-brand>span{color:#f4d36b;letter-spacing:2.5px}
+.lc-xmas-santa{position:relative;margin:0 4px 17px;padding:10px 9px 12px;border:1px solid #8e2630;border-radius:15px;background:linear-gradient(145deg,#5c111b,#171a14 70%);text-align:center;overflow:hidden;box-shadow:0 7px 24px #0008,inset 0 0 20px #e0b84b16}
+.lc-xmas-santa:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,#ffffff0d 48%,transparent 68%);pointer-events:none}
+.lc-xmas-santa-art{position:relative;width:100%;max-width:150px;height:142px;margin:0 auto 5px;overflow:hidden}
+.lc-xmas-santa-art img{width:100%;height:100%;object-fit:cover;object-position:center 35%;border-radius:10px;display:block}
+.lc-xmas-costume{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lc-xmas-santa strong{display:block;color:#ffe5a0;font:700 11px 'Oswald',sans-serif;letter-spacing:1px}
+.lc-xmas-santa small{display:block;margin-top:3px;color:#f1e7d8;font-size:10px}
+.lc-xmas-enabled .lc-admin-nav{gap:6px}
+.lc-xmas-enabled .lc-admin-nav-item{border-radius:10px;color:#e7eee7}
+.lc-xmas-enabled .lc-admin-nav-item:hover{background:#17452b;border-color:#27633c}
+.lc-xmas-enabled .lc-admin-nav-item.active{background:linear-gradient(100deg,#a51224,#6d101b);border-color:#e3bd66;color:#fff;box-shadow:inset 3px 0 #f2d477,0 3px 12px #0005}
+.lc-xmas-enabled .lc-admin-nav-item.active svg{color:#ffe19a}
+.lc-xmas-tree{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:158px;margin:16px 0 12px;padding-bottom:0;overflow:hidden}
+.lc-tree-star{z-index:2;color:#ffe58a;font-size:23px;line-height:1;text-shadow:0 0 7px #ffe58a,0 0 16px #ffbd36;animation:lcStarGlow 1.8s ease-in-out infinite alternate}
+.lc-tree-shape{position:absolute;top:23px;width:0;height:0;border-left:61px solid transparent;border-right:61px solid transparent;border-bottom:118px solid #12643b;filter:drop-shadow(0 0 7px #0a4a2a)}
+.lc-tree-shape:before,.lc-tree-shape:after{content:"";position:absolute;left:-48px;border-left:48px solid transparent;border-right:48px solid transparent;border-bottom:86px solid #18824b}
+.lc-tree-shape:before{top:22px;left:-47px;border-left-width:47px;border-right-width:47px;border-bottom-width:80px}
+.lc-tree-shape:after{top:51px;left:-35px;border-left-width:35px;border-right-width:35px;border-bottom-width:58px;border-bottom-color:#209657}
+.lc-tree-trunk{position:absolute;bottom:16px;width:19px;height:23px;background:#80502b;border-radius:2px}
+.lc-tree-light{position:absolute;z-index:3;width:8px;height:8px;border-radius:50%;background:#ffe45c;box-shadow:0 0 6px 2px currentColor;animation:lcBlink 1.15s steps(2,end) infinite}
+.lc-tree-light.l1{top:52px;left:calc(50% - 5px);color:#ffe45c;background:#ffe45c}
+.lc-tree-light.l2{top:75px;left:calc(50% - 35px);color:#ff5968;background:#ff5968;animation-delay:.25s}
+.lc-tree-light.l3{top:85px;left:calc(50% + 29px);color:#68d8ff;background:#68d8ff;animation-delay:.55s}
+.lc-tree-light.l4{top:105px;left:calc(50% - 49px);color:#ffe45c;background:#ffe45c;animation-delay:.75s}
+.lc-tree-light.l5{top:111px;left:calc(50% + 42px);color:#ff5968;background:#ff5968;animation-delay:.4s}
+.lc-tree-light.l6{top:125px;left:calc(50% - 20px);color:#75ff9d;background:#75ff9d;animation-delay:.9s}
+.lc-tree-light.l7{top:63px;left:calc(50% + 20px);color:#75ff9d;background:#75ff9d;animation-delay:.65s}
+.lc-tree-light.l8{top:126px;left:calc(50% + 17px);color:#ffe45c;background:#ffe45c;animation-delay:.15s}
+.lc-tree-caption{position:absolute;bottom:0;color:#f4d477;font:700 9px 'Oswald',sans-serif;letter-spacing:1.5px}
+.lc-xmas-enabled .lc-admin-sidebar-bottom{border-top-color:#31543b}
+.lc-xmas-enabled .lc-admin-avatar{border-color:#e4c16d}
+.lc-xmas-enabled .lc-admin-logout{color:#ffb6b6}
+@keyframes lcBlink{0%,45%{opacity:1;transform:scale(1.15)}46%,100%{opacity:.24;transform:scale(.72)}}
+@keyframes lcStarGlow{from{filter:brightness(.9)}to{filter:brightness(1.5)}}
+@keyframes lcXmasRibbon{to{background-position:200% 0}}
+@media(max-width:760px){.lc-xmas-santa{display:none}.lc-xmas-tree{height:128px;margin-top:12px}.lc-tree-shape{transform:scale(.83);transform-origin:top center}.lc-xmas-enabled .lc-admin-sidebar{background:#07150d}}
+@media(prefers-reduced-motion:reduce){.lc-xmas-enabled:before,.lc-tree-light,.lc-tree-star{animation:none!important}}
