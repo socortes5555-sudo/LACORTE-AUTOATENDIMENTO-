@@ -46,7 +46,7 @@ O cliente do totem não escolhe barbeiro. Na jornada presencial, a entrada é re
 
 ## Estado atual da confirmação do cliente
 
-- A Edge Function `lacorte-kiosk` ativa em produção é a versão 12 e ainda aceita as ações antigas `register` e `identify`.
+- A Edge Function `lacorte-kiosk` ativa em produção foi verificada em 21/12/2026 como versão 14. A confirmação por código do PR #19 continua separada da versão publicada; não presumir que o fluxo OTP esteja ativo apenas pela versão da função.
 - O PR #19 contém a implementação OTP por e-mail, permanece aberto e não está publicada. A descrição atual do PR registra o fluxo de retorno por nome/telefone; a compatibilidade deve ser confirmada na branch atual do PR, incluindo o teste `tests/customer-return-identifier.test.mjs`, antes de qualquer incorporação.
 - A migração aditiva do índice único de e-mails ativos já consta no histórico do banco. Nenhum cadastro foi removido para preparar essa mudança.
 - OTP por WhatsApp continua desativado: não há provedor oficial gratuito configurado.
