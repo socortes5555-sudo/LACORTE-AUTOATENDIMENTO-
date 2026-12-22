@@ -447,7 +447,6 @@ async function renderAdminReports(view="reports", target){
       return '<article class="admin-history-record">'+
         '<div class="admin-history-ticket"><span>#'+Number(queueTicketNumber(row))+'</span><strong>'+money(historyTotal)+'</strong></div>'+
         '<strong class="admin-history-customer">'+safe(name)+'</strong>'+
-        '<small class="admin-history-services">'+safe(itemSummary)+'</small>'+
         (attachedPlans.length ? '<ul class="admin-history-items admin-history-plan-lines" aria-label="Planos vendidos">'+attachedPlans.map(sale=>renderHistoryItem('Plano '+sale.plan_name,sale.monthly_price)).join('')+'</ul>' : '')+
         '<div class="admin-history-payment">'+safe(paymentLabelForRow(row, false))+'</div>'+
         '<details><summary>Detalhes</summary><div class="admin-history-details">'+
