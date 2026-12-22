@@ -35,6 +35,8 @@ test('o histórico administrativo mostra quantidade e detalhes dos produtos da c
   assert.match(admin, /const soldProductQuantity = soldProducts\.reduce/);
   assert.match(admin, /soldProductQuantity/);
   assert.match(admin, /const productLines = soldProducts\.map/);
+  assert.ok(admin.includes('Number(item.quantity)+\'× <strong>\'+safe(item.product_name_snapshot || "Produto")'));
+  assert.ok(!admin.includes("renderHistoryItem(item.product_name_snapshot"));
   assert.match(admin, /aria-label="Produtos vendidos"/);
   assert.match(admin, /Number\(item\.quantity\)/);
   assert.match(admin, /product_name_snapshot/);
