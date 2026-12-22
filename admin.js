@@ -1257,8 +1257,8 @@ async function renderAdminExpenses(target){
     '<label class="expense-month">Mês de referência<input type="month" data-expense-month value="'+thisMonth+'"></label>'+
     '<div class="expense-tabs" role="group" aria-label="Seções do controle de gastos">'+
     '<button type="button" class="btn" data-expense-tab="expenses" aria-controls="expense-main-panel" aria-pressed="true">Gastos</button>'+
-    '<button type="button" class="btn" data-expense-tab="me" aria-controls="expense-me-panel" aria-pressed="false">ME · 6%</button>'+
-    '<button type="button" class="btn" data-expense-tab="net" aria-controls="expense-net-panel" aria-pressed="false">Líquido</button><button type="button" class="btn" data-expense-tab="advances" aria-controls="expense-advances-panel" aria-pressed="false">Adiantamentos do José</button></div>'+
+    '<button type="button" class="btn" data-expense-tab="me" aria-controls="expense-me-panel" aria-pressed="false">Resumo financeiro</button>'+
+    '<button type="button" class="btn" data-expense-tab="advances" aria-controls="expense-advances-panel" aria-pressed="false">Adiantamentos do José</button></div>'+
     '<div class="expense-panel" id="expense-main-panel" data-expense-panel="expenses">'+
     '<div class="expense-metrics"><div>Já saiu do caixa<strong data-expense-paid>—</strong></div>'+
     '<div>A pagar no mês<strong data-expense-pending>—</strong></div>'+
@@ -1278,24 +1278,19 @@ async function renderAdminExpenses(target){
     '<section><h3>Gastos pagos</h3><div class="expense-card" data-expense-history></div></section>'+
     '<p class="expense-note">O total de saídas considera a data do pagamento.</p>'+
     '<p class="expense-status" role="status" data-expense-status></p></div>'+
-    '<section class="expense-panel" id="expense-me-panel" data-expense-panel="me" aria-label="ME · 6%" hidden>'+
+    '<section class="expense-panel" id="expense-me-panel" data-expense-panel="me" aria-label="Resumo financeiro" hidden>'+
     '<div class="expense-me-metrics"><div class="expense-card">Total recebido<strong data-me-metric="totalCents">—</strong></div>'+
-    '<div class="expense-card">Desconto de 6%<strong data-me-metric="reserveCents">—</strong></div>'+
-    '<div class="expense-card">Após os 6%<strong data-me-metric="afterReserveCents">—</strong></div></div>'+
-    '<div class="expense-card" data-me-receipts></div>'+
-    '<p class="expense-note">Recebimentos registrados no mês em atendimentos concluídos, vendas de produtos e planos pagos com Pix ou cartão.</p>'+
-    '<p class="expense-status" role="status" data-receipts-status></p></section>'+
-    '<section class="expense-panel" id="expense-net-panel" data-expense-panel="net" aria-label="Líquido após descontos" hidden>'+
-    '<div class="expense-me-metrics expense-net-metrics"><div class="expense-card">Total recebido<strong data-me-metric="totalCents">—</strong></div>'+
-    '<div class="expense-card">Total após descontos<strong data-me-metric="afterAllFeesCents">—</strong></div></div>'+
-    '<div class="expense-card"><ul class="expense-list">'+
-    '<li><span>ME · 6%</span><strong data-me-metric="reserveCents">—</strong></li>'+
+    '<div class="expense-card">Reserva ME · 6%<strong data-me-metric="reserveCents">—</strong></div>'+
+    '<div class="expense-card">Após ME · 6%<strong data-me-metric="afterReserveCents">—</strong></div>'+
+    '<div class="expense-card">Líquido após taxas<strong data-me-metric="afterAllFeesCents">—</strong></div></div>'+
+    '<div class="expense-card"><h3>Taxas da máquina</h3><ul class="expense-list">'+
     Object.entries(cardFeeRates).map(([method,rate])=>
       '<li><span>'+meReceiptLabels[method]+' · '+(rate/10000).toLocaleString("pt-BR",{style:"percent",maximumFractionDigits:2})+'</span>'+
       '<strong data-me-metric="'+(method==="credito"?"creditFeeCents":"debitFeeCents")+'">—</strong></li>'
     ).join("")+
     '<li><span>Total das taxas da máquina</span><strong data-me-metric="cardFeeCents">—</strong></li></ul></div>'+
-    '<p class="expense-note">Pix e cartões antes do repasse de comissões. A comissão do José é calculada sobre o valor cheio.</p>'+
+    '<div class="expense-card" data-me-receipts></div>'+
+    '<p class="expense-note">Recebimentos do mês em atendimentos concluídos, vendas de produtos e planos pagos. O líquido considera a reserva ME de 6% sobre Pix e cartões e as taxas informadas da máquina; ainda não desconta comissões nem despesas da barbearia.</p>'+
     '<p class="expense-note" data-card-type-note hidden>Cartões sem indicação de crédito ou débito entram no total recebido com taxa da máquina pendente.</p>'+
     '<p class="expense-status" role="status" data-receipts-status></p></section>'+
     '<section class="expense-panel" id="expense-advances-panel" data-expense-panel="advances" aria-label="Adiantamentos do José" hidden>'+
