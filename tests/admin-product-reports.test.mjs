@@ -31,17 +31,18 @@ test('os relatórios usam nome, preço e quantidade históricos, sem consultar o
   assert.doesNotMatch(helper, /lacorte_products|stock_quantity/);
 });
 
-test('o histórico administrativo mostra quantidade e detalhes dos produtos da comanda', () => {
-  assert.match(admin, /const soldProductQuantity = soldProducts\.reduce/);
-  assert.match(admin, /soldProductQuantity/);
-  assert.match(admin, /const productLines = soldProducts\.map/);
-  assert.ok(admin.includes('Number(item.quantity)+\'× <strong>\'+safe(item.product_name_snapshot || "Produto")'));
-  assert.ok(!admin.includes("renderHistoryItem(item.product_name_snapshot"));
+test('o histórico mostra total unificado e separa serviços e produtos apenas em Detalhes', () => {
+  assert.match(admin, /const serviceTotal = items\\.reduce/);
+  assert.match(admin, /const productTotal = soldProducts\\.reduce/);
+  assert.match(admin, /admin-history-ticket/);
+  assert.match(admin, /Composição do total/);
+  assert.match(admin, /money\\(serviceTotal\\)/);
+  assert.match(admin, /money\\(productTotal\\)/);
+  assert.match(admin, /aria-label="Serviços realizados"/);
   assert.match(admin, /aria-label="Produtos vendidos"/);
-  assert.match(admin, /Number\(item\.quantity\)/);
-  assert.match(admin, /product_name_snapshot/);
+  assert.doesNotMatch(admin, /admin-history-services/);
+  assert.doesNotMatch(admin, /soldProductQuantity|itemSummary/);
 });
-
 test('o painel apresenta ranking e lista de produtos vendidos no período', () => {
   assert.match(admin, /PRODUTOS VENDIDOS NO PERÍODO/);
   assert.match(admin, /PRODUTOS MAIS VENDIDOS/);
