@@ -1908,19 +1908,6 @@ function loadAdminDisplaySettings(){
   }
 }
 
-async function renderAdminSettingsCommissions(target){
-  if(state.role !== "admin") return;
-  await renderAdminManagement("manage", target);
-  if(!target || !target.isConnected) return;
-  const panel = document.createElement("section");
-  panel.className = "summary";
-  panel.id = "admin-commission-settlement";
-  panel.style.marginTop = "18px";
-  panel.innerHTML = '<h3>Pagamento de comissões</h3><p class="muted">As porcentagens por profissional são editadas acima, em Equipe. As comissões de produtos são configuradas em Produtos e estoque, na edição de cada produto.</p>';
-  target.append(panel);
-  await renderAdminCommissionSettlement(target);
-}
-
 function renderAdminDisplaySettings(){
   if(state.role !== "admin") return;
   const settings = loadAdminDisplaySettings();
@@ -1928,21 +1915,7 @@ function renderAdminDisplaySettings(){
     "Altere as preferências e os dados da barbearia em um só lugar.",
     "As preferências da tela são salvas neste navegador.");
   const sections = {
-    "Preferências da tela": null,
-    "Dados da barbearia": renderAdminShopSettings,
-    "Equipe e acessos": target => renderAdminManagement("manage", target),
-    "Serviços": target => renderAdminManagement("services", target),
-    "Produtos e estoque": renderAdminProducts,
-    "Controle de gastos": renderAdminExpenses,
-    "Clientes": renderAdminCustomers,
-    "Planos e assinaturas": renderAdminPlans,
-    "Comissões e pagamentos": renderAdminSettingsCommissions,
-    "Pedidos online": renderAdminOnlineOrders,
-    "Reservas da fila": renderStaffBookings,
-    "Visão do Totem": renderAdminTotemVisual,
-    "Fila": renderAdminQueue,
-    "Histórico": target => renderAdminReports("history", target),
-    "Relatórios": target => renderAdminReports("reports", target)
+    "Visão do Totem": renderAdminTotemVisual
   };
   workspace.innerHTML = `<nav class="manage-tabs lc-settings-nav" aria-label="Seções de configurações">
     ${Object.keys(sections).map((label, index) => `<button type="button" class="manage-tab${index === 0 ? " active" : ""}" aria-pressed="${index === 0}">${label}</button>`).join("")}
