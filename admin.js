@@ -1908,6 +1908,19 @@ function loadAdminDisplaySettings(){
   }
 }
 
+async function renderAdminSettingsCommissions(target){
+  if(state.role !== "admin") return;
+  await renderAdminManagement("manage", target);
+  if(!target || !target.isConnected) return;
+  const panel = document.createElement("section");
+  panel.className = "summary";
+  panel.id = "admin-commission-settlement";
+  panel.style.marginTop = "18px";
+  panel.innerHTML = '<h3>Pagamento de comissões</h3><p class="muted">As porcentagens por profissional são editadas acima, em Equipe. As comissões de produtos são configuradas em Produtos e estoque, na edição de cada produto.</p>';
+  target.append(panel);
+  await renderAdminCommissionSettlement(target);
+}
+
 function renderAdminDisplaySettings(){
   if(state.role !== "admin") return;
   const settings = loadAdminDisplaySettings();
@@ -1923,7 +1936,10 @@ function renderAdminDisplaySettings(){
     "Controle de gastos": renderAdminExpenses,
     "Clientes": renderAdminCustomers,
     "Planos e assinaturas": renderAdminPlans,
-    "Visual do totem": renderAdminTotemVisual,
+    "Comissões e pagamentos": renderAdminSettingsCommissions,
+    "Pedidos online": renderAdminOnlineOrders,
+    "Reservas da fila": renderStaffBookings,
+    "Visão do Totem": renderAdminTotemVisual,
     "Fila": renderAdminQueue,
     "Histórico": target => renderAdminReports("history", target),
     "Relatórios": target => renderAdminReports("reports", target)
