@@ -8,8 +8,13 @@ const migration = readFileSync('supabase/migrations/20261115171140_lacorte_produ
 const equipe = readFileSync('equipe/index.html', 'utf8');
 const barbeiros = readFileSync('barbeiros.html', 'utf8');
 
-test('o catálogo de produtos está disponível nas configurações administrativas', () => {
-  assert.ok(admin.includes('"Produtos e estoque": renderAdminProducts'));
+test('o catálogo de produtos fica no menu lateral, sem duplicação em configurações', () => {
+  const settingsStart = admin.indexOf('const sections = {', admin.indexOf('function renderAdminDisplaySettings'));
+  const settingsEnd = admin.indexOf('};', settingsStart);
+  assert.ok(settingsStart >= 0 && settingsEnd > settingsStart);
+  const settings = admin.slice(settingsStart, settingsEnd);
+  assert.ok(settings.includes('"Visão do Totem": renderAdminTotemVisual'));
+  assert.ok(!settings.includes('Produtos e estoque'));
   assert.ok(admin.includes('async function renderAdminProducts(target)'));
   assert.ok(admin.includes('db.from("lacorte_products").select'));
 });
