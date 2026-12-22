@@ -435,7 +435,7 @@ async function renderAdminReports(view="reports", target){
       const historyTotal = Number(row.total_amount||0)+attachedPlanTotal;
       const soldProductQuantity = soldProducts.reduce((total,item)=>total+Number(item.quantity||0),0);
       const productLines = soldProducts.map(function(item){
-        return renderHistoryItem(item.product_name_snapshot, item.line_total ?? Number(item.quantity)*Number(item.unit_price), Number(item.quantity)+'× ');
+        return '<li><span>'+Number(item.quantity)+'× <strong>'+safe(item.product_name_snapshot || "Produto")+'</strong></span></li>';
       }).join("");
       const itemSummary = [
         items.length ? (items.length === 1 ? "1 serviço" : items.length + " serviços") : "",
