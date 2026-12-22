@@ -426,21 +426,14 @@ async function renderAdminReports(view="reports", target){
     };
     const renderHistoryRecord = function(row){
       const items = itemsByQueue[row.id] || [];
-      const services = items.map(function(item){
-        return renderHistoryItem(item.service_name, item.unit_price);
-      }).join("");
       const soldProducts = productItemsByQueue[row.id] || [];
+      const serviceTotal = items.reduce((sum,item)=>sum+Number(item.unit_price||0),0);
+      const productTotal = soldProducts.reduce((sum,item)=>sum+Number(item.line_total ?? Number(item.quantity||0)*Number(item.unit_price||0)),0);
       const attachedPlans = planSalesByQueue[row.id] || [];
       const attachedPlanTotal = attachedPlans.reduce((sum,sale)=>sum+Number(sale.monthly_price||0),0);
       const historyTotal = Number(row.total_amount||0)+attachedPlanTotal;
-      const soldProductQuantity = soldProducts.reduce((total,item)=>total+Number(item.quantity||0),0);
-      const productLines = soldProducts.map(function(item){
-        return '<li><span>'+Number(item.quantity)+'× <strong>'+safe(item.product_name_snapshot || "Produto")+'</strong></span></li>';
-      }).join("");
-      const itemSummary = [
-        items.length ? (items.length === 1 ? "1 serviço" : items.length + " serviços") : "",
-        soldProductQuantity ? (soldProductQuantity === 1 ? "1 produto" : soldProductQuantity + " produtos") : ""
-      ].filter(Boolean).join(" • ") || "Sem itens";
+      const serviceLines = items.map(item=>renderHistoryItem(item.service_name,item.unit_price)).join("");
+      const productDetailLines = soldProducts.map(item=>renderHistoryItem(item.product_name_snapshot || "Produto",item.line_total ?? Number(item.quantity||0)*Number(item.unit_price||0),Number(item.quantity||0)+"× ")).join("");
       const barber = barberById[row.barber_id] || row.barber_id || "Aguardando atribuição";
       const customer = customerById[row.customer_id];
       const registeredName = [customer?.first_name, customer?.last_name].filter(Boolean).join(" ").trim();
@@ -466,8 +459,11 @@ async function renderAdminReports(view="reports", target){
         '<span><b>Data</b> '+safe(formatDateTime(row.completed_at || row.created_at))+'</span>'+
         (row.cancelled_at ? '<span><b>Cancelado em</b> '+safe(formatDateTime(row.cancelled_at))+'</span>' : '')+
         (row.cancel_reason ? '<span><b>Motivo</b> '+safe(row.cancel_reason)+'</span>' : '')+
-        (services?'<div><b>Serviços</b><ul class="admin-history-items" aria-label="Serviços">'+services+'</ul></div>':'')+
-        (productLines?'<div><b>Produtos</b><ul class="admin-history-items" aria-label="Produtos vendidos">'+productLines+'</ul></div>':'')+
+        '<div class="admin-history-composition"><b>Composição do total</b>'+
+        '<span>Serviços: '+money(serviceTotal)+'</span>'+
+        '<span>Produtos: '+money(productTotal)+'</span></div>'+
+        (serviceLines?'<div><b>Serviços realizados</b><ul class="admin-history-items" aria-label="Serviços realizados">'+serviceLines+'</ul></div>':'')+
+        (productDetailLines?'<div><b>Produtos vendidos</b><ul class="admin-history-items" aria-label="Produtos vendidos">'+productDetailLines+'</ul></div>':'')+
         (attachedPlans.length?'<div><b>Planos vendidos</b><ul class="admin-history-items" aria-label="Planos vendidos">'+attachedPlans.map(sale=>renderHistoryItem(sale.plan_name,sale.monthly_price)).join('')+'</ul></div>':'')+
         '</div><div class="admin-history-actions">'+
         (row.status==="completed" ? '<button type="button" class="admin-history-action admin-history-action-edit" data-edit-appointment="'+safe(row.id)+'" aria-label="Editar atendimento">Editar</button>' : '')+
