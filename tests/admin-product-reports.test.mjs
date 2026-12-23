@@ -32,12 +32,12 @@ test('os relatórios usam nome, preço e quantidade históricos, sem consultar o
 });
 
 test('o histórico mostra total unificado e separa serviços e produtos apenas em Detalhes', () => {
-  assert.match(admin, /const serviceTotal = items\\.reduce/);
-  assert.match(admin, /const productTotal = soldProducts\\.reduce/);
+  assert.match(admin, /const serviceTotal = items\.reduce/);
+  assert.match(admin, /const productTotal = soldProducts\.reduce/);
   assert.match(admin, /admin-history-ticket/);
   assert.match(admin, /Composição do total/);
-  assert.match(admin, /money\\(serviceTotal\\)/);
-  assert.match(admin, /money\\(productTotal\\)/);
+  assert.match(admin, /money\(serviceTotal\)/);
+  assert.match(admin, /money\(productTotal\)/);
   assert.match(admin, /aria-label="Serviços realizados"/);
   assert.match(admin, /aria-label="Produtos vendidos"/);
   assert.doesNotMatch(admin, /admin-history-services/);
