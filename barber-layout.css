@@ -188,3 +188,8 @@ body.staff-portal::before,body.staff-portal::after{content:none!important;displa
 body.staff-portal{background:#101411!important;background-image:none!important;color:#fff!important}
 body.staff-portal::before,body.staff-portal::after{content:none!important;display:none!important;visibility:hidden!important;opacity:0!important;background:none!important;background-image:none!important;animation:none!important}
 body.staff-portal .panel,body.staff-portal .summary,body.staff-portal .lc-admin-card,body.staff-portal .lc-metric-card,body.staff-portal .professional-card,body.staff-portal .card,body.staff-portal article{background-color:#191d19!important;background-image:none!important;opacity:1!important}
+
+
+/* Mantém invisíveis os inputs usados como camada clicável. */
+body.staff-portal .expense-payment-options input,
+body.staff-portal .barber-date-picker input{opacity:0!important}
