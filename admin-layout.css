@@ -507,3 +507,7 @@ body.staff-portal .panel,body.staff-portal .summary,body.staff-portal .lc-admin-
 @media(max-width:900px){.lc-xmas-scene{grid-template-columns:1fr 1fr;min-height:190px}.lc-xmas-greeting{grid-column:1/-1;text-align:center}.lc-xmas-greeting small{margin:auto}.lc-xmas-tree-art,.lc-xmas-mascot{height:170px}}
 @media(max-width:600px){.lc-xmas-scene{grid-template-columns:1fr 1fr;gap:4px;padding:10px;min-height:165px}.lc-xmas-greeting{grid-column:1/-1}.lc-xmas-greeting strong{font-size:25px}.lc-xmas-greeting small{font-size:11px}.lc-xmas-tree-art,.lc-xmas-mascot{height:140px}.lc-admin-module{padding:9px}.lc-admin-header{padding:12px}}
 @media(prefers-reduced-motion:reduce){.lc-xmas-tree-art .bulb,.lc-xmas-tree-art .lc-star{animation:none!important}}
+
+
+/* Mantém invisíveis os radios que ocupam toda a área clicável. */
+body.staff-portal .expense-payment-options input{opacity:0!important}
