@@ -33,7 +33,7 @@ A aplicação utiliza a chave pública/publicável do Supabase no navegador. Cha
 
 ## Jornada do cliente em produção
 
-1. Na primeira visita, informa nome, sobrenome, telefone e data de nascimento.
+1. Na primeira visita, informa nome, sobrenome, telefone, CPF e data de nascimento. O campo de CPF é apresentado como consulta exclusiva do administrador.
 2. O cadastro é salvo para reutilização nas próximas visitas.
 3. O cliente recorrente localiza o cadastro pelo nome completo ou telefone com DDD.
 4. Escolhe os serviços e pode incluir acompanhantes na mesma senha.
