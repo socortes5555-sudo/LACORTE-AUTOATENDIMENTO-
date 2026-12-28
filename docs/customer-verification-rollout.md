@@ -1,14 +1,15 @@
 # Implantação segura da confirmação de clientes
 
-## Estado verificado em 19/12/2026
+## Estado verificado em 28/12/2026
 
-- A versão numérica atualmente publicada da Edge Function `lacorte-kiosk` não foi confirmada nesta revisão. Não use referências antigas de versão como prova do estado remoto; antes de ativar OTP, consulte o painel/registro de deploy do Supabase e confirme as ações efetivamente disponíveis.
+- A Edge Function `lacorte-kiosk` foi consultada diretamente no projeto Supabase conectado em 28/12/2026: está `ACTIVE`, versão **14**, com `verify_jwt=false`. Isso confirma apenas a versão e o estado da função; não comprova que o fluxo OTP esteja ativo ou que o SMTP esteja configurado.
+- A CI da versão principal correspondente ao commit `4b330ccae4cf12219e76634c5a5705262324ee76` foi consultada no GitHub em 28/12/2026: execução #682 concluída com sucesso. Essa CI não substitui os testes específicos de ativação OTP.
 - O PR [#19](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/pull/19) permanece aberto e contém a implementação de OTP por e-mail. A descrição atual informa que clientes recorrentes são localizados por nome completo ou telefone com DDD e recebem o código no e-mail já vinculado. A CI citada na descrição é histórica; consulte as execuções do head atual antes de aprovar ou integrar.
 - **Compatibilidade da busca recorrente:** a branch vinculada ao PR #19 contém `tests/customer-return-identifier.test.mjs`, que verifica o campo `customer-identifier`, a busca por nome/celular e o envio de `identifier` ao endpoint. Essa inspeção de teste não substitui execução integral da suíte nem revisão ponta a ponta do backend contra a `main` atual.
 - Se houver nomes iguais, orientar o cliente a usar o telefone. Se o cadastro antigo não tiver e-mail vinculado, manter uma opção separada de vinculação: o cliente informa um e-mail que controla, confirma o OTP e comprova os dados exatos do cadastro antigo. Não permitir escolher outro cadastro apenas por conhecer o nome.
 - O teste `tests/customer-return-identifier.test.mjs` deve passar na versão OTP final.
 - A migração aditiva `20261123181605_customer_email_otp_unique_index` consta no histórico do banco; confirme que já foi aplicada no ambiente-alvo antes de qualquer ativação.
-- A configuração de SMTP e do modelo de e-mail não foi confirmada pelas integrações disponíveis nesta revisão.
+- A configuração de SMTP e do modelo de e-mail **não foi verificada** nesta execução. Não presumir que exista configuração funcional.
 - WhatsApp OTP não está configurado. Só deve ser habilitado se houver provedor oficial com plano gratuito suficiente, sem contratação nem exposição de credenciais.
 
 ## Pré-requisitos no Supabase
