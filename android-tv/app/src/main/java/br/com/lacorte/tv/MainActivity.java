@@ -1,10 +1,15 @@
 package br.com.lacorte.tv;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.MediaPlayer;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -15,74 +20,52 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     private static final String HOME = "https://socortes5555-sudo.github.io/LACORTE-AUTOATENDIMENTO-/painel-tv/";
+    private static final int PICK_AUDIO = 701;
     private FrameLayout root;
     private WebView queueWeb;
-    private WebView musicWeb;
-    private LinearLayout musicPanel;
+    private LinearLayout musicPanel, trackList;
+    private TextView nowPlaying, playbackStatus, playPause;
+    private final ArrayList<Uri> tracks = new ArrayList<>();
+    private final ArrayList<String> trackNames = new ArrayList<>();
+    private MediaPlayer player;
+    private int currentTrack = -1;
     private boolean musicVisible = false;
 
-    private boolean isQueueUrl(android.net.Uri uri) {
-        return "https".equals(uri.getScheme())
-                && "socortes5555-sudo.github.io".equals(uri.getHost())
-                && uri.getPath() != null
-                && uri.getPath().startsWith("/LACORTE-AUTOATENDIMENTO-/painel-tv/");
-    }
-
-    private boolean isMusicHost(android.net.Uri uri) {
-        String host = uri.getHost();
-        if (host == null) return false;
-        return host.equals("music.youtube.com")
-                || host.equals("www.youtube.com")
-                || host.equals("youtube.com")
-                || host.equals("accounts.google.com")
-                || host.equals("consent.youtube.com")
-                || host.equals("www.google.com")
-                || host.equals("google.com");
+    private boolean isQueueUrl(Uri uri) {
+        return "https".equals(uri.getScheme()) && "socortes5555-sudo.github.io".equals(uri.getHost())
+                && uri.getPath() != null && uri.getPath().startsWith("/LACORTE-AUTOATENDIMENTO-/painel-tv/");
     }
 
     public final class TvBridge {
-        @JavascriptInterface
-        public void openMusicPanel() {
-            runOnUiThread(() -> showMusicPanel());
-        }
-        @JavascriptInterface
-        public void closeMusicPanel() {
-            runOnUiThread(() -> hideMusicPanel());
-        }
+        @JavascriptInterface public void openMusicPanel() { runOnUiThread(() -> showMusicPanel()); }
+        @JavascriptInterface public void closeMusicPanel() { runOnUiThread(() -> hideMusicPanel()); }
     }
 
-    @Override
-    public void onCreate(Bundle state) {
+    @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         immersive();
-
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-
         queueWeb = new WebView(this);
-        queueWeb.setBackgroundColor(Color.rgb(8, 8, 8));
+        queueWeb.setBackgroundColor(Color.rgb(8,8,8));
         configureWebView(queueWeb);
         queueWeb.addJavascriptInterface(new TvBridge(), "LaCorteTV");
         queueWeb.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !isQueueUrl(request.getUrl());
             }
         });
-        root.addView(queueWeb, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-        ));
-
+        root.addView(queueWeb, new FrameLayout.LayoutParams(-1,-1));
         buildMusicPanel();
         root.addView(musicPanel, musicPanelParams());
         musicPanel.setVisibility(View.GONE);
-
         setContentView(root);
         queueWeb.loadUrl(HOME);
     }
@@ -99,149 +82,225 @@ public class MainActivity extends Activity {
         view.setWebChromeClient(new WebChromeClient());
     }
 
+    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
+    private GradientDrawable shape(int color, int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color); d.setCornerRadius(dp(14)); d.setStroke(dp(1),stroke); return d;
+    }
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        t.setGravity(Gravity.CENTER_VERTICAL); return t;
+    }
+    private TextView action(String value) {
+        TextView t = text(value,13,Color.BLACK,true);
+        t.setGravity(Gravity.CENTER); t.setPadding(dp(14),dp(11),dp(14),dp(11));
+        t.setBackground(shape(Color.rgb(255,129,40),Color.rgb(255,166,102)));
+        t.setFocusable(true); t.setClickable(true); return t;
+    }
     private FrameLayout.LayoutParams musicPanelParams() {
-        int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.69f);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                width, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END
-        );
-        params.setMargins(0, 0, 0, 0);
-        return params;
-    }
-
-    private GradientDrawable roundedBackground(int color, int stroke) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(color);
-        shape.setCornerRadius(dp(18));
-        shape.setStroke(dp(1), stroke);
-        return shape;
-    }
-
-    private int dp(float value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    private TextView label(String text, int size, int color, boolean bold) {
-        TextView view = new TextView(this);
-        view.setText(text);
-        view.setTextColor(color);
-        view.setTextSize(size);
-        view.setGravity(Gravity.CENTER_VERTICAL);
-        view.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
-        return view;
+        int width = (int)(getResources().getDisplayMetrics().widthPixels * .48f);
+        return new FrameLayout.LayoutParams(width,-1,Gravity.END);
     }
 
     private void buildMusicPanel() {
         musicPanel = new LinearLayout(this);
         musicPanel.setOrientation(LinearLayout.VERTICAL);
-        musicPanel.setBackgroundColor(Color.rgb(12, 12, 12));
-        musicPanel.setElevation(dp(18));
+        musicPanel.setPadding(dp(16),dp(12),dp(16),dp(12));
+        musicPanel.setBackground(shape(Color.rgb(13,13,13),Color.rgb(92,48,25)));
+        musicPanel.setElevation(dp(20));
 
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(20), dp(10), dp(16), dp(10));
-        top.setBackgroundColor(Color.rgb(27, 19, 14));
-
-        LinearLayout titleBox = new LinearLayout(this);
-        titleBox.setOrientation(LinearLayout.VERTICAL);
-        TextView title = label("MÚSICA AMBIENTE", 18, Color.WHITE, true);
-        TextView subtitle = label("LA CORTE BARBEARIA  •  A FILA CONTINUA ATIVA", 10, Color.rgb(190, 160, 139), true);
-        titleBox.addView(title);
-        titleBox.addView(subtitle);
-        top.addView(titleBox, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-
-        TextView close = label("✕  VOLTAR À FILA", 13, Color.BLACK, true);
-        close.setGravity(Gravity.CENTER);
-        close.setPadding(dp(18), dp(12), dp(18), dp(12));
-        close.setBackground(roundedBackground(Color.rgb(255, 129, 40), Color.rgb(255, 160, 90)));
-        close.setFocusable(true);
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        TextView title = text("♫  MÚSICA DA LACORTE",17,Color.WHITE,true);
+        header.addView(title,new LinearLayout.LayoutParams(0,dp(42),1));
+        TextView close = action("FECHAR  ✕");
         close.setOnClickListener(v -> hideMusicPanel());
-        top.addView(close, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ));
+        header.addView(close);
+        musicPanel.addView(header);
 
-        musicPanel.addView(top, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(76)
-        ));
+        TextView info = text("PENDRIVE USB  •  A FILA CONTINUA RODANDO",10,Color.rgb(190,160,139),true);
+        info.setPadding(0,0,0,dp(10));
+        musicPanel.addView(info);
 
-        musicWeb = new WebView(this);
-        musicWeb.setBackgroundColor(Color.BLACK);
-        configureWebView(musicWeb);
-        musicWeb.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !isMusicHost(request.getUrl());
+        TextView choose = action("＋  ABRIR MÚSICAS DO PENDRIVE");
+        choose.setGravity(Gravity.CENTER);
+        choose.setOnClickListener(v -> chooseAudioFiles());
+        musicPanel.addView(choose,new LinearLayout.LayoutParams(-1,dp(48)));
+
+        nowPlaying = text("Nenhuma música selecionada",13,Color.WHITE,true);
+        nowPlaying.setPadding(dp(4),dp(12),dp(4),dp(2));
+        musicPanel.addView(nowPlaying);
+        playbackStatus = text("Escolha arquivos de áudio no pendrive para começar.",10,Color.LTGRAY,false);
+        musicPanel.addView(playbackStatus);
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setGravity(Gravity.CENTER);
+        controls.setPadding(0,dp(8),0,dp(8));
+        TextView previous = action("◀  ANTERIOR");
+        previous.setOnClickListener(v -> playTrack(currentTrack - 1));
+        playPause = action("▶  TOCAR");
+        playPause.setOnClickListener(v -> togglePlayback());
+        TextView next = action("PRÓXIMA  ▶");
+        next.setOnClickListener(v -> playTrack(currentTrack + 1));
+        controls.addView(previous);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0,dp(44),1);
+        pp.setMargins(dp(5),0,dp(5),0);
+        controls.addView(playPause,pp);
+        controls.addView(next);
+        musicPanel.addView(controls);
+
+        TextView listTitle = text("SUAS MÚSICAS",11,Color.rgb(255,145,65),true);
+        listTitle.setPadding(dp(3),dp(4),0,dp(6));
+        musicPanel.addView(listTitle);
+
+        ScrollView scroll = new ScrollView(this);
+        trackList = new LinearLayout(this);
+        trackList.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(trackList);
+        musicPanel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+
+        TextView footer = text("A música toca aqui. O painel da fila permanece ativo.",9,Color.GRAY,false);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0,dp(8),0,0);
+        musicPanel.addView(footer);
+    }
+
+    private void chooseAudioFiles() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("audio/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try { startActivityForResult(intent,PICK_AUDIO); }
+        catch (Exception e) { playbackStatus.setText("Não foi possível abrir o seletor de arquivos USB."); }
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if (requestCode != PICK_AUDIO || resultCode != RESULT_OK || data == null) return;
+        int added = 0;
+        try {
+            if (data.getClipData() != null) {
+                for (int i=0;i<data.getClipData().getItemCount();i++) {
+                    Uri uri=data.getClipData().getItemAt(i).getUri();
+                    addTrack(uri); added++;
+                }
+            } else if (data.getData()!=null) {
+                addTrack(data.getData()); added++;
             }
-        });
-        musicPanel.addView(musicWeb, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1
-        ));
+        } catch (Exception e) {
+            playbackStatus.setText("Erro ao acessar o arquivo. Verifique o pendrive.");
+        }
+        renderTracks();
+        if (added>0) {
+            playbackStatus.setText(added+" arquivo(s) adicionado(s). Selecione uma faixa para tocar.");
+            if (currentTrack < 0 && !tracks.isEmpty()) playTrack(0);
+        }
     }
 
+    private void addTrack(Uri uri) {
+        try { getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+        catch (Exception ignored) {}
+        if (tracks.contains(uri)) return;
+        String name = "Faixa de áudio";
+        Cursor c = getContentResolver().query(uri,null,null,null,null);
+        if (c != null) {
+            try { if (c.moveToFirst()) {
+                int ix=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (ix>=0) name=c.getString(ix);
+            }} finally { c.close(); }
+        }
+        tracks.add(uri); trackNames.add(name);
+    }
+
+    private void renderTracks() {
+        trackList.removeAllViews();
+        if (tracks.isEmpty()) {
+            TextView empty=text("Nenhuma faixa carregada. Use o botão acima para procurar no USB.",12,Color.LTGRAY,false);
+            empty.setPadding(dp(8),dp(16),dp(8),dp(16)); trackList.addView(empty); return;
+        }
+        for (int i=0;i<tracks.size();i++) {
+            final int index=i;
+            TextView row=text((i==currentTrack?"♫  ":"♪  ")+trackNames.get(i),12,
+                    i==currentTrack?Color.rgb(255,145,65):Color.WHITE,i==currentTrack);
+            row.setPadding(dp(12),dp(12),dp(8),dp(12));
+            row.setBackground(shape(i==currentTrack?Color.rgb(43,27,18):Color.rgb(24,24,24),Color.rgb(55,45,38)));
+            row.setFocusable(true); row.setClickable(true);
+            row.setOnClickListener(v -> playTrack(index));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));
+            lp.setMargins(0,0,0,dp(5)); trackList.addView(row,lp);
+        }
+    }
+
+    private void playTrack(int index) {
+        if (tracks.isEmpty()) { playbackStatus.setText("Conecte o pendrive e escolha suas músicas."); return; }
+        if (index<0) index=tracks.size()-1;
+        if (index>=tracks.size()) index=0;
+        currentTrack=index;
+        releasePlayer();
+        nowPlaying.setText(trackNames.get(index));
+        playbackStatus.setText("Carregando áudio...");
+        playPause.setText("Ⅱ  PAUSAR");
+        renderTracks();
+        try {
+            player=new MediaPlayer();
+            player.setOnPreparedListener(mp -> {
+                mp.start();
+                playbackStatus.setText("REPRODUZINDO  •  A FILA SEGUE NORMAL");
+                playPause.setText("Ⅱ  PAUSAR");
+            });
+            player.setOnCompletionListener(mp -> playTrack(currentTrack+1));
+            player.setOnErrorListener((mp,what,extra) -> {
+                playbackStatus.setText("Não foi possível reproduzir este arquivo de áudio.");
+                playPause.setText("▶  TOCAR"); return true;
+            });
+            player.setDataSource(this,tracks.get(index));
+            player.prepareAsync();
+        } catch (Exception e) {
+            playbackStatus.setText("Formato não suportado ou arquivo indisponível.");
+            playPause.setText("▶  TOCAR");
+        }
+    }
+
+    private void togglePlayback() {
+        if (player==null) { if (!tracks.isEmpty()) playTrack(currentTrack<0?0:currentTrack); return; }
+        try {
+            if (player.isPlaying()) {
+                player.pause(); playPause.setText("▶  TOCAR"); playbackStatus.setText("PAUSADO");
+            } else {
+                player.start(); playPause.setText("Ⅱ  PAUSAR"); playbackStatus.setText("REPRODUZINDO  •  A FILA SEGUE NORMAL");
+            }
+        } catch (Exception ignored) {}
+    }
+    private void releasePlayer() {
+        if (player!=null) { try { player.stop(); } catch(Exception ignored) {} player.release(); player=null; }
+    }
     private void showMusicPanel() {
-        if (musicVisible) {
-            musicPanel.bringToFront();
-            return;
-        }
-        musicVisible = true;
-        musicPanel.setVisibility(View.VISIBLE);
-        musicPanel.bringToFront();
-        if (musicWeb.getUrl() == null) {
-            musicWeb.loadUrl("https://music.youtube.com/");
-        }
-        musicWeb.requestFocus();
+        musicVisible=true; musicPanel.setVisibility(View.VISIBLE); musicPanel.bringToFront();
+        if (tracks.isEmpty()) chooseAudioFiles();
+        else musicPanel.requestFocus();
     }
-
     private void hideMusicPanel() {
-        if (!musicVisible) return;
-        musicVisible = false;
-        musicPanel.setVisibility(View.GONE);
-        queueWeb.requestFocus();
+        musicVisible=false; musicPanel.setVisibility(View.GONE); queueWeb.requestFocus();
     }
-
     private void immersive() {
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-        );
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
     }
-
-    @Override
-    public void onWindowFocusChanged(boolean focused) {
-        super.onWindowFocusChanged(focused);
-        if (focused) immersive();
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (musicVisible) {
-            if (musicWeb != null && musicWeb.canGoBack()) musicWeb.goBack();
-            else hideMusicPanel();
-            return;
-        }
-        if (queueWeb != null && queueWeb.canGoBack()) {
-            queueWeb.goBack();
-            return;
-        }
+    @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if(focused) immersive(); }
+    @Override public void onBackPressed() {
+        if (musicVisible) { hideMusicPanel(); return; }
+        if (queueWeb!=null && queueWeb.canGoBack()) { queueWeb.goBack(); return; }
         super.onBackPressed();
     }
-
-    @Override
-    protected void onDestroy() {
-        if (musicWeb != null) {
-            musicWeb.stopLoading();
-            musicWeb.destroy();
-            musicWeb = null;
-        }
-        if (queueWeb != null) {
-            queueWeb.removeJavascriptInterface("LaCorteTV");
-            queueWeb.destroy();
-            queueWeb = null;
-        }
+    @Override protected void onDestroy() {
+        releasePlayer();
+        if(queueWeb!=null){queueWeb.removeJavascriptInterface("LaCorteTV");queueWeb.destroy();queueWeb=null;}
         super.onDestroy();
     }
 }
