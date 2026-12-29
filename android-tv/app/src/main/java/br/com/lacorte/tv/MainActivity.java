@@ -1,6 +1,21 @@
 package br.com.lacorte.tv;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.os.Environment;
+import android.os.Build;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -25,10 +40,18 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
     private static final String HOME = "https://socortes5555-sudo.github.io/LACORTE-AUTOATENDIMENTO-/painel-tv/?v=1.2.0";
     private static final int PICK_AUDIO = 701;
+    private static final int UPDATE_PERMISSION_REQUEST = 702;
+    private static final String RELEASE_API = "https://api.github.com/repos/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/releases/latest";
+    private static final String APK_URL = "https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/releases/latest/download/LaCorte-TV.apk";
+    private long updateDownloadId = -1;
+    private boolean installWhenAllowed = false;
+    private BroadcastReceiver updateReceiver;
     private FrameLayout root;
     private WebView queueWeb;
     private LinearLayout musicPanel, trackList;
@@ -71,7 +94,9 @@ public class MainActivity extends Activity {
         root.addView(musicPanel, musicPanelParams());
         musicPanel.setVisibility(View.GONE);
         setContentView(root);
+        registerUpdateReceiver();
         queueWeb.loadUrl(HOME);
+        checkForUpdate();
     }
 
     private void configureWebView(WebView view) {
@@ -216,8 +241,132 @@ public class MainActivity extends Activity {
         catch (Exception e) { playbackStatus.setText("Não foi possível abrir o seletor de arquivos USB."); }
     }
 
-    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
-        super.onActivityResult(requestCode,resultCode,data);
+
+    // Checks the latest GitHub Release. Installation always remains under Android's control.
+    private void checkForUpdate() {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(RELEASE_API).openConnection();
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setRequestProperty("Accept", "application/vnd.github+json");
+                connection.setRequestProperty("User-Agent", "LaCorte-TV");
+                BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+                StringBuilder body = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) body.append(line);
+                reader.close();
+                JSONObject release = new JSONObject(body.toString());
+                String tag = release.optString("tag_name", "");
+                int latest = versionCodeFromTag(tag);
+                int installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                if (latest > installed) runOnUiThread(() -> showUpdateDialog(tag));
+            } catch (Exception ignored) {
+                // No network or no published release: the queue keeps working normally.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
+    }
+
+    private int versionCodeFromTag(String tag) {
+        Matcher matcher = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)").matcher(tag);
+        if (!matcher.find()) return -1;
+        try {
+            return Integer.parseInt(matcher.group(1)) * 10000
+                    + Integer.parseInt(matcher.group(2)) * 100
+                    + Integer.parseInt(matcher.group(3));
+        } catch (Exception e) { return -1; }
+    }
+
+    private void showUpdateDialog(String tag) {
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("Atualização LaCorte TV")
+                .setMessage("Há uma nova versão (" + tag + "). Deseja baixar e abrir o instalador do Android?")
+                .setNegativeButton("Depois", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton("Atualizar", (dialog, which) -> downloadUpdate())
+                .setCancelable(true).show();
+    }
+
+    private void downloadUpdate() {
+        try {
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(APK_URL));
+            request.setTitle("LaCorte TV — atualização");
+            request.setDescription("Baixando a nova versão do painel.");
+            request.setMimeType("application/vnd.android.package-archive");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "LaCorte-TV-update.apk");
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            updateDownloadId = manager.enqueue(request);
+        } catch (Exception e) {
+            new AlertDialog.Builder(this).setMessage("Não foi possível iniciar o download da atualização.")
+                    .setPositiveButton("OK", null).show();
+        }
+    }
+
+    private void registerUpdateReceiver() {
+        updateReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (!DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                if (id != updateDownloadId) return;
+                DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
+                android.database.Cursor cursor = manager.query(query);
+                try {
+                    if (cursor == null || !cursor.moveToFirst()
+                            || cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                            != DownloadManager.STATUS_SUCCESSFUL) {
+                        new AlertDialog.Builder(MainActivity.this).setMessage("O download da atualização falhou.")
+                                .setPositiveButton("OK", null).show();
+                        return;
+                    }
+                } finally { if (cursor != null) cursor.close(); }
+                installWhenAllowed = true;
+                continueInstall();
+            }
+        };
+        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(updateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(updateReceiver, filter);
+    }
+
+    private void continueInstall() {
+        if (!installWhenAllowed) return;
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName()));
+            startActivityForResult(settings, UPDATE_PERMISSION_REQUEST);
+            return;
+        }
+        try {
+            java.io.File apk = new java.io.File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "LaCorte-TV-update.apk");
+            Uri apkUri = FileProvider.getUriForFile(this, getPackageName() + ".provider", apk);
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(install);
+            installWhenAllowed = false;
+        } catch (Exception e) {
+            new AlertDialog.Builder(this).setMessage("Não foi possível abrir o instalador do Android.")
+                    .setPositiveButton("OK", null).show();
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (installWhenAllowed) continueInstall();
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == UPDATE_PERMISSION_REQUEST) {
+            if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) continueInstall();
+            else installWhenAllowed = false;
+            return;
+        }
         if (requestCode != PICK_AUDIO || resultCode != RESULT_OK || data == null) return;
         int added = 0;
         try {
@@ -355,6 +504,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         releasePlayer();
+        if (updateReceiver != null) { try { unregisterReceiver(updateReceiver); } catch (Exception ignored) {} updateReceiver = null; }
         if(queueWeb!=null){queueWeb.removeJavascriptInterface("LaCorteTV");queueWeb.destroy();queueWeb=null;}
         super.onDestroy();
     }
