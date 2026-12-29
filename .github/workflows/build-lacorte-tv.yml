@@ -1,0 +1,48 @@
+name: Build LaCorte TV APK
+on:
+  push:
+    branches: [main]
+    paths: ['android-tv/**','painel-tv/**','.github/workflows/build-lacorte-tv.yml']
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Android TV APK
+        run: gradle -p android-tv --no-daemon assembleDebug
+      - name: Validate APK
+        run: |
+          set -euo pipefail
+          APK=android-tv/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -t "$APK" >/dev/null
+          AAPT="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}" -name aapt -type f | sort -V | tail -1)"
+          "$AAPT" dump badging "$APK" | grep "package: name='br.com.lacorte.tv'"
+          "$AAPT" dump badging "$APK" | grep "application-label:'LaCorte TV'"
+          cp "$APK" LaCorte-TV.apk
+          sha256sum LaCorte-TV.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LaCorte-TV-APK
+          path: LaCorte-TV.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish stable Downloader APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: lacorte-tv-v1.0.0
+          name: LaCorte TV v1.0.0
+          target_commitish: main
+          files: LaCorte-TV.apk
+          overwrite_files: true
+          make_latest: false
