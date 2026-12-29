@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -31,7 +32,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView queueWeb;
     private LinearLayout musicPanel, trackList;
-    private TextView nowPlaying, playbackStatus, playPause, volumeValue;
+    private TextView nowPlaying, playbackStatus, playPause, volumeValue, chooseButton, closeButton, previousButton, nextButton;
     private SeekBar volumeSeek;
     private float musicVolume = 0.75f;
     private final ArrayList<Uri> tracks = new ArrayList<>();
@@ -100,7 +101,12 @@ public class MainActivity extends Activity {
         TextView t = text(value,13,Color.BLACK,true);
         t.setGravity(Gravity.CENTER); t.setPadding(dp(14),dp(11),dp(14),dp(11));
         t.setBackground(shape(Color.rgb(255,106,0),Color.rgb(255,106,0)));
-        t.setFocusable(true); t.setClickable(true); return t;
+        t.setFocusable(true); t.setFocusableInTouchMode(true); t.setClickable(true);
+        t.setOnFocusChangeListener((v, focused) -> {
+            t.setBackground(shape(focused ? Color.WHITE : Color.rgb(255,106,0), Color.rgb(255,106,0)));
+            t.setTextColor(Color.BLACK);
+        });
+        return t;
     }
     private FrameLayout.LayoutParams musicPanelParams() {
         int width = (int)(getResources().getDisplayMetrics().widthPixels * .48f);
@@ -119,19 +125,19 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         TextView title = text("♫  MÚSICA DA LACORTE",17,Color.WHITE,true);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(42),1));
-        TextView close = action("FECHAR  ✕");
-        close.setOnClickListener(v -> hideMusicPanel());
-        header.addView(close);
+        closeButton = action("FECHAR  ✕");
+        closeButton.setOnClickListener(v -> hideMusicPanel());
+        header.addView(closeButton);
         musicPanel.addView(header);
 
         TextView info = text("PENDRIVE USB  •  A FILA CONTINUA RODANDO",10,Color.WHITE,true);
         info.setPadding(0,0,0,dp(10));
         musicPanel.addView(info);
 
-        TextView choose = action("＋  ABRIR MÚSICAS DO PENDRIVE");
-        choose.setGravity(Gravity.CENTER);
-        choose.setOnClickListener(v -> chooseAudioFiles());
-        musicPanel.addView(choose,new LinearLayout.LayoutParams(-1,dp(48)));
+        chooseButton = action("＋  ABRIR MÚSICAS DO PENDRIVE");
+        chooseButton.setGravity(Gravity.CENTER);
+        chooseButton.setOnClickListener(v -> chooseAudioFiles());
+        musicPanel.addView(chooseButton,new LinearLayout.LayoutParams(-1,dp(48)));
 
         nowPlaying = text("Nenhuma música selecionada",13,Color.WHITE,true);
         nowPlaying.setPadding(dp(4),dp(12),dp(4),dp(2));
@@ -142,17 +148,17 @@ public class MainActivity extends Activity {
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER);
         controls.setPadding(0,dp(8),0,dp(8));
-        TextView previous = action("◀  ANTERIOR");
-        previous.setOnClickListener(v -> playTrack(currentTrack - 1));
+        previousButton = action("◀  ANTERIOR");
+        previousButton.setOnClickListener(v -> playTrack(currentTrack - 1));
         playPause = action("▶  TOCAR");
         playPause.setOnClickListener(v -> togglePlayback());
-        TextView next = action("PRÓXIMA  ▶");
-        next.setOnClickListener(v -> playTrack(currentTrack + 1));
-        controls.addView(previous);
+        nextButton = action("PRÓXIMA  ▶");
+        nextButton.setOnClickListener(v -> playTrack(currentTrack + 1));
+        controls.addView(previousButton);
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0,dp(44),1);
         pp.setMargins(dp(5),0,dp(5),0);
         controls.addView(playPause,pp);
-        controls.addView(next);
+        controls.addView(nextButton);
         musicPanel.addView(controls);
 
         LinearLayout volumeRow = new LinearLayout(this);
@@ -187,6 +193,10 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         trackList = new LinearLayout(this);
         trackList.setOrientation(LinearLayout.VERTICAL);
+        scroll.setFocusable(false);
+        scroll.setFocusableInTouchMode(false);
+        trackList.setFocusable(false);
+        scroll.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         scroll.addView(trackList);
         musicPanel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
@@ -256,7 +266,12 @@ public class MainActivity extends Activity {
                     i==currentTrack?Color.rgb(255,145,65):Color.WHITE,i==currentTrack);
             row.setPadding(dp(12),dp(12),dp(8),dp(12));
             row.setBackground(shape(i==currentTrack?Color.rgb(35,35,35):Color.rgb(24,24,24),Color.rgb(55,45,38)));
-            row.setFocusable(true); row.setClickable(true);
+            row.setFocusable(true); row.setFocusableInTouchMode(true); row.setClickable(true);
+            row.setOnFocusChangeListener((v, focused) -> {
+                row.setBackground(shape(focused ? Color.rgb(255,106,0) : (index==currentTrack ? Color.rgb(35,35,35) : Color.rgb(24,24,24)),
+                        focused ? Color.WHITE : Color.rgb(55,45,38)));
+                row.setTextColor(focused ? Color.BLACK : (index==currentTrack ? Color.rgb(255,145,65) : Color.WHITE));
+            });
             row.setOnClickListener(v -> playTrack(index));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));
             lp.setMargins(0,0,0,dp(5)); trackList.addView(row,lp);
@@ -308,12 +323,17 @@ public class MainActivity extends Activity {
         if (player!=null) { try { player.stop(); } catch(Exception ignored) {} player.release(); player=null; }
     }
     private void showMusicPanel() {
-        musicVisible=true; musicPanel.setVisibility(View.VISIBLE); musicPanel.bringToFront();
-        if (tracks.isEmpty()) chooseAudioFiles();
-        else musicPanel.requestFocus();
+        musicVisible=true;
+        musicPanel.setVisibility(View.VISIBLE);
+        musicPanel.bringToFront();
+        musicPanel.setFocusable(false);
+        musicPanel.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        chooseButton.post(() -> {
+            if (musicVisible && chooseButton != null) chooseButton.requestFocus();
+        });
     }
     private void hideMusicPanel() {
-        musicVisible=false; musicPanel.setVisibility(View.GONE); queueWeb.requestFocus();
+        musicVisible=false; musicPanel.setVisibility(View.GONE); queueWeb.setFocusable(true); queueWeb.requestFocus();
     }
     private void immersive() {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
