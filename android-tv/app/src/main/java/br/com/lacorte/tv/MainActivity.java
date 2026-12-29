@@ -21,6 +21,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import java.util.ArrayList;
 
@@ -30,7 +31,9 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView queueWeb;
     private LinearLayout musicPanel, trackList;
-    private TextView nowPlaying, playbackStatus, playPause;
+    private TextView nowPlaying, playbackStatus, playPause, volumeValue;
+    private SeekBar volumeSeek;
+    private float musicVolume = 0.75f;
     private final ArrayList<Uri> tracks = new ArrayList<>();
     private final ArrayList<String> trackNames = new ArrayList<>();
     private MediaPlayer player;
@@ -96,7 +99,7 @@ public class MainActivity extends Activity {
     private TextView action(String value) {
         TextView t = text(value,13,Color.BLACK,true);
         t.setGravity(Gravity.CENTER); t.setPadding(dp(14),dp(11),dp(14),dp(11));
-        t.setBackground(shape(Color.rgb(255,129,40),Color.rgb(255,166,102)));
+        t.setBackground(shape(Color.rgb(255,106,0),Color.rgb(255,106,0)));
         t.setFocusable(true); t.setClickable(true); return t;
     }
     private FrameLayout.LayoutParams musicPanelParams() {
@@ -108,7 +111,7 @@ public class MainActivity extends Activity {
         musicPanel = new LinearLayout(this);
         musicPanel.setOrientation(LinearLayout.VERTICAL);
         musicPanel.setPadding(dp(16),dp(12),dp(16),dp(12));
-        musicPanel.setBackground(shape(Color.rgb(13,13,13),Color.rgb(92,48,25)));
+        musicPanel.setBackground(shape(Color.rgb(13,13,13),Color.rgb(255,106,0)));
         musicPanel.setElevation(dp(20));
 
         LinearLayout header = new LinearLayout(this);
@@ -121,7 +124,7 @@ public class MainActivity extends Activity {
         header.addView(close);
         musicPanel.addView(header);
 
-        TextView info = text("PENDRIVE USB  •  A FILA CONTINUA RODANDO",10,Color.rgb(190,160,139),true);
+        TextView info = text("PENDRIVE USB  •  A FILA CONTINUA RODANDO",10,Color.WHITE,true);
         info.setPadding(0,0,0,dp(10));
         musicPanel.addView(info);
 
@@ -152,7 +155,32 @@ public class MainActivity extends Activity {
         controls.addView(next);
         musicPanel.addView(controls);
 
-        TextView listTitle = text("SUAS MÚSICAS",11,Color.rgb(255,145,65),true);
+        LinearLayout volumeRow = new LinearLayout(this);
+        volumeRow.setGravity(Gravity.CENTER_VERTICAL);
+        volumeRow.setPadding(dp(4),dp(2),dp(4),dp(8));
+        TextView volumeTitle = text("VOLUME",10,Color.WHITE,true);
+        volumeRow.addView(volumeTitle,new LinearLayout.LayoutParams(dp(58),dp(36)));
+        volumeSeek = new SeekBar(this);
+        volumeSeek.setMax(100);
+        volumeSeek.setProgress(75);
+        volumeSeek.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,106,0)));
+        volumeSeek.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,106,0)));
+        volumeRow.addView(volumeSeek,new LinearLayout.LayoutParams(0,dp(36),1));
+        volumeValue = text("75%",11,Color.WHITE,true);
+        volumeValue.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        volumeRow.addView(volumeValue,new LinearLayout.LayoutParams(dp(42),dp(36)));
+        volumeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            @Override public void onProgressChanged(SeekBar seekBar,int progress,boolean fromUser){
+                musicVolume=progress/100f;
+                volumeValue.setText(progress+"%");
+                if(player!=null)try{player.setVolume(musicVolume,musicVolume);}catch(Exception ignored){}
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar){}
+            @Override public void onStopTrackingTouch(SeekBar seekBar){}
+        });
+        musicPanel.addView(volumeRow);
+
+        TextView listTitle = text("SUAS MÚSICAS",11,Color.rgb(255,106,0),true);
         listTitle.setPadding(dp(3),dp(4),0,dp(6));
         musicPanel.addView(listTitle);
 
@@ -227,7 +255,7 @@ public class MainActivity extends Activity {
             TextView row=text((i==currentTrack?"♫  ":"♪  ")+trackNames.get(i),12,
                     i==currentTrack?Color.rgb(255,145,65):Color.WHITE,i==currentTrack);
             row.setPadding(dp(12),dp(12),dp(8),dp(12));
-            row.setBackground(shape(i==currentTrack?Color.rgb(43,27,18):Color.rgb(24,24,24),Color.rgb(55,45,38)));
+            row.setBackground(shape(i==currentTrack?Color.rgb(35,35,35):Color.rgb(24,24,24),Color.rgb(55,45,38)));
             row.setFocusable(true); row.setClickable(true);
             row.setOnClickListener(v -> playTrack(index));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));
@@ -247,6 +275,7 @@ public class MainActivity extends Activity {
         renderTracks();
         try {
             player=new MediaPlayer();
+            player.setVolume(musicVolume,musicVolume);
             player.setOnPreparedListener(mp -> {
                 mp.start();
                 playbackStatus.setText("REPRODUZINDO  •  A FILA SEGUE NORMAL");
