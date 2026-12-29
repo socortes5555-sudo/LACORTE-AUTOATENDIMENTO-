@@ -2318,6 +2318,114 @@ function makeAdminPromotionsEditor(){
 }
 
 
+async function renderAdminTvCommercial(target){
+  if(state.role!=="admin") return;
+  target=openAdminSection(target,"tv-commercial","Painel Comercial","Gerencie as imagens e vídeos exibidos na televisão da barbearia.");
+  const isCurrent=showAdminLoading(target,"Carregando a vitrine comercial...");
+  const bucket="lacorte-tv-media";
+  const mediaUrl=path=>db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  let rows=[];
+  let editing=null;
+  const esc=value=>safe(value);
+  function mediaPreview(row){
+    const url=mediaUrl(row.storage_path);
+    return row.media_type==="video"
+      ? '<video src="'+esc(url)+'" muted playsinline preload="metadata"></video>'
+      : '<img src="'+esc(url)+'" alt="'+esc(row.title)+'">';
+  }
+  function render(){
+    if(!target.isConnected)return;
+    target.innerHTML='<section class="summary lc-tv-commercial-admin">'+
+      '<div class="lc-tv-commercial-intro"><h2>Vitrine da televisão</h2><p>Envie imagens e vídeos. Tudo que estiver ativo será exibido automaticamente ao lado do painel de atendimento.</p><div class="lc-tv-commercial-note">Imagens: duração configurável • Vídeos: avançam automaticamente ao terminar • Formatos: JPG, PNG, WebP, GIF, MP4 e WebM • Até 200 MB por arquivo.</div></div>'+
+      '<form data-tv-media-form><h3 data-tv-form-title>Adicionar conteúdo à TV</h3>'+
+      '<label>Título do material<input name="title" maxlength="120" required placeholder="Ex.: Pomada Premium LaCorte"></label>'+
+      '<label>Imagem ou vídeo<input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label>'+
+      '<div class="lc-tv-media-preview" data-tv-preview>Prévia do material selecionado</div>'+
+      '<div class="lc-tv-media-fields"><label>Tempo da imagem (segundos)<input name="duration" type="number" min="4" max="60" value="8" required></label><label>Ordem de exibição<input name="order" type="number" min="0" max="9999" value="0"></label></div>'+
+      '<label class="admin-check"><input name="active" type="checkbox" checked> Exibir na televisão</label>'+
+      '<p class="muted" role="status" data-tv-status></p>'+
+      '<div class="actions"><button class="btn btn-primary" type="submit">Publicar na TV</button><button class="btn btn-secondary" type="button" data-tv-cancel hidden>Cancelar edição</button></div></form>'+
+      '<div class="lc-tv-media-list-head"><h3>Conteúdos cadastrados</h3><span data-tv-count></span></div><div class="lc-tv-media-list" data-tv-list></div></section>';
+    const form=target.querySelector("[data-tv-media-form]");
+    const file=form.elements.file, preview=form.querySelector("[data-tv-preview]");
+    const status=form.querySelector("[data-tv-status]");
+    const cancel=form.querySelector("[data-tv-cancel]");
+    function showSelected(fileValue){
+      if(!fileValue){preview.textContent=editing?"Arquivo atual será mantido. Escolha outro para substituir.":"Prévia do material selecionado";return;}
+      const url=URL.createObjectURL(fileValue);
+      preview.innerHTML=fileValue.type.startsWith("video/")?'<video src="'+url+'" controls muted playsinline></video>':'<img src="'+url+'" alt="Prévia do anúncio">';
+    }
+    file.onchange=()=>showSelected(file.files[0]);
+    cancel.onclick=()=>{editing=null;render();};
+    function beginEdit(row){
+      editing=row;form.elements.title.value=row.title;form.elements.duration.value=row.duration_seconds;
+      form.elements.order.value=row.sort_order;form.elements.active.checked=row.active;
+      form.querySelector("[data-tv-form-title]").textContent="Editar conteúdo da TV";
+      form.querySelector('[type="submit"]').textContent="Salvar alterações";
+      cancel.hidden=false;preview.innerHTML=mediaPreview(row);
+    }
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const title=form.elements.title.value.trim(), picked=file.files[0];
+      const duration=Number(form.elements.duration.value), order=Number(form.elements.order.value);
+      if(!title){status.textContent="Informe um título.";return;}
+      if(!editing&&!picked){status.textContent="Escolha uma imagem ou vídeo.";return;}
+      if(picked){
+        const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"];
+        if(!allowed.includes(picked.type)){status.textContent="Formato não permitido.";return;}
+        if(picked.size>200*1024*1024){status.textContent="O arquivo ultrapassa o limite de 200 MB.";return;}
+      }
+      const submit=form.querySelector('[type="submit"]');submit.disabled=true;cancel.disabled=true;status.textContent="Enviando e publicando...";
+      let newPath=null;
+      try{
+        let path=editing?.storage_path||"";
+        let type=editing?.media_type||"image";
+        if(picked){
+          const ext=(picked.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+          newPath=Date.now()+"-"+Math.random().toString(36).slice(2,10)+"."+ext;
+          const upload=await db.storage.from(bucket).upload(newPath,picked,{cacheControl:"3600",upsert:false,contentType:picked.type});
+          if(upload.error)throw upload.error;
+          path=newPath;type=picked.type.startsWith("video/")?"video":"image";
+        }
+        const payload={title,storage_path:path,media_type:type,duration_seconds:duration,sort_order:order,active:form.elements.active.checked};
+        const result=editing
+          ? await db.from("lacorte_tv_media").update(payload).eq("id",editing.id).select().single()
+          : await db.from("lacorte_tv_media").insert(payload).select().single();
+        if(result.error)throw result.error;
+        if(newPath&&editing?.storage_path) await db.storage.from(bucket).remove([editing.storage_path]);
+        editing=null;await load();
+      }catch(error){
+        if(newPath) await db.storage.from(bucket).remove([newPath]);
+        status.textContent="Não foi possível publicar: "+(error.message||"verifique a conexão e as permissões.");
+        submit.disabled=false;cancel.disabled=false;
+      }
+    };
+    const list=target.querySelector("[data-tv-list]");
+    target.querySelector("[data-tv-count]").textContent=rows.length+" itens";
+    if(!rows.length){list.innerHTML='<p class="muted">Nenhum material cadastrado. Adicione a primeira imagem ou vídeo acima.</p>';return;}
+    list.innerHTML=rows.map((row,index)=>'<article class="lc-tv-media-item" data-tv-row="'+esc(row.id)+'"><div class="lc-tv-media-thumb">'+mediaPreview(row)+'</div><div class="lc-tv-media-info"><strong>'+esc(row.title)+'</strong><span>'+esc(row.media_type==="video"?"VÍDEO":"IMAGEM")+' • '+(row.active?"ATIVO":"PAUSADO")+' • Ordem '+Number(row.sort_order)+'</span></div><div class="lc-tv-media-actions"><button type="button" data-tv-up="'+index+'" '+(index===0?"disabled":"")+' aria-label="Mover para cima">↑</button><button type="button" data-tv-down="'+index+'" '+(index===rows.length-1?"disabled":"")+' aria-label="Mover para baixo">↓</button><button type="button" data-tv-edit="'+esc(row.id)+'">Editar</button><button type="button" data-tv-toggle="'+esc(row.id)+'">'+(row.active?"Pausar":"Ativar")+'</button><button type="button" data-tv-delete="'+esc(row.id)+'">Excluir</button></div></article>').join("");
+    list.querySelectorAll("[data-tv-edit]").forEach(btn=>btn.onclick=()=>beginEdit(rows.find(row=>row.id===btn.dataset.tvEdit)));
+    list.querySelectorAll("[data-tv-toggle]").forEach(btn=>btn.onclick=async()=>{btn.disabled=true;const row=rows.find(x=>x.id===btn.dataset.tvToggle);const res=await db.from("lacorte_tv_media").update({active:!row.active}).eq("id",row.id);if(res.error){alert("Não foi possível alterar o status: "+res.error.message);btn.disabled=false;}else await load();});
+    list.querySelectorAll("[data-tv-delete]").forEach(btn=>btn.onclick=async()=>{const row=rows.find(x=>x.id===btn.dataset.tvDelete);if(!confirm('Excluir "'+row.title+'" da vitrine da TV?'))return;btn.disabled=true;const res=await db.from("lacorte_tv_media").delete().eq("id",row.id);if(res.error){alert("Não foi possível excluir: "+res.error.message);btn.disabled=false;return;}await db.storage.from(bucket).remove([row.storage_path]);await load();});
+    async function move(index,delta){
+      const other=rows[index+delta];if(!other)return;
+      const first=rows[index],second=other;
+      const a=await db.from("lacorte_tv_media").update({sort_order:Number(second.sort_order)}).eq("id",first.id);
+      const b=await db.from("lacorte_tv_media").update({sort_order:Number(first.sort_order)}).eq("id",second.id);
+      if(a.error||b.error){alert("Não foi possível reorganizar os materiais.");return;}await load();
+    }
+    list.querySelectorAll("[data-tv-up]").forEach(btn=>btn.onclick=()=>move(Number(btn.dataset.tvUp),-1));
+    list.querySelectorAll("[data-tv-down]").forEach(btn=>btn.onclick=()=>move(Number(btn.dataset.tvDown),1));
+  }
+  async function load(){
+    try{
+      const result=await db.from("lacorte_tv_media").select("id,title,storage_path,media_type,duration_seconds,sort_order,active,created_at").order("sort_order",{ascending:true}).order("created_at",{ascending:true});
+      if(result.error)throw result.error;rows=result.data||[];render();
+    }catch(error){if(isCurrent())adminError(target,error,load);}
+  }
+  if(isCurrent())await load();
+}
+
 /* Estrutura única do painel administrativo aprovado. */
 function adminNavigation(){return '';}
 function adminOwnerName(){return loadAdminDisplaySettings().displayName || state.user?.user_metadata?.full_name || 'Carlos Sousa';}
@@ -2326,7 +2434,7 @@ function lcAdminSidebar(){
  const item=(key,label,icon)=>'<button type="button" class="lc-admin-nav-item'+(adminView===key?' active':'')+'" data-admin-view="'+key+'"'+(adminView===key?' aria-current="page"':'')+'>'+lcAdminIcon(icon)+'<span>'+label+'</span></button>';
  const settings=loadAdminDisplaySettings();
  return '<aside class="lc-admin-sidebar" id="admin-sidebar"><div class="lc-admin-brand"><img src="assets/lacorte-logo.svg?v=modelo28" alt="La Corte Barbearia"><span>ADMINISTRAÇÃO</span></div><nav class="lc-admin-nav" aria-label="Menu administrativo">'+
- item('queue','Painel geral','overview')+item('online-orders','Pedidos online','history')+item('bookings','Reservas da fila','calendar')+item('fila','Fila','clients')+item('history','Histórico','history')+item('products','Produtos e estoque','products')+item('expenses','Controle de gastos','expenses')+item('customers','Clientes','clients')+item('services','Serviços','services')+item('manage','Equipe','management')+item('plans','Planos','overview')+item('reports','Relatórios','reports')+item('settings','Configurações','settings')+
+ item('queue','Painel geral','overview')+item('online-orders','Pedidos online','history')+item('bookings','Reservas da fila','calendar')+item('fila','Fila','clients')+item('history','Histórico','history')+item('products','Produtos e estoque','products')+item('tv-commercial','Painel Comercial','overview')+item('expenses','Controle de gastos','expenses')+item('customers','Clientes','clients')+item('services','Serviços','services')+item('manage','Equipe','management')+item('plans','Planos','overview')+item('reports','Relatórios','reports')+item('settings','Configurações','settings')+
  '</nav><div class="lc-admin-sidebar-bottom"><button class="lc-admin-user" type="button" data-admin-view="settings" aria-label="Abrir meu perfil">'+profileAvatar(settings.photo,settings.crop)+'<span><strong>'+safe(adminOwnerName())+'</strong><small>Administrador • Barbeiro 1</small></span></button><button class="lc-admin-logout" type="button" data-admin-logout aria-label="Sair da conta">'+lcAdminIcon('logout')+'</button></div></aside>';
 }
 function mountAdminPage(title,description=''){
@@ -2350,6 +2458,7 @@ function bindAdminNavigation(){
    else if(adminView==='services') renderAdminManagement('services');
    else if(adminView==='history') renderAdminReports('history');
    else if(adminView==='products') renderAdminProducts();
+   else if(adminView==='tv-commercial') renderAdminTvCommercial();
    else if(adminView==='expenses') renderAdminExpenses();
    else if(adminView==='reports') renderAdminReports();
    else if(adminView==='online-orders') renderAdminOnlineOrders();
