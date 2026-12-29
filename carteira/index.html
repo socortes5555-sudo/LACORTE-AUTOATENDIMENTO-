@@ -32,7 +32,9 @@ footer{text-align:center;color:#777;font-size:12px;margin-top:25px}
 <body><main>
 <header><img src="../assets/lacorte-logo.svg" alt="La Corte Barbearia"><h1>Carteira Digital</h1><p class="sub">Seu cartão fidelidade LaCorte.</p></header>
 <section id="login" class="panel"><h2>Acesse seu cartão</h2><p>Entre com o e-mail e a senha da sua conta de cliente.</p>
-<form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><button type="submit">Acessar carteira</button></form></section>
+<form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><button type="submit">Acessar carteira</button></form>
+<details style="margin-top:15px"><summary style="color:#ff8b28;cursor:pointer;font-weight:700">Primeiro acesso? Criar conta</summary><form id="signupForm"><label for="signupEmail">E-mail</label><input id="signupEmail" type="email" autocomplete="email" required><label for="signupPassword">Criar senha</label><input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit">Criar conta</button></form></details></section>
+<section id="register" class="panel hidden"><h2>Complete seu cadastro</h2><p>Confirme seu cadastro para liberar seu cartão fidelidade.</p><form id="registerForm"><label for="first">Nome</label><input id="first" required minlength="2"><label for="last">Sobrenome</label><input id="last" required minlength="2"><label for="phone">Telefone com DDD</label><input id="phone" required inputmode="tel"><label for="cpf">CPF</label><input id="cpf" required inputmode="numeric" autocomplete="off" minlength="11" maxlength="14"><label for="birth">Data de nascimento</label><input id="birth" type="date" required><label for="registerReferral">Código de indicação (opcional)</label><input id="registerReferral" maxlength="12" autocomplete="off" placeholder="Código de quem indicou"><button type="submit">Concluir cadastro</button></form></section>
 <section id="wallet" class="hidden">
 <div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><strong id="customerName">Cliente LaCorte</strong><button id="logout" class="secondary" style="min-height:36px;padding:7px 12px">Sair</button></div></div>
 <div class="loyalty"><div class="brand"><span>LACORTE BARBEARIA</span><strong>CARTÃO FIDELIDADE</strong></div><p class="caption">Sua frequência vale recompensa.</p><div id="stamps" class="stamps" aria-label="Selos de fidelidade"></div><div class="progress"><strong id="progress">0 de 10 selos</strong></div><p id="note" class="note">Complete 10 visitas e ganhe 1 corte grátis.</p><div id="rewards"></div></div>
@@ -47,8 +49,8 @@ footer{text-align:center;color:#777;font-size:12px;margin-top:25px}
 <script>
 const db=window.supabase.createClient("https://xwctsfpqwugygxpsrcfw.supabase.co","sb_publishable_L274hUI6sbyDGFe7u40U-Q_tK28Oh5s",{auth:{detectSessionInUrl:true,flowType:"implicit"}});
 const $=id=>document.getElementById(id),say=s=>$("status").textContent=s;
-const referral=new URLSearchParams(location.search).get("indicacao");if(referral)$("claimCode").value=referral.toUpperCase();
-function screen(authed){$("login").classList.toggle("hidden",authed);$("wallet").classList.toggle("hidden",!authed)}
+const referral=new URLSearchParams(location.search).get("indicacao");if(referral){$("claimCode").value=referral.toUpperCase();$("registerReferral").value=referral.toUpperCase()}
+function screen(authed,register=false){$("login").classList.toggle("hidden",authed||register);$("register").classList.toggle("hidden",!register);$("wallet").classList.toggle("hidden",!authed)}
 async function loadCard(){
  say("Carregando seu cartão...");
  const {data,error}=await db.rpc("lacorte_online_loyalty_card");
@@ -71,11 +73,13 @@ async function init(){
  const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user){screen(false);say("Entre novamente para acessar sua carteira.");return}
  const {data:hasCustomer,error:customerError}=await db.rpc("lacorte_online_has_customer");
  if(customerError)throw customerError;
- if(!hasCustomer){await db.auth.signOut({scope:"local"});screen(false);say("Não encontramos um cadastro de cliente vinculado a esta conta. Fale com a equipe da LaCorte.");return}
+ if(!hasCustomer){screen(false,true);say("Conta confirmada. Complete seus dados para liberar a carteira.");return}
  const {data:name,error:nameError}=await db.rpc("lacorte_online_my_customer_name");
  $("customerName").textContent=!nameError&&name?"Olá, "+name:"Sua carteira LaCorte";
  screen(true);await loadCard();
 }
+$("signupForm").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const {error}=await db.auth.signUp({email:$("signupEmail").value.trim().toLowerCase(),password:$("signupPassword").value,options:{emailRedirectTo:location.origin+location.pathname+location.search}});if(error)throw error;say("Enviamos um link de confirmação para seu e-mail. Confirme e depois entre na carteira.")}catch(x){say("Não foi possível criar a conta: "+x.message)}finally{b.disabled=false}};
+$("registerForm").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const {error}=await db.rpc("lacorte_online_register_cpf_with_referral",{p_cpf:$("cpf").value,p_first_name:$("first").value,p_last_name:$("last").value,p_phone:$("phone").value,p_birth_date:$("birth").value,p_referral_code:$("registerReferral").value.trim()||null});if(error)throw error;say("Cadastro concluído. Abrindo sua carteira...");await init()}catch(x){say("Não foi possível concluir o cadastro: "+x.message)}finally{b.disabled=false}};
 $("loginForm").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;say("Validando acesso...");try{const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await init()}catch(x){say("Não foi possível acessar: "+x.message)}finally{b.disabled=false}};
 $("logout").onclick=async()=>{await db.auth.signOut();screen(false);$("loginForm").reset();say("Você saiu da carteira.")};
 $("share").onclick=async()=>{const code=$("code").textContent;if(!code||code==="—")return;const url=new URL(location.href);url.searchParams.set("indicacao",code);const msg="Use meu código de indicação LaCorte "+code+": "+url.toString();try{if(navigator.share)await navigator.share({title:"Convite LaCorte",text:msg,url:url.toString()});else{await navigator.clipboard.writeText(msg);say("Convite copiado.")}}catch(e){if(e.name!=="AbortError")say("Não foi possível compartilhar.")}};
