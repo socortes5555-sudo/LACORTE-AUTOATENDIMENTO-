@@ -1,0 +1,2 @@
+alter table public.lacorte_tv_music_control drop constraint if exists lacorte_tv_music_control_command_check;
+alter table public.lacorte_tv_music_control add constraint lacorte_tv_music_control_command_check check (command in ('play','pause','next','previous','select','volume'));
