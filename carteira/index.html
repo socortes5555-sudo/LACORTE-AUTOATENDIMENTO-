@@ -6,96 +6,82 @@
 <title>LaCorte | Carteira Digital</title>
 <link rel="icon" href="../assets/lacorte-mascote-192.png">
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#080808;color:#f7f7f7}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#26170d 0,#080808 48%);padding:22px 15px 40px}
-main{width:min(100%,480px);margin:auto}header{text-align:center;margin:8px 0 25px}header img{width:min(230px,65vw);max-height:100px;object-fit:contain}
-h1{font-size:25px;margin:8px 0 5px;text-align:center}p{color:#bbb;line-height:1.5}.sub{text-align:center;margin:0 0 22px}
-.panel{background:linear-gradient(150deg,#222225,#131315);border:1px solid #3b3b40;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 14px 35px #0007}
-label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px}input{width:100%;min-height:48px;border-radius:11px;border:1px solid #49494d;background:#0d0d0f;color:#fff;padding:12px;font-size:16px}
-button{border:0;border-radius:11px;background:#ff7900;color:#17100a;font-weight:800;min-height:46px;padding:11px 15px;cursor:pointer}button:disabled{opacity:.55}form button,.wide{width:100%;margin-top:14px}.secondary{background:#29292d;border:1px solid #4b4b50;color:#eee}
-.hidden{display:none!important}.status{font-size:14px;text-align:center;min-height:22px;color:#ffb16e}
-.loyalty{background:linear-gradient(145deg,#21170f,#111113 65%);border:1px solid #9b5928;border-radius:19px;padding:19px}
-.brand{display:flex;justify-content:space-between;gap:10px;font-size:11px;letter-spacing:1.5px;color:#ff9a42}.brand strong{font-size:13px;color:#fff}
-.caption{text-align:center;font-size:14px;margin:10px 0 16px}
-.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
-.stamp{aspect-ratio:1;border:1px dashed #8a6548;border-radius:50%;display:grid;place-items:center;color:#9c9c9c;font-size:25px;background:#111}
-.stamp.filled{background:#ff7900;border:1px solid #ff9b45;color:#17100a}
-.progress{font-size:15px;text-align:center;margin:17px 0 5px}.note{text-align:center;font-size:13px;margin:0}
-.reward{border:1px solid #8b572e;background:#2a1b10;padding:12px;border-radius:11px;margin-top:12px;color:#ffd0a6;font-weight:700;font-size:14px}
-.code{font-size:25px;font-weight:900;letter-spacing:3px;text-align:center;color:#ff8b28;background:#101012;border:1px dashed #a85e26;padding:13px;border-radius:12px}
-#qr{width:196px;min-height:196px;margin:15px auto;background:#fff;border-radius:12px;padding:8px;display:grid;place-items:center}#qr img{max-width:100%}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.actions button{font-size:13px;padding:10px 7px}
-footer{text-align:center;color:#777;font-size:12px;margin-top:25px}
-@media(max-width:360px){.panel{padding:16px}.stamps{gap:6px}.stamp{font-size:21px}}
-
-/* Redesign premium da Carteira Digital LaCorte */
-:root{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#f7f4f0;background:#080808}
-body{padding:28px 16px 52px;background:radial-gradient(ellipse 85% 38% at 50% -8%,rgba(255,116,0,.20),transparent 72%),radial-gradient(ellipse 55% 34% at 100% 42%,rgba(255,116,0,.055),transparent 75%),#080808}
-main{width:min(100%,560px)}
-header{position:relative;margin:0 auto 28px;padding:22px 18px 18px;text-align:center}
-header:before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:90px;height:2px;background:linear-gradient(90deg,transparent,#ff7900,transparent)}
-header img{width:156px;height:118px;object-fit:contain;filter:drop-shadow(0 8px 20px #000)}
-header h1{font-size:clamp(27px,6vw,36px);font-weight:850;letter-spacing:-1.4px;margin:8px 0 5px}
-header .sub{color:#a8a29d;font-size:14px;letter-spacing:.15px;margin:0}
-header h1:after{content:"";display:block;width:42px;height:3px;border-radius:9px;background:#ff7900;margin:12px auto 0}
-.panel{background:linear-gradient(145deg,rgba(32,32,34,.97),rgba(15,15,16,.98));border:1px solid #333235;border-radius:23px;padding:23px;margin:15px 0;box-shadow:0 18px 48px #0008}
-.panel h2{font-size:19px;letter-spacing:-.35px;margin:0 0 9px;color:#fff}
-.panel p{font-size:13.5px;color:#aaa5a0;line-height:1.6}
-#login.panel{padding:25px}
-#login h2{font-size:22px}
-label{font-size:12px;letter-spacing:.35px;text-transform:uppercase;color:#d6d0ca;margin:15px 0 7px}
-input{background:#0b0b0c;border:1px solid #3b3938;border-radius:13px;min-height:51px;padding:13px 15px;transition:border-color .18s,box-shadow .18s}
-input:focus{outline:none;border-color:#ff7900;box-shadow:0 0 0 3px #ff790022}
-button{background:linear-gradient(135deg,#ff8a1b,#f56a00);color:#1b1007;border-radius:13px;min-height:49px;font-size:14px;letter-spacing:.1px;box-shadow:0 7px 20px #ff790022;transition:transform .15s,filter .15s}
-button:active{transform:scale(.98)}button:hover{filter:brightness(1.08)}
-button.secondary{background:#242326;border:1px solid #454247;color:#f1ece7;box-shadow:none}
-details{border-top:1px solid #343235;padding-top:15px}
-details summary{font-size:13px!important;color:#ff963e!important}
-#register.panel{border-color:#70401f}
-#register h2{font-size:22px}
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#070707;color:#f7f7f7;--orange:#ff7900;--line:#494949}
+*{box-sizing:border-box}body{margin:0;padding:22px 14px 100px;background:radial-gradient(ellipse at 50% 0%,#29170b 0,transparent 42%),#070707}
+main{width:min(100%,1000px);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative;min-height:225px;padding:12px 28px 18px;margin-bottom:14px;overflow:hidden;border-bottom:1px solid #6d390f}
+header .head-copy{position:relative;z-index:2;max-width:610px}
+header img.brand-logo{display:block;width:min(330px,62vw);max-height:145px;object-fit:contain;object-position:left center}
+header h1{font-size:clamp(25px,4vw,38px);margin:8px 0 4px;letter-spacing:-1px}
+header .sub{font-size:15px;color:#c8c1ba;margin:0}
+header img.mascot{width:clamp(145px,25vw,245px);height:auto;align-self:flex-end;filter:drop-shadow(0 8px 22px #000);margin-right:12px}
+p{color:#bbb;line-height:1.5}.panel{background:linear-gradient(145deg,#202022,#111112);border:1px solid #414044;border-radius:23px;padding:22px;margin:15px 0;box-shadow:0 14px 35px #0008}
+.panel h2{font-size:20px;margin:0 0 8px;color:#fff}.panel p{font-size:13.5px}
+label{display:block;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;margin:13px 0 6px;color:#ddd}
+input{width:100%;min-height:49px;border-radius:12px;border:1px solid #49494d;background:#0b0b0d;color:#fff;padding:12px 14px;font-size:16px}
+input:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 3px #ff790022}
+button{border:0;border-radius:12px;background:linear-gradient(135deg,#ff951f,#f56b00);color:#17100a;font-weight:850;min-height:47px;padding:11px 15px;cursor:pointer;box-shadow:0 7px 20px #ff790022}
+button:disabled{opacity:.55}button.secondary{background:#262629;border:1px solid #4b4b50;color:#eee;box-shadow:none}
+form button,.wide{width:100%;margin-top:14px}.hidden{display:none!important}.status{font-size:13px;text-align:center;min-height:22px;color:#ffb16e;padding:4px}
+#login,#register{max-width:570px;margin:25px auto}
+#login h2,#register h2{font-size:23px}
+details{border-top:1px solid #343235;padding-top:15px}details summary{font-size:13px;color:#ff963e;cursor:pointer;font-weight:800}
 #wallet{display:block}
-#customerName{font-size:15px;font-weight:750;letter-spacing:.1px}
-#logout{font-size:12px}
-#wallet>.panel:first-child{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-radius:17px;background:linear-gradient(110deg,#1b1a1b,#111)}
-.loyalty{position:relative;isolation:isolate;overflow:hidden;padding:25px 22px 22px;border:1px solid #8a4c20;border-radius:25px;background:radial-gradient(ellipse at 95% 0%,rgba(255,126,25,.23),transparent 45%),linear-gradient(145deg,#24170f 0%,#151313 56%,#0e0e0f 100%);box-shadow:0 22px 55px #0009,inset 0 1px 0 #ffffff12}
-.loyalty:after{content:"LC";position:absolute;z-index:-1;right:-4px;bottom:-43px;font-size:150px;font-weight:950;letter-spacing:-15px;color:#ffffff08;transform:rotate(-12deg)}
-.brand{align-items:center;color:#ff9a49;font-size:10px;letter-spacing:2px;font-weight:800}
-.brand strong{font-size:10px;letter-spacing:1.2px;color:#f7e9dc;border:1px solid #ffffff25;padding:7px 9px;border-radius:30px;background:#ffffff08}
-.caption{text-align:center;font-size:14px!important;color:#c9bdb2!important;margin:17px 0 18px}
-.stamps{gap:11px;position:relative}
-.stamp{aspect-ratio:1;border:1px solid #6b5a4d;border-radius:50%;background:linear-gradient(145deg,#1c1a19,#111);color:#776d66;font-size:21px;box-shadow:inset 0 2px 5px #0008;transition:all .2s}
-.stamp.filled{background:linear-gradient(145deg,#ff9a35,#f36c00);border:1px solid #ffc078;color:#1c1007;box-shadow:0 0 17px #ff790044,inset 0 1px 0 #fff7}
-.progress{font-size:16px;margin:19px 0 10px;color:#fff}
-.progress strong{font-variant-numeric:tabular-nums}
-.progress-track{height:7px;background:#ffffff17;border-radius:20px;overflow:hidden;margin:0 4px 11px}
-.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#ff6500,#ffb04e);border-radius:20px;box-shadow:0 0 12px #ff790088;transition:width .35s}
+.welcome{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px!important;border-radius:17px!important;background:linear-gradient(105deg,#242426,#111)!important}
+.welcome strong{font-size:18px}.vip{color:#ffca38;font-weight:900;white-space:nowrap}
+.loyalty{position:relative;isolation:isolate;overflow:hidden;padding:25px 27px 22px;border:2px solid var(--orange);border-radius:28px;background:radial-gradient(ellipse at 95% 0%,#ff79002c,transparent 44%),linear-gradient(145deg,#1b1b1d,#080808 75%);box-shadow:0 18px 50px #0009}
+.loyalty:after{content:"LC";position:absolute;z-index:-1;right:12px;bottom:-45px;font-size:160px;font-weight:950;color:#ffffff08;letter-spacing:-12px}
+.loyalty-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+.loyalty-head h2{font-size:clamp(22px,4vw,30px);margin:0}.loyalty-head h2 span{color:var(--orange)}
+.visit-rule{font-weight:800;white-space:nowrap}.visit-rule b{color:var(--orange)}
+.stamp-layout{display:grid;grid-template-columns:minmax(0,1fr) 205px;gap:24px;align-items:center}
+.stamps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.stamp{aspect-ratio:1;border:2px solid #777;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#1b1b1d,#080808);color:#aaa;font-size:25px;overflow:hidden}
+.stamp:before{content:"LC";font-size:clamp(13px,2.2vw,21px);font-weight:950;letter-spacing:-1px;color:#aaa}
+.stamp.filled{background:linear-gradient(145deg,#ff9b28,#f36c00);border-color:#ffc078;box-shadow:0 0 17px #ff790044}
+.stamp.filled:before{color:#17100a}
+.free-cut{border-left:3px solid var(--orange);padding:6px 0 6px 22px;font-weight:850;font-size:19px;line-height:1.25}
+.free-cut small{display:block;font-size:15px;color:#eee;margin-bottom:8px}.free-cut strong{display:block;font-size:clamp(25px,3.5vw,36px);line-height:1;color:var(--orange)}
+.progress{font-size:16px;font-weight:850;margin:17px 0 9px}.progress-track{height:10px;background:#ffffff1b;border-radius:20px;overflow:hidden;margin:0 4px 10px}.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#ff6500,#ffb04e);border-radius:20px;box-shadow:0 0 12px #ff790088;transition:width .35s}
 .note{text-align:center;font-size:12px!important;color:#b8aaa0!important;margin:0}
-.reward{border:1px solid #a9682e;background:linear-gradient(110deg,#39210f,#21170f);padding:13px 15px;border-radius:13px;margin-top:15px;color:#ffd3a9;font-weight:750;font-size:13px;box-shadow:inset 0 1px 0 #ffffff0d}
-#wallet>.panel:nth-of-type(2){margin-top:17px}
-.code{font-size:28px;letter-spacing:4px;color:#ff9a42;background:linear-gradient(145deg,#0b0b0c,#171311);border:1px dashed #a85e26;padding:16px;border-radius:15px;margin:15px 0 10px;text-shadow:0 0 22px #ff790033}
-#qr{width:190px;min-height:190px;margin:17px auto 13px;padding:9px;border-radius:16px;box-shadow:0 10px 28px #0008}
-#qr img{border-radius:7px}
-.actions{gap:10px;margin-top:13px}
-.actions button{font-size:12px;min-height:46px}
-#referrals{font-size:12px;color:#9c958f;margin:13px 0 0}
-#claimForm button{margin-top:13px}
-.status{padding:4px 8px;color:#ffb16e;font-size:13px}
-footer{font-size:11px;letter-spacing:.5px;color:#77716c;margin-top:30px}
-@media(min-width:600px){body{padding-top:38px}.panel{padding:26px}.loyalty{padding:29px}.stamps{gap:13px}}
-@media(max-width:380px){body{padding:18px 12px 35px}header img{width:135px;height:100px}.panel{padding:18px}.loyalty{padding:20px 16px}.stamps{gap:7px}.stamp{font-size:18px}.brand{letter-spacing:1.2px}.brand strong{font-size:9px}}
-
+.reward{border:1px solid #a9682e;background:linear-gradient(110deg,#39210f,#21170f);padding:12px 15px;border-radius:13px;margin-top:12px;color:#ffd3a9;font-weight:750;font-size:13px}
+.invite-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(230px,.8fr);gap:16px;align-items:stretch}
+.invite-copy{display:flex;flex-direction:column;justify-content:center}.invite-copy h2{font-size:24px}.invite-copy p{max-width:560px}
+.code-row{display:flex;gap:8px;align-items:stretch;margin:13px 0}.code{flex:1;min-width:0;font-size:clamp(20px,3vw,29px);font-weight:950;letter-spacing:2px;text-align:center;color:#17100a;background:linear-gradient(120deg,#ff9a22,#ff7100);padding:13px 8px;border-radius:13px;overflow-wrap:anywhere}
+.code-row button{min-width:54px}
+.invite-rewards{display:flex;gap:15px;flex-wrap:wrap;margin-top:10px;color:#eee;font-weight:750;font-size:14px}.invite-rewards span{display:flex;align-items:center;gap:7px}.invite-rewards b{color:var(--orange)}
+.qr-card{text-align:center;border:1px solid #555;border-radius:23px;background:linear-gradient(145deg,#252527,#111);padding:17px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#qr{width:190px;min-height:190px;margin:5px auto 12px;background:#fff;border-radius:12px;padding:8px;display:grid;place-items:center}
+#qr img{max-width:100%;border-radius:5px}.qr-card p{margin:0 0 10px;font-weight:750;color:#eee}.qr-card button{width:100%}
+.benefit-panel{padding:17px 20px}.benefit-panel h2{font-size:22px;margin-bottom:13px}.benefits{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.benefit{background:linear-gradient(110deg,#ff981c,#f56b00);color:#17100a;border-radius:15px;padding:16px;display:flex;align-items:center;gap:13px;font-weight:950;font-size:18px}.benefit .symbol{font-size:31px}.benefit small{display:block;font-size:12px;font-weight:700;margin-top:3px}
+.info-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:15px 10px!important}
+.info{display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 9px;border-right:1px solid #555;font-size:13px;font-weight:750}.info:last-child{border:0}.info .ico{font-size:24px;color:var(--orange)}
+.bottom-nav{position:fixed;z-index:10;left:0;right:0;bottom:0;background:linear-gradient(180deg,#171719,#080808);border-top:2px solid var(--orange);box-shadow:0 -8px 30px #000b;display:flex;justify-content:center;padding:9px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))}
+.bottom-nav a{flex:1;max-width:240px;text-align:center;text-decoration:none;color:#eee;font-size:12px;font-weight:800;padding:6px 3px}.bottom-nav a span{display:block;font-size:22px;margin-bottom:3px}.bottom-nav a.active{color:var(--orange)}
+footer{text-align:center;color:#777;font-size:11px;margin:25px 0 0}
+@media(max-width:650px){body{padding:12px 10px 90px}header{min-height:165px;padding:12px 9px 14px;gap:0}header img.brand-logo{width:min(235px,62vw);max-height:105px}header img.mascot{width:clamp(115px,32vw,175px);margin-right:-7px}header h1{font-size:25px}.panel{padding:17px;border-radius:19px}.loyalty{padding:18px 15px;border-radius:21px}.stamp-layout{grid-template-columns:1fr;gap:14px}.stamps{gap:7px}.stamp{border-width:1.5px}.free-cut{border-left:0;border-top:2px solid var(--orange);padding:12px 0 0;text-align:center;font-size:16px}.free-cut strong{display:inline;font-size:25px}.free-cut small{display:inline;margin-right:6px}.invite-grid{grid-template-columns:1fr}.qr-card{padding:14px}.qr-card #qr{width:180px;min-height:180px}.benefit{padding:12px 9px;font-size:14px;gap:8px}.benefit .symbol{font-size:24px}.benefit small{font-size:10px}.info-strip{grid-template-columns:1fr;gap:7px}.info{justify-content:flex-start;border-right:0;border-bottom:1px solid #444;padding:8px 12px}.info:last-child{border:0}.loyalty-head{align-items:flex-start;flex-direction:column}.visit-rule{font-size:13px}.code{font-size:20px;letter-spacing:1px}.bottom-nav a{font-size:10px}.bottom-nav a span{font-size:20px}}
 </style>
 </head>
 <body><main>
-<header><img src="../assets/lacorte-logo.svg" alt="La Corte Barbearia"><h1>Carteira Digital</h1><p class="sub">Seu estilo também merece recompensa.</p></header>
+<header><div class="head-copy"><img class="brand-logo" src="../assets/lacorte-logo.svg" alt="LaCorte Barbearia"><h1>Carteira Digital</h1><p class="sub">Seu estilo também merece recompensa.</p></div><img class="mascot" src="../assets/lacorte-mascote-512.png" alt="Mascote oficial LaCorte"></header>
 <section id="login" class="panel"><h2>Acesse seu cartão</h2><p>Entre com o e-mail e a senha da sua conta de cliente.</p>
 <form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><button type="submit">Acessar carteira</button></form>
 <details style="margin-top:15px"><summary style="color:#ff8b28;cursor:pointer;font-weight:700">Primeiro acesso? Criar conta</summary><form id="signupForm"><label for="signupEmail">E-mail</label><input id="signupEmail" type="email" autocomplete="email" required><label for="signupPassword">Criar senha</label><input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit">Criar conta</button></form></details></section>
 <section id="register" class="panel hidden"><h2>Complete seu cadastro</h2><p>Confirme seu cadastro para liberar seu cartão fidelidade.</p><form id="registerForm"><label for="first">Nome</label><input id="first" required minlength="2"><label for="last">Sobrenome</label><input id="last" required minlength="2"><label for="phone">Telefone com DDD</label><input id="phone" required inputmode="tel"><label for="cpf">CPF</label><input id="cpf" required inputmode="numeric" autocomplete="off" minlength="11" maxlength="14"><label for="birth">Data de nascimento</label><input id="birth" type="date" required><label for="registerReferral">Código de indicação (opcional)</label><input id="registerReferral" maxlength="12" autocomplete="off" placeholder="Código de quem indicou"><button type="submit">Concluir cadastro</button></form></section>
 <section id="wallet" class="hidden">
-<div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><strong id="customerName">Cliente LaCorte</strong><button id="logout" class="secondary" style="min-height:36px;padding:7px 12px">Sair</button></div></div>
-<div class="loyalty"><div class="brand"><span>LACORTE BARBEARIA</span><strong>CARTÃO FIDELIDADE</strong></div><p class="caption">Sua frequência vale recompensa.</p><div id="stamps" class="stamps" aria-label="Selos de fidelidade"></div><div class="progress"><strong id="progress">0 de 10 selos</strong></div><div class="progress-track"><div id="progressFill" class="progress-fill"></div></div><p id="note" class="note">Complete 10 visitas e ganhe 1 corte grátis.</p><div id="rewards"></div></div>
-<div class="panel"><h2>Convide e ganhe</h2><p>Convide um amigo. Ele ganha 1 selo ao usar seu código e você recebe 15% de desconto no próximo atendimento. Benefício não acumulativo com outras promoções.</p><div id="code" class="code">—</div><div id="qr" aria-label="QR Code do convite"></div><div class="actions"><button id="share">Compartilhar convite</button><button id="copy" class="secondary">Copiar código</button></div><p id="referrals" class="sub"></p></div>
+<div class="panel welcome"><strong id="customerName">Olá, cliente!</strong><span class="vip">♛ CLIENTE VIP</span><button id="logout" class="secondary" style="min-height:36px;padding:7px 12px">Sair</button></div>
+<div class="loyalty" id="card">
+<div class="loyalty-head"><h2>♛ Cartão <span>Fidelidade</span></h2><div class="visit-rule">1 visita = <b>1 selo</b></div></div>
+<div class="stamp-layout"><div><div id="stamps" class="stamps" aria-label="Selos de fidelidade"></div><div class="progress"><strong id="progress">0 de 10 selos</strong></div><div class="progress-track"><div id="progressFill" class="progress-fill"></div></div><p id="note" class="note">Complete 10 visitas e ganhe 1 corte grátis.</p><div id="rewards"></div></div><div class="free-cut"><small>Com 10 selos, você ganha</small><strong>1 CORTE GRÁTIS!</strong></div></div>
+</div>
+<div class="invite-grid" id="indicar">
+<div class="panel invite-copy"><h2>Convide um amigo e ganhe</h2><p>Seu código pessoal dá 1 selo ao amigo no cadastro. Você recebe 15% de desconto no próximo atendimento. Benefício não acumulativo com outras promoções.</p><div class="code-row"><div id="code" class="code">—</div><button id="copy" class="secondary" aria-label="Copiar código">▢</button></div><div class="invite-rewards"><span>🎁 <b>1 selo</b> para ele</span><span>🏷️ <b>15% OFF</b> no seu próximo atendimento</span></div><p id="referrals"></p></div>
+<div class="qr-card"><div id="qr" aria-label="QR Code do convite"></div><p>Compartilhe seu QR Code</p><button id="share">↗ Compartilhar convite</button></div>
+</div>
+<div class="panel benefit-panel" id="beneficios"><h2>⭐ Seus Benefícios</h2><div class="benefits"><div class="benefit"><span class="symbol">✂</span><div>Corte Grátis<small>Com 10 selos</small></div></div><div class="benefit"><span class="symbol">％</span><div>15% de Desconto<small>Por indicação de amigo</small></div></div></div></div>
+<div class="panel info-strip"><div class="info"><span class="ico">◷</span><span>SEG a SÁB<br>09:00 às 20:00</span></div><div class="info"><span class="ico">◉</span><span>WhatsApp<br>(48) 99942-6466</span></div><div class="info"><span class="ico">◎</span><span>Instagram<br>@la_corte_oficial</span></div></div>
+<nav class="bottom-nav"><a class="active" href="#card"><span>⌂</span>Início</a><a href="#beneficios"><span>🎁</span>Benefícios</a><a href="#indicar"><span>♧</span>Indique Amigos</a><a href="#login" id="accountNav"><span>⚙</span>Minha Conta</a></nav>
 </section>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <footer>LaCorte Barbearia · Carteira Digital</footer>
@@ -116,7 +102,7 @@ async function loadCard(){
  $("progressFill").style.width=Math.min(100,progress*10)+"%";
  $("note").textContent=progress===0?"Sua próxima visita inicia seu cartão.":"Faltam "+(10-progress)+" selo(s) para ganhar 1 corte grátis.";
  const stamps=$("stamps");stamps.replaceChildren();
- for(let i=0;i<10;i++){const s=document.createElement("span");s.className="stamp"+(i<progress?" filled":"");s.textContent=i<progress?"✂":"＋";stamps.append(s)}
+ for(let i=0;i<10;i++){const s=document.createElement("span");s.className="stamp"+(i<progress?" filled":"");s.setAttribute("aria-label",(i<progress?"Selo conquistado ":"Selo pendente ")+(i+1));stamps.append(s)}
  const rewards=$("rewards");rewards.replaceChildren();
  (data.rewards||[]).forEach(r=>{const d=document.createElement("div");d.className="reward";d.textContent=r.type==="free_haircut"?"✂ Você tem 1 corte grátis disponível!":"15% de desconto por indicação disponível (não acumulativo).";rewards.append(d)});
  $("code").textContent=code||"—";$("referrals").textContent=Number(data.referrals||0)+" amigo(s) indicado(s).";
