@@ -96,7 +96,6 @@ footer{font-size:11px;letter-spacing:.5px;color:#77716c;margin-top:30px}
 <div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><strong id="customerName">Cliente LaCorte</strong><button id="logout" class="secondary" style="min-height:36px;padding:7px 12px">Sair</button></div></div>
 <div class="loyalty"><div class="brand"><span>LACORTE BARBEARIA</span><strong>CARTÃO FIDELIDADE</strong></div><p class="caption">Sua frequência vale recompensa.</p><div id="stamps" class="stamps" aria-label="Selos de fidelidade"></div><div class="progress"><strong id="progress">0 de 10 selos</strong></div><div class="progress-track"><div id="progressFill" class="progress-fill"></div></div><p id="note" class="note">Complete 10 visitas e ganhe 1 corte grátis.</p><div id="rewards"></div></div>
 <div class="panel"><h2>Convide e ganhe</h2><p>Convide um amigo. Ele ganha 1 selo ao usar seu código e você recebe 15% de desconto no próximo atendimento. Benefício não acumulativo com outras promoções.</p><div id="code" class="code">—</div><div id="qr" aria-label="QR Code do convite"></div><div class="actions"><button id="share">Compartilhar convite</button><button id="copy" class="secondary">Copiar código</button></div><p id="referrals" class="sub"></p></div>
-<div class="panel"><h2>Tem um convite?</h2><form id="claimForm"><label for="claimCode">Código do amigo</label><input id="claimCode" maxlength="12" autocomplete="off" placeholder="Digite o código" required><button type="submit">Aplicar código</button></form></div>
 </section>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <footer>LaCorte Barbearia · Carteira Digital</footer>
@@ -106,7 +105,7 @@ footer{font-size:11px;letter-spacing:.5px;color:#77716c;margin-top:30px}
 <script>
 const db=window.supabase.createClient("https://xwctsfpqwugygxpsrcfw.supabase.co","sb_publishable_L274hUI6sbyDGFe7u40U-Q_tK28Oh5s",{auth:{detectSessionInUrl:true,flowType:"implicit"}});
 const $=id=>document.getElementById(id),say=s=>$("status").textContent=s;
-const referral=new URLSearchParams(location.search).get("indicacao");if(referral){$("claimCode").value=referral.toUpperCase();$("registerReferral").value=referral.toUpperCase()}
+const referral=new URLSearchParams(location.search).get("indicacao");if(referral)$("registerReferral").value=referral.toUpperCase();
 function screen(authed,register=false){$("login").classList.toggle("hidden",authed||register);$("register").classList.toggle("hidden",!register);$("wallet").classList.toggle("hidden",!authed)}
 async function loadCard(){
  say("Carregando seu cartão...");
@@ -142,7 +141,6 @@ $("loginForm").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disab
 $("logout").onclick=async()=>{await db.auth.signOut();screen(false);$("loginForm").reset();say("Você saiu da carteira.")};
 $("share").onclick=async()=>{const code=$("code").textContent;if(!code||code==="—")return;const url=new URL(location.href);url.searchParams.set("indicacao",code);const msg="Use meu código de indicação LaCorte "+code+": "+url.toString();try{if(navigator.share)await navigator.share({title:"Convite LaCorte",text:msg,url:url.toString()});else{await navigator.clipboard.writeText(msg);say("Convite copiado.")}}catch(e){if(e.name!=="AbortError")say("Não foi possível compartilhar.")}};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("code").textContent);say("Código copiado.")}catch{say("Não foi possível copiar o código.")}};
-$("claimForm").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const {error}=await db.rpc("lacorte_online_claim_referral",{p_code:$("claimCode").value.trim()});if(error)throw error;$("claimCode").value="";say("Código aplicado. Você ganhou 1 selo!");await loadCard()}catch(x){say(x.message||"Não foi possível aplicar o código.")}finally{b.disabled=false}};
 db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")screen(false)});
 init().catch(e=>{screen(false);say("Erro ao abrir carteira: "+e.message)});
 </script>
