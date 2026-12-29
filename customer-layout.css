@@ -748,8 +748,3 @@ body:has(#entry-choice) #entry-choice:has(#entry-choice-options)>.progress{displ
 /* Legibilidade no totem e no celular. */
 #choices .choice{min-height:64px}#choices .name{font-size:15px;line-height:1.35}#choices .price{font-size:14px}#choices .detail{font-size:13px}
 
-/* Acabamento de Ano-Novo no autoatendimento LaCorte. */
-body{background-color:#090909;background-image:radial-gradient(ellipse at 50% -10%,#ff790022,transparent 42%),radial-gradient(ellipse at 100% 0%,#d6ad5518,transparent 30%)}
-.panel,.entry-card,.experience-showcase,.membership-highlight{border-color:#5c4829}
-.btn-primary{box-shadow:0 0 0 1px #d6ad5533,0 4px 14px #ff790022}
-.site-header,.topbar{border-bottom:2px solid #b88b3e}
