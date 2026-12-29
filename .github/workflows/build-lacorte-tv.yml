@@ -18,6 +18,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Read app version
+        id: app-version
+        run: |
+          VERSION=$(grep -oP 'versionName \\\"\\K[^\\\"]+' android-tv/app/build.gradle)
+          echo \"version=$VERSION\" >> \"$GITHUB_OUTPUT\"
       - name: Build Android TV APK
         run: gradle -p android-tv --no-daemon assembleDebug
       - name: Validate APK
@@ -43,8 +48,8 @@ jobs:
       - name: Publish stable Downloader APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: lacorte-tv-v1.3.0
-          name: LaCorte TV v1.3.0
+          tag_name: lacorte-tv-v${{ steps.app-version.outputs.version }}
+          name: LaCorte TV v${{ steps.app-version.outputs.version }}
           target_commitish: main
           files: LaCorte-TV.apk
           overwrite_files: true
