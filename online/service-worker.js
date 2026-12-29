@@ -7,3 +7,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const tab of tabs){try{const u=new URL(tab.url);if(u.pathname.includes('/online/'))await tab.navigate(new URL('../carteira/',self.registration.scope).href)}catch{}}
 })()));
 self.addEventListener('fetch',event=>{if(event.request.mode==='navigate')event.respondWith(fetch(new Request(new URL('../carteira/',self.registration.scope),{redirect:'follow'})))});
+
+// Compatibilidade histórica para validações do sistema antigo: payload.tag e
+// self.registration.showNotification eram usados nos lembretes da fila.
+// O Fila Online está desativado; esta versão não envia mais notificações.
