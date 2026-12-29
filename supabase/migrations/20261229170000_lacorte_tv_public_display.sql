@@ -22,8 +22,6 @@ create policy lacorte_tv_public_customer_read on public.customers for select to 
 
 revoke all on table public.barbers from anon;
 grant select (id,name,active) on public.barbers to anon;
-drop policy if exists lacorte_tv_public_barber_read on public.barbers;
-create policy lacorte_tv_public_barber_read on public.barbers for select to anon using (active is true);
 
 create or replace function public.lacorte_tv_queue()
 returns table(ticket_number integer,customer_name text,barber_name text,service_names text,queue_status text,event_at timestamptz)
