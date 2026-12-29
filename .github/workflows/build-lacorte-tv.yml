@@ -43,8 +43,8 @@ jobs:
       - name: Publish stable Downloader APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: lacorte-tv-v1.1.0
-          name: LaCorte TV v1.1.0
+          tag_name: lacorte-tv-v1.2.0
+          name: LaCorte TV v1.2.0
           target_commitish: main
           files: LaCorte-TV.apk
           overwrite_files: true
