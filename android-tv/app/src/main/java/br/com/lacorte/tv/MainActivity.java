@@ -259,9 +259,8 @@ public class MainActivity extends Activity {
                 reader.close();
                 JSONObject release = new JSONObject(body.toString());
                 String tag = release.optString("tag_name", "");
-                int latest = versionCodeFromTag(tag);
-                int installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
-                if (latest > installed) runOnUiThread(() -> showUpdateDialog(tag));
+                String installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                if (isNewerVersion(tag, installed)) runOnUiThread(() -> showUpdateDialog(tag));
             } catch (Exception ignored) {
                 // No network or no published release: the queue keeps working normally.
             } finally {
@@ -270,14 +269,21 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private int versionCodeFromTag(String tag) {
-        Matcher matcher = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)").matcher(tag);
-        if (!matcher.find()) return -1;
-        try {
-            return Integer.parseInt(matcher.group(1)) * 10000
-                    + Integer.parseInt(matcher.group(2)) * 100
-                    + Integer.parseInt(matcher.group(3));
-        } catch (Exception e) { return -1; }
+    private boolean isNewerVersion(String remoteTag, String installedVersion) {
+        int[] remote = versionParts(remoteTag);
+        int[] local = versionParts(installedVersion);
+        if (remote == null || local == null) return false;
+        for (int i = 0; i < 3; i++) {
+            if (remote[i] != local[i]) return remote[i] > local[i];
+        }
+        return false;
+    }
+
+    private int[] versionParts(String value) {
+        Matcher matcher = Pattern.compile("(\\\\d+)\\\\.(\\\\d+)\\\\.(\\\\d+)").matcher(value);
+        if (!matcher.find()) return null;
+        try { return new int[]{Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)), Integer.parseInt(matcher.group(3))}; }
+        catch (Exception e) { return null; }
     }
 
     private void showUpdateDialog(String tag) {
