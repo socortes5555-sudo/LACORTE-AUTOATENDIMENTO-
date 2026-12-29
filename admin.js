@@ -2322,7 +2322,7 @@ async function renderAdminTvCommercial(target){
   if(state.role!=="admin") return;
   if(!document.getElementById("lc-tv-console-style")){
     const style=document.createElement("style");style.id="lc-tv-console-style";
-    style.textContent=\`
+    style.textContent=`
       .lc-tv-console{display:grid;gap:18px;color:#f7f7f7}
       .lc-tv-hero{position:relative;overflow:hidden;padding:24px;border:1px solid #57351f;border-radius:20px;background:radial-gradient(ellipse at 90% 0%,#51270f 0,transparent 45%),linear-gradient(125deg,#171310,#0d0d0d 70%);box-shadow:0 14px 38px #0005}
       .lc-tv-hero:after{content:"";position:absolute;right:28px;top:18px;width:110px;height:110px;border:1px solid #ff812833;border-radius:50%;box-shadow:0 0 0 18px #ff81280b,0 0 0 38px #ff812806;pointer-events:none}
@@ -2360,7 +2360,7 @@ async function renderAdminTvCommercial(target){
       .lc-tv-volume{display:flex;align-items:center;gap:12px;max-width:340px}.lc-tv-volume input{accent-color:#ff8128;flex:1}
       .lc-tv-status{min-height:18px;color:#ffad72;font-size:13px}
       @media(max-width:720px){.lc-tv-form-grid{grid-template-columns:1fr}.lc-tv-item{grid-template-columns:76px minmax(0,1fr)}.lc-tv-thumb{height:62px}.lc-tv-row-actions{grid-column:1/-1;justify-content:flex-start}.lc-tv-player-card{grid-template-columns:1fr}.lc-tv-hero{padding:18px}.lc-tv-panel{padding:14px}}
-    \`;
+    `;
     document.head.append(style);
   }
   target=openAdminSection(target,"tv-commercial","Painel da TV","Controle a vitrine e a música ambiente em um só lugar.");
