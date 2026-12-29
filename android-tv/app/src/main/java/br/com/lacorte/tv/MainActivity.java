@@ -280,7 +280,7 @@ public class MainActivity extends Activity {
     }
 
     private int[] versionParts(String value) {
-        Matcher matcher = Pattern.compile("(\\\\d+)\\\\.(\\\\d+)\\\\.(\\\\d+)").matcher(value);
+        Matcher matcher = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)").matcher(value);
         if (!matcher.find()) return null;
         try { return new int[]{Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)), Integer.parseInt(matcher.group(3))}; }
         catch (Exception e) { return null; }
