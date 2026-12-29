@@ -26,7 +26,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
-    private static final String HOME = "https://socortes5555-sudo.github.io/LACORTE-AUTOATENDIMENTO-/painel-tv/";
+    private static final String HOME = "https://socortes5555-sudo.github.io/LACORTE-AUTOATENDIMENTO-/painel-tv/?v=1.2.0";
     private static final int PICK_AUDIO = 701;
     private FrameLayout root;
     private WebView queueWeb;
