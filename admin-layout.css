@@ -376,23 +376,21 @@ label{display:grid;gap:6px;min-width:0;color:#ccc;font-size:13px}fieldset{min-wi
 
 
 /* TEMA DE ANO-NOVO LACORTE — aplicado a todos os painéis, exceto José. */
-body.staff-portal:not(.staff-jose){position:relative;isolation:isolate;background:#090909!important;background-image:radial-gradient(ellipse at 50% -12%,#ff790022,transparent 45%),radial-gradient(ellipse at 92% 8%,#d6ad5520,transparent 30%)!important;color:#fff}
-body.staff-portal:not(.staff-jose) .lc-admin-sidebar,
-body.staff-portal:not(.staff-jose) .professional-nav{border-color:#80612e!important}
-body.staff-portal:not(.staff-jose) .lc-admin-brand::after{content:"✦ FELIZ ANO-NOVO ✦";display:block;margin-top:5px;color:#f2cf79;font-size:10px;font-weight:900;letter-spacing:1.8px;text-shadow:0 0 12px #d6a94a66}
-body.staff-portal:not(.staff-jose) .lc-admin-nav-item.active{background:linear-gradient(105deg,#4a2b12,#17120d)!important;border-color:#d6ad55!important;color:#fff!important;box-shadow:inset 3px 0 #ff7900,0 0 16px #d6ad5522}
-body.staff-portal:not(.staff-jose) .professional-nav-item.active{color:#f2cf79!important}
-body.staff-portal:not(.staff-jose) .professional-nav-item.active::after{background:linear-gradient(90deg,#ff7900,#f2cf79);height:3px;box-shadow:0 0 10px #f2cf7988}
-body.staff-portal:not(.staff-jose) .btn-primary{box-shadow:0 0 0 1px #d6ad5544,0 5px 18px #ff790022}
-body.staff-portal:not(.staff-jose) .topbar{position:relative;isolation:isolate;overflow:hidden;border-bottom:2px solid #b88b3e!important;background:linear-gradient(110deg,#111,#20170d 60%,#111)!important}
-body.staff-portal:not(.staff-jose) .topbar::after{content:"✦ FELIZ ANO-NOVO ✦";position:absolute;left:50%;bottom:5px;transform:translateX(-50%);white-space:nowrap;color:#f2cf79;font-size:10px;font-weight:900;letter-spacing:1.8px}
-body.staff-portal:not(.staff-jose) .topbar::before{content:"";position:absolute;right:14px;top:5px;width:76px;height:76px;background:url("assets/lacorte-mascote-192.png") center/contain no-repeat;opacity:.95}
-body.staff-portal:not(.staff-jose) .panel,
-body.staff-portal:not(.staff-jose) .summary,
-body.staff-portal:not(.staff-jose) .professional-card,
-body.staff-portal:not(.staff-jose) .card{border-color:#5d4929!important}
-body.staff-portal.staff-jose::before,
-body.staff-portal.staff-jose::after{content:none!important;display:none!important}
+body.staff-portal{position:relative;isolation:isolate;background:#090909!important;background-image:radial-gradient(ellipse at 50% -12%,#ff790022,transparent 45%),radial-gradient(ellipse at 92% 8%,#d6ad5520,transparent 30%)!important;color:#fff}
+body.staff-portal .lc-admin-sidebar,
+body.staff-portal .professional-nav{border-color:#80612e!important}
+body.staff-portal .lc-admin-brand::after{content:"✦ FELIZ ANO-NOVO ✦";display:block;margin-top:5px;color:#f2cf79;font-size:10px;font-weight:900;letter-spacing:1.8px;text-shadow:0 0 12px #d6a94a66}
+body.staff-portal .lc-admin-nav-item.active{background:linear-gradient(105deg,#4a2b12,#17120d)!important;border-color:#d6ad55!important;color:#fff!important;box-shadow:inset 3px 0 #ff7900,0 0 16px #d6ad5522}
+body.staff-portal .professional-nav-item.active{color:#f2cf79!important}
+body.staff-portal .professional-nav-item.active::after{background:linear-gradient(90deg,#ff7900,#f2cf79);height:3px;box-shadow:0 0 10px #f2cf7988}
+body.staff-portal .btn-primary{box-shadow:0 0 0 1px #d6ad5544,0 5px 18px #ff790022}
+body.staff-portal .topbar{position:relative;isolation:isolate;overflow:hidden;border-bottom:2px solid #b88b3e!important;background:linear-gradient(110deg,#111,#20170d 60%,#111)!important}
+body.staff-portal .topbar::after{content:"✦ FELIZ ANO-NOVO ✦";position:absolute;left:50%;bottom:5px;transform:translateX(-50%);white-space:nowrap;color:#f2cf79;font-size:10px;font-weight:900;letter-spacing:1.8px}
+body.staff-portal .topbar::before{content:"";position:absolute;right:14px;top:5px;width:76px;height:76px;background:url("assets/lacorte-mascote-192.png") center/contain no-repeat;opacity:.95}
+body.staff-portal .panel,
+body.staff-portal .summary,
+body.staff-portal .professional-card,
+body.staff-portal .card{border-color:#5d4929!important}
 .lc-newyear-scene{position:relative;display:grid;grid-template-columns:minmax(170px,1fr) minmax(170px,230px) minmax(130px,190px);align-items:center;gap:14px;min-height:190px;margin:0 0 18px;padding:12px 22px;border:1px solid #9b783e;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 110%,#573713 0,#21170d 48%,#090909 100%);box-shadow:0 12px 32px #0007,inset 0 0 28px #f5d77a12}
 .lc-newyear-scene::before,.lc-newyear-scene::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat}
 .lc-newyear-scene::before{background-image:radial-gradient(circle,#ffe7a0 0 2px,transparent 3px),radial-gradient(circle,#ff7900 0 2px,transparent 3px),radial-gradient(circle,#fff 0 1.5px,transparent 3px),radial-gradient(circle,#d9b45f 0 2px,transparent 3px);background-size:150px 110px,190px 140px,110px 100px,170px 120px;background-position:8% 20%,84% 16%,50% 7%,96% 80%;opacity:.7;animation:lcNewYearSparkle 3s ease-in-out infinite alternate}
