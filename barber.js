@@ -56,7 +56,7 @@ function openBarberScreen(view,title){
   document.body.classList.toggle('staff-jose',state.role==='barber' && staffName.includes('jose'));
   professionalView=view;rememberStaffView(view==='payment'?'queue':view);mountBarberHeader();
   setHeader('PAINEL DO BARBEIRO',title,'');
-  content.innerHTML=professionalNavigation(view)+'<main class="professional-main" aria-label="'+safe(title)+'"></main>';
+  content.innerHTML=professionalNavigation(view)+'<section class="lc-newyear-barber" aria-label="Ano-Novo LaCorte"><div class="lc-newyear-barber-copy"><span>RÉVEILLON NA LACORTE</span><strong>Um novo ano. Um novo estilo.</strong><small>Que venham novas conquistas!</small></div><img src="assets/lacorte-mascote-192.png" alt="Mascote LaCorte"></section><main class="professional-main" aria-label="'+safe(title)+'"></main>';
   actions.replaceChildren();notice.textContent='';bindProfessionalNavigation();
   return content.querySelector('.professional-main');
 }
