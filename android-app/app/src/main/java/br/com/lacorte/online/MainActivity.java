@@ -14,7 +14,7 @@ import android.webkit.WebResourceError;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private static final String HOME = "https://socortes5555-sudo.github.io/LACORTE-AUTOATENDIMENTO-/online/";
+    private static final String HOME = "https://socortes5555-sudo.github.io/LACORTE-AUTOATENDIMENTO-/carteira/";
     private WebView web;
     private boolean isTrusted(Uri url) {
         return "https".equals(url.getScheme()) &&
