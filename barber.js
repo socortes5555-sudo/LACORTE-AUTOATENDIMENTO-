@@ -51,7 +51,10 @@ function mountBarberHeader(){
   const back=header.querySelector('.barber-header-back');if(back) back.onclick=renderBarberQueue;
 }
 function openBarberScreen(view,title){
-  setAppMode(true);professionalView=view;rememberStaffView(view==='payment'?'queue':view);mountBarberHeader();
+  setAppMode(true);
+  const staffName=barberDisplayName().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  document.body.classList.toggle('staff-jose',state.role==='barber' && staffName.includes('jose'));
+  professionalView=view;rememberStaffView(view==='payment'?'queue':view);mountBarberHeader();
   setHeader('PAINEL DO BARBEIRO',title,'');
   content.innerHTML=professionalNavigation(view)+'<main class="professional-main" aria-label="'+safe(title)+'"></main>';
   actions.replaceChildren();notice.textContent='';bindProfessionalNavigation();
