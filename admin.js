@@ -2320,6 +2320,11 @@ function makeAdminPromotionsEditor(){
 
 async function renderAdminTvCommercial(target){
   if(state.role!=="admin") return;
+  if(!document.getElementById("lc-tv-commercial-style")){
+    const style=document.createElement("style");style.id="lc-tv-commercial-style";
+    style.textContent=".lc-tv-commercial-admin{display:grid;gap:22px}.lc-tv-commercial-intro h2{margin:0 0 8px}.lc-tv-commercial-intro p{margin:0 0 12px;color:var(--muted,#999)}.lc-tv-commercial-note{padding:12px 14px;border:1px solid #393939;border-radius:12px;background:#171717;color:#bbb;font-size:13px}.lc-tv-commercial-admin form{display:grid;gap:12px;padding:18px;border:1px solid #333;border-radius:16px;background:#111}.lc-tv-commercial-admin form h3,.lc-tv-media-list-head h3{margin:0}.lc-tv-commercial-admin label{display:grid;gap:6px}.lc-tv-commercial-admin input:not([type=checkbox]){width:100%;min-height:42px;padding:10px 12px;border:1px solid #444;border-radius:9px;background:#090909;color:#fff}.lc-tv-media-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lc-tv-media-preview{min-height:110px;max-height:240px;display:grid;place-items:center;overflow:hidden;border:1px dashed #555;border-radius:12px;background:#090909;color:#888;padding:8px}.lc-tv-media-preview img,.lc-tv-media-preview video{max-width:100%;max-height:220px;object-fit:contain}.lc-tv-media-list-head{display:flex;align-items:center;justify-content:space-between}.lc-tv-media-list{display:grid;gap:10px}.lc-tv-media-item{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px;border:1px solid #333;border-radius:13px;background:#111}.lc-tv-media-thumb{height:72px;overflow:hidden;border-radius:8px;background:#080808;display:grid;place-items:center}.lc-tv-media-thumb img,.lc-tv-media-thumb video{width:100%;height:100%;object-fit:contain}.lc-tv-media-info{display:grid;gap:5px;min-width:0}.lc-tv-media-info strong{overflow-wrap:anywhere}.lc-tv-media-info span{font-size:11px;letter-spacing:.08em;color:#aaa}.lc-tv-media-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.lc-tv-media-actions button{border:1px solid #444;border-radius:8px;background:#1b1b1b;color:#eee;padding:8px 10px;cursor:pointer}.lc-tv-media-actions button:disabled{opacity:.35;cursor:not-allowed}.lc-tv-media-actions button[data-tv-delete]{color:#ff9a75;border-color:#70402e}@media(max-width:760px){.lc-tv-media-item{grid-template-columns:76px minmax(0,1fr)}.lc-tv-media-thumb{height:62px}.lc-tv-media-actions{grid-column:1/-1;justify-content:flex-start}.lc-tv-media-fields{grid-template-columns:1fr}}";
+    document.head.append(style);
+  }
   target=openAdminSection(target,"tv-commercial","Painel Comercial","Gerencie as imagens e vídeos exibidos na televisão da barbearia.");
   const isCurrent=showAdminLoading(target,"Carregando a vitrine comercial...");
   const bucket="lacorte-tv-media";
@@ -2408,11 +2413,13 @@ async function renderAdminTvCommercial(target){
     list.querySelectorAll("[data-tv-toggle]").forEach(btn=>btn.onclick=async()=>{btn.disabled=true;const row=rows.find(x=>x.id===btn.dataset.tvToggle);const res=await db.from("lacorte_tv_media").update({active:!row.active}).eq("id",row.id);if(res.error){alert("Não foi possível alterar o status: "+res.error.message);btn.disabled=false;}else await load();});
     list.querySelectorAll("[data-tv-delete]").forEach(btn=>btn.onclick=async()=>{const row=rows.find(x=>x.id===btn.dataset.tvDelete);if(!confirm('Excluir "'+row.title+'" da vitrine da TV?'))return;btn.disabled=true;const res=await db.from("lacorte_tv_media").delete().eq("id",row.id);if(res.error){alert("Não foi possível excluir: "+res.error.message);btn.disabled=false;return;}await db.storage.from(bucket).remove([row.storage_path]);await load();});
     async function move(index,delta){
-      const other=rows[index+delta];if(!other)return;
-      const first=rows[index],second=other;
-      const a=await db.from("lacorte_tv_media").update({sort_order:Number(second.sort_order)}).eq("id",first.id);
-      const b=await db.from("lacorte_tv_media").update({sort_order:Number(first.sort_order)}).eq("id",second.id);
-      if(a.error||b.error){alert("Não foi possível reorganizar os materiais.");return;}await load();
+      const next=index+delta;if(next<0||next>=rows.length)return;
+      const reordered=[...rows];[reordered[index],reordered[next]]=[reordered[next],reordered[index]];
+      for(let position=0;position<reordered.length;position++){
+        const result=await db.from("lacorte_tv_media").update({sort_order:position*10}).eq("id",reordered[position].id);
+        if(result.error){alert("Não foi possível reorganizar os materiais: "+result.error.message);return;}
+      }
+      await load();
     }
     list.querySelectorAll("[data-tv-up]").forEach(btn=>btn.onclick=()=>move(Number(btn.dataset.tvUp),-1));
     list.querySelectorAll("[data-tv-down]").forEach(btn=>btn.onclick=()=>move(Number(btn.dataset.tvDown),1));
