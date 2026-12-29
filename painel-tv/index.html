@@ -5,124 +5,127 @@
 <meta name="theme-color" content="#080808"><meta name="robots" content="noindex,nofollow">
 <title>LaCorte • Painel de Atendimento</title>
 <style>
-:root{color-scheme:dark;--bg:#080808;--panel:#111;--panel2:#171717;--orange:#ff8128;--orange2:#ffad65;--muted:#989898;--line:#292929;--green:#69d79a}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:Inter,Arial,Helvetica,sans-serif}
-body{padding:2.6vh 3vw 2.2vh;background:radial-gradient(ellipse at 15% -12%,#49230e 0,transparent 36%),radial-gradient(ellipse at 100% 100%,#241308 0,transparent 34%),linear-gradient(125deg,#070707,#101010 58%,#090909)}
-.shell{height:100%;max-width:1900px;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:2vh}
-header{display:flex;align-items:center;justify-content:space-between;padding:0 0 1.5vh;border-bottom:1px solid #292929;min-height:9vh}
-.brand{display:flex;align-items:center;gap:1.2vw}.brand img{height:7.3vh;max-width:20vw;object-fit:contain;filter:drop-shadow(0 4px 18px #000)}
-.brand-copy{display:flex;flex-direction:column;gap:.35vh}.brand-copy strong{font-size:clamp(15px,1.35vw,25px);letter-spacing:.19em}.brand-copy span{font-size:clamp(9px,.72vw,13px);letter-spacing:.26em;color:#a5a5a5}
-.header-right{display:flex;align-items:center;gap:2vw}.live{display:flex;align-items:center;gap:.6vw;color:#b8b8b8;font-size:clamp(10px,.78vw,14px);font-weight:800;letter-spacing:.14em}.live-dot{height:9px;width:9px;border-radius:50%;background:var(--green);box-shadow:0 0 15px #4ad78b}.clock{text-align:right;font-size:clamp(22px,2.15vw,40px);font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums}.date{font-size:clamp(9px,.72vw,13px);color:#9b9b9b;text-align:right;letter-spacing:.12em;margin-top:.2vh}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.7vw;min-height:0}
-.left,.right{display:flex;flex-direction:column;min-height:0;gap:1.1vh}
-.section-head{display:flex;align-items:center;justify-content:space-between;padding:0 .2vw}.section-title{font-size:clamp(12px,.95vw,17px);font-weight:900;letter-spacing:.22em;color:#bdbdbd}.section-tag{font-size:clamp(9px,.68vw,12px);color:var(--orange);letter-spacing:.16em;font-weight:800}
-.call-card{position:relative;flex:1.65;min-height:0;overflow:hidden;border:1px solid #5a351f;border-radius:23px;background:linear-gradient(135deg,rgba(61,32,16,.92),rgba(24,21,19,.98) 48%,rgba(13,13,13,.98));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2.3vh 2vw;box-shadow:0 18px 55px #0008,inset 0 1px #ffffff0c}
-.call-card:before{content:"";position:absolute;width:34vw;height:34vw;max-width:600px;max-height:600px;border:1px solid #ff81281c;border-radius:50%;box-shadow:0 0 0 3vw #ff812808,0 0 0 7vw #ff812805;pointer-events:none}
-.call-card:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#ff9b4210 50%,transparent 72%);pointer-events:none}
+:root{color-scheme:dark;--bg:#070707;--panel:#111;--panel2:#171717;--orange:#ff8128;--orange2:#ffb06f;--muted:#9b9b9b;--line:#292929;--green:#62d99a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:Inter,Arial,sans-serif}
+body{padding:2.1vh 2.4vw;background:radial-gradient(ellipse at 12% -15%,#57280e 0,transparent 38%),radial-gradient(ellipse at 100% 100%,#2c170b 0,transparent 35%),#080808}
+.shell{height:100%;max-width:1900px;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.7vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 0 1.2vh;border-bottom:1px solid #292929;min-height:8vh}
+.brand{display:flex;align-items:center;gap:1vw}.brand img{height:6.5vh;max-width:18vw;object-fit:contain;filter:drop-shadow(0 4px 15px #000)}
+.brand-copy{display:grid;gap:.35vh}.brand-copy strong{font-size:clamp(15px,1.35vw,25px);letter-spacing:.18em}.brand-copy span{font-size:clamp(9px,.68vw,13px);letter-spacing:.24em;color:#aaa}
+.header-right{display:flex;align-items:center;gap:2vw}.live{display:flex;align-items:center;gap:.55vw;color:#bdbdbd;font-size:clamp(9px,.72vw,13px);font-weight:900;letter-spacing:.13em}.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 13px #4ad78b}.clock{text-align:right;font-size:clamp(24px,2.4vw,44px);font-weight:900;letter-spacing:.01em;font-variant-numeric:tabular-nums}.date{font-size:clamp(9px,.68vw,13px);color:#999;text-align:right;letter-spacing:.1em;margin-top:.15vh}
+main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:1.35vw;min-height:0}
+.left{display:grid;grid-template-rows:auto minmax(0,1.65fr) auto minmax(0,.72fr);gap:.9vh;min-height:0}
+.section-head{display:flex;align-items:center;justify-content:space-between;padding:0 .2vw}.section-title{font-size:clamp(11px,.9vw,16px);font-weight:950;letter-spacing:.2em;color:#c8c8c8}.section-tag{font-size:clamp(8px,.62vw,11px);color:var(--orange);letter-spacing:.14em;font-weight:900}
+.call-card{position:relative;overflow:hidden;min-height:0;border:1px solid #65391f;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#4a2715 0,transparent 55%),linear-gradient(140deg,#24170f,#111 72%);display:flex;align-items:center;justify-content:center;text-align:center;padding:2vh 2vw;box-shadow:0 16px 45px #0008,inset 0 1px #ffffff10}
+.call-card:before{content:"";position:absolute;width:32vw;height:32vw;max-width:560px;max-height:560px;border:1px solid #ff812820;border-radius:50%;box-shadow:0 0 0 2.5vw #ff812809,0 0 0 6vw #ff812805}
 .call-inner{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center}
-.call-label{display:inline-flex;align-items:center;gap:.7vw;padding:.8vh 1.3vw;border:1px solid #ff81284d;border-radius:999px;background:#ff812815;color:var(--orange2);font-size:clamp(12px,1vw,19px);font-weight:900;letter-spacing:.2em}
-.ticket{font-size:clamp(100px,14.4vw,270px);line-height:.88;font-weight:1000;letter-spacing:-.075em;color:#fff;margin:2.2vh 0 1.8vh;text-shadow:0 7px 35px #0009;font-variant-numeric:tabular-nums}
-.person{font-size:clamp(28px,3.1vw,58px);font-weight:950;letter-spacing:.015em;text-transform:uppercase;max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.details{margin-top:1.2vh;color:#c8c8c8;font-size:clamp(15px,1.3vw,24px);font-weight:600}.barber{margin-top:1.7vh;padding:.75vh 1.4vw;border-radius:8px;background:#ff81281b;color:var(--orange2);font-size:clamp(12px,.95vw,18px);font-weight:900;letter-spacing:.15em}
-.call-watermark{position:absolute;right:1.4vw;bottom:1.3vh;color:#ffffff12;font-weight:1000;font-size:clamp(22px,3vw,54px);letter-spacing:.13em}
-.right{background:linear-gradient(150deg,#141414,#0e0e0e);border:1px solid #2c2c2c;border-radius:20px;padding:2vh 1.45vw;box-shadow:0 14px 40px #0006}
-.queue-summary{display:flex;align-items:center;gap:.6vw;color:#aaa;font-size:clamp(10px,.78vw,14px);letter-spacing:.1em}.queue-summary b{color:#fff;font-size:clamp(17px,1.3vw,24px)}
-.waiting-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.7vh .7vw;min-height:0;flex:1;overflow:hidden;margin-top:.2vh}
-.wait-row{display:grid;grid-template-columns:.62fr 1.75fr auto;align-items:center;gap:.55vw;padding:.8vh .8vw;border:1px solid #2d2d2d;border-radius:13px;background:linear-gradient(100deg,#1c1c1c,#151515);box-shadow:inset 0 1px #ffffff08}
-.wait-number{font-size:clamp(25px,2.4vw,45px);font-weight:950;color:var(--orange);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
-.wait-name{font-size:clamp(14px,1.28vw,24px);font-weight:850;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wait-status{font-size:clamp(8px,.63vw,12px);color:#a6a6a6;letter-spacing:.1em;text-align:right}
-.empty{margin:auto;text-align:center;color:#aaa;font-size:clamp(17px,1.35vw,25px);padding:2vw;line-height:1.6}
-.media-stage{position:relative;display:grid;place-items:center;flex:1;min-height:0;overflow:hidden;border:1px solid #5a351f;border-radius:18px;background:radial-gradient(ellipse at 50% 20%,#3a2114,#14110f 58%,#090909);box-shadow:0 16px 45px #0008,inset 0 1px #ffffff10}
+.call-label{padding:.75vh 1.25vw;border:1px solid #ff812855;border-radius:999px;background:#ff81281a;color:var(--orange2);font-size:clamp(11px,.9vw,17px);font-weight:950;letter-spacing:.18em}
+.ticket{font-size:clamp(100px,13.2vw,250px);line-height:.86;font-weight:1000;letter-spacing:-.075em;color:#fff;margin:2vh 0 1.4vh;text-shadow:0 7px 30px #000a;font-variant-numeric:tabular-nums}
+.person{font-size:clamp(26px,2.65vw,50px);font-weight:950;letter-spacing:.015em;text-transform:uppercase;max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.details{margin-top:1vh;color:#d0cbc7;font-size:clamp(14px,1.12vw,21px);font-weight:650}.barber{margin-top:1.4vh;padding:.7vh 1.2vw;border-radius:8px;background:#ff812822;color:var(--orange2);font-size:clamp(11px,.82vw,16px);font-weight:950;letter-spacing:.13em}
+.call-watermark{position:absolute;right:1.2vw;bottom:1vh;color:#ffffff12;font-weight:1000;font-size:clamp(20px,2.5vw,46px);letter-spacing:.13em}
+.queue-summary{display:flex;align-items:center;gap:.5vw;color:#aaa;font-size:clamp(9px,.7vw,13px);letter-spacing:.1em}.queue-summary b{color:#fff;font-size:clamp(16px,1.2vw,22px)}
+.waiting-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:.65vh .65vw;min-height:0;overflow:hidden}
+.wait-row{display:grid;grid-template-columns:.62fr 1.75fr auto;align-items:center;gap:.5vw;padding:.65vh .75vw;border:1px solid #303030;border-radius:12px;background:linear-gradient(100deg,#1c1c1c,#121212);box-shadow:inset 0 1px #ffffff08}
+.wait-number{font-size:clamp(24px,2.15vw,40px);font-weight:950;color:var(--orange);font-variant-numeric:tabular-nums;letter-spacing:-.04em}.wait-name{font-size:clamp(13px,1.12vw,21px);font-weight:850;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wait-status{font-size:clamp(7px,.56vw,10px);color:#999;letter-spacing:.08em;text-align:right}
+.empty{margin:auto;text-align:center;color:#aaa;font-size:clamp(15px,1.15vw,22px);padding:1.5vw;line-height:1.5}
+.right{display:flex;flex-direction:column;min-height:0;gap:1vh;padding:1.5vh 1.1vw;border:1px solid #303030;border-radius:20px;background:linear-gradient(150deg,#151515,#0d0d0d);box-shadow:0 14px 38px #0007}
+.media-stage{position:relative;flex:1;min-height:0;overflow:hidden;display:grid;place-items:center;border:1px solid #5d371f;border-radius:15px;background:radial-gradient(ellipse at 50% 20%,#3c2113,#15110e 60%,#080808);box-shadow:inset 0 1px #ffffff10}
 .media-stage img,.media-stage video{width:100%;height:100%;object-fit:contain;display:block;background:#080808}
-.media-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.4vh;padding:3vw}
-.media-placeholder strong{font-size:clamp(24px,2.4vw,44px);letter-spacing:.15em;color:var(--orange)}
-.media-placeholder span{font-size:clamp(12px,1vw,18px);letter-spacing:.12em;color:#b6b6b6}
-.media-caption{display:flex;justify-content:space-between;align-items:center;gap:1vw;min-height:4vh;color:#fff}
-.media-caption strong{font-size:clamp(12px,1vw,18px);letter-spacing:.08em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.media-caption span{font-size:clamp(9px,.68vw,12px);color:#999;letter-spacing:.1em;white-space:nowrap}
-.waiting-head{margin-top:.5vh}
-@media(max-aspect-ratio:4/3){main{grid-template-columns:1fr 1fr;gap:1vw}.right{padding:1.3vh 1vw}.ticket{font-size:clamp(65px,10vw,150px)}.waiting-list{gap:.5vh .5vw}.wait-row{padding:.6vh .6vw}}
-
-footer{display:flex;align-items:center;justify-content:space-between;gap:1vw;padding-top:1.4vh;border-top:1px solid #292929}
-.footer-left{display:flex;align-items:center;gap:.9vw}.footer-mark{width:4px;height:3.2vh;border-radius:5px;background:var(--orange);box-shadow:0 0 15px #ff812855}.footer-copy{display:flex;flex-direction:column;gap:.35vh}.footer-copy strong{font-size:clamp(10px,.8vw,15px);letter-spacing:.18em}.footer-copy span{font-size:clamp(9px,.65vw,12px);color:#999;letter-spacing:.12em}
-.music-dock{display:flex;align-items:center;gap:1vw;border:1px solid #50301d;background:linear-gradient(100deg,#24160e,#17110d);border-radius:14px;padding:.85vh 1.2vw;min-width:29vw;box-shadow:0 8px 25px #0006}
-.music-icon{height:4.4vh;aspect-ratio:1;border-radius:11px;background:linear-gradient(145deg,#ff9c4e,#d95a12);display:grid;place-items:center;color:#1b1009;font-size:clamp(20px,1.7vw,31px);font-weight:900}
-.music-info{display:flex;flex-direction:column;gap:.35vh;min-width:0}.music-info strong{font-size:clamp(11px,.85vw,16px);letter-spacing:.1em}.music-info span{font-size:clamp(9px,.65vw,12px);color:#aaa}
-.equalizer{display:flex;align-items:center;gap:3px;height:22px;margin-left:auto}.equalizer i{display:block;width:3px;border-radius:5px;background:var(--orange);height:35%;animation:beat .8s ease-in-out infinite alternate}.equalizer i:nth-child(2){height:90%;animation-delay:.2s}.equalizer i:nth-child(3){height:55%;animation-delay:.4s}.equalizer i:nth-child(4){height:75%;animation-delay:.1s}.equalizer i:nth-child(5){height:28%;animation-delay:.3s}@keyframes beat{to{transform:scaleY(.35);opacity:.6}}
-.music-button{border:0;border-radius:9px;padding:1.1vh 1.4vw;background:var(--orange);color:#1b1009;font-size:clamp(10px,.8vw,15px);font-weight:950;letter-spacing:.1em;cursor:pointer;white-space:nowrap}.music-button:focus{outline:3px solid #fff;outline-offset:3px}
-.footer-right{font-size:clamp(9px,.7vw,13px);color:#999;letter-spacing:.15em;text-align:right;white-space:nowrap}
-@media(max-aspect-ratio:4/3){body{padding:2vh 2vw}main{grid-template-columns:1.1fr .9fr;gap:1.2vw}.right{padding:1.5vh 1vw}.ticket{font-size:clamp(75px,12vw,170px)}.music-dock{min-width:35vw}}
+.media-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.3vh;padding:2vw}.media-placeholder strong{font-size:clamp(25px,2.7vw,50px);letter-spacing:.16em;color:var(--orange)}.media-placeholder span{font-size:clamp(11px,.9vw,17px);letter-spacing:.1em;color:#b8b0aa}
+.media-caption{display:flex;justify-content:space-between;align-items:center;gap:1vw;min-height:3.5vh}.media-caption strong{font-size:clamp(12px,1vw,18px);letter-spacing:.06em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.media-caption span{font-size:clamp(8px,.62vw,11px);color:#999;letter-spacing:.1em;white-space:nowrap}
+footer{display:flex;align-items:center;justify-content:space-between;gap:1vw;padding-top:1vh;border-top:1px solid #292929;min-height:8vh}
+.footer-left{display:flex;align-items:center;gap:.8vw}.footer-mark{width:4px;height:3.1vh;border-radius:5px;background:var(--orange);box-shadow:0 0 14px #ff812855}.footer-copy{display:flex;flex-direction:column;gap:.3vh}.footer-copy strong{font-size:clamp(9px,.72vw,14px);letter-spacing:.17em}.footer-copy span{font-size:clamp(8px,.58vw,11px);color:#999;letter-spacing:.1em}
+.music-dock{display:flex;align-items:center;gap:.7vw;border:1px solid #59351f;background:linear-gradient(105deg,#28180e,#15110e);border-radius:13px;padding:.65vh .85vw;min-width:40vw;box-shadow:0 7px 24px #0006}
+.music-icon{height:4.3vh;aspect-ratio:1;border-radius:10px;background:linear-gradient(145deg,#ffab68,#e56a1d);display:grid;place-items:center;color:#1b1009;font-size:clamp(18px,1.45vw,27px);font-weight:950}
+.music-info{display:flex;flex-direction:column;gap:.25vh;min-width:0;flex:1}.music-info strong{font-size:clamp(10px,.78vw,15px);letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.music-info span{font-size:clamp(8px,.58vw,11px);color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.music-controls{display:flex;align-items:center;gap:5px}.music-controls button{border:1px solid #68452f;border-radius:50%;width:clamp(27px,2.4vw,43px);height:clamp(27px,2.4vw,43px);background:#21160f;color:#ffbd8d;font-size:clamp(11px,.9vw,17px);font-weight:900;cursor:pointer}.music-controls button.main{background:var(--orange);color:#1b1009;border-color:#ffab6a;width:clamp(34px,2.8vw,50px);height:clamp(34px,2.8vw,50px)}
+.music-volume{width:clamp(55px,6vw,110px);accent-color:var(--orange)}
+.footer-right{font-size:clamp(8px,.62vw,11px);color:#999;letter-spacing:.12em;text-align:right;white-space:nowrap}
+.music-drawer{position:fixed;z-index:20;right:2.4vw;bottom:10vh;width:min(440px,45vw);max-height:72vh;display:none;flex-direction:column;overflow:hidden;border:1px solid #684126;border-radius:18px;background:linear-gradient(145deg,#1a1714,#090909);box-shadow:0 24px 80px #000d}
+.music-drawer.open{display:flex}.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #39302a}.drawer-head strong{letter-spacing:.12em}.drawer-head button{border:1px solid #444;border-radius:8px;background:#222;color:white;padding:8px 11px}
+.drawer-now{padding:14px 16px;color:#ffb176;font-weight:800}.drawer-list{overflow:auto;padding:0 10px 12px;display:grid;gap:6px}.drawer-track{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:1px solid #34302c;border-radius:10px;background:#151515;color:#eee;text-align:left}.drawer-track.active{border-color:#ff8128;background:#2a1b11}.drawer-track small{color:#aaa}
+@media(max-aspect-ratio:4/3){body{padding:1.5vh 1.6vw}.shell{gap:1vh}main{grid-template-columns:1.05fr .95fr;gap:1vw}.right{padding:1vh .8vw}.ticket{font-size:clamp(75px,11vw,165px)}.music-dock{min-width:45vw}.footer-right{display:none}}
 </style>
 </head>
 <body>
 <div class="shell">
-<header>
- <div class="brand"><img src="../assets/lacorte-logo.svg" alt="LaCorte Barbearia"><div class="brand-copy"><strong>PAINEL DE ATENDIMENTO</strong><span>SEU ESTILO, NOSSA PRIORIDADE</span></div></div>
- <div class="header-right"><div class="live"><i class="live-dot"></i><span id="connection">CONECTANDO À FILA</span></div><div><div id="clock" class="clock">--:--</div><div id="date" class="date">CARREGANDO DATA</div></div></div>
-</header>
+<header><div class="brand"><img src="../assets/lacorte-logo.svg" alt="LaCorte Barbearia"><div class="brand-copy"><strong>PAINEL DE ATENDIMENTO</strong><span>SEU ESTILO, NOSSA PRIORIDADE</span></div></div><div class="header-right"><div class="live"><i class="live-dot"></i><span id="connection">CONECTANDO</span></div><div><div id="clock" class="clock">--:--</div><div id="date" class="date">CARREGANDO DATA</div></div></div></header>
 <main>
- <section class="left">
-  <div class="section-head"><div class="section-title">CHAMADA ATUAL</div><div class="section-tag">ATENDIMENTO AO VIVO</div></div>
-  <div class="call-card" id="current"><div class="call-inner"><div class="call-label">● AGUARDE SUA CHAMADA</div><div class="ticket">—</div><div class="person">Bem-vindo à LaCorte</div><div class="details">Sua experiência começa aqui.</div></div><div class="call-watermark">LA CORTE</div></div>
-  <div class="section-head waiting-head"><div class="section-title">PRÓXIMAS SENHAS</div><div class="queue-summary"><b id="waitingCount">0</b> NA FILA</div></div>
-  <div class="waiting-list" id="waiting"><div class="empty">Organizando a fila...</div></div>
- </section>
- <section class="right">
-  <div class="section-head"><div class="section-title">VITRINE COMERCIAL</div><div class="section-tag">PRODUTOS • SERVIÇOS • NOVIDADES</div></div>
-  <div class="media-stage" id="mediaStage"><div class="media-placeholder"><strong>LA CORTE</strong><span>VITRINE COMERCIAL</span></div></div>
-  <div class="media-caption"><strong id="mediaTitle">Sua marca em destaque</strong><span id="mediaPosition">AGUARDE</span></div>
- </section>
+<section class="left"><div class="section-head"><div class="section-title">CHAMADA ATUAL</div><div class="section-tag">ATENDIMENTO AO VIVO</div></div>
+<div class="call-card" id="current"><div class="call-inner"><div class="call-label">● AGUARDE SUA CHAMADA</div><div class="ticket">—</div><div class="person">Bem-vindo à LaCorte</div><div class="details">Sua experiência começa aqui.</div></div><div class="call-watermark">LA CORTE</div></div>
+<div class="section-head"><div class="section-title">PRÓXIMAS SENHAS</div><div class="queue-summary"><b id="waitingCount">00</b> NA FILA</div></div>
+<div class="waiting-list" id="waiting"><div class="empty">Organizando a fila...</div></div></section>
+<section class="right"><div class="section-head"><div class="section-title">VITRINE COMERCIAL</div><div class="section-tag">LA CORTE • DESTAQUES</div></div><div class="media-stage" id="mediaStage"><div class="media-placeholder"><strong>LA CORTE</strong><span>VITRINE COMERCIAL</span></div></div><div class="media-caption"><strong id="mediaTitle">Sua marca em destaque</strong><span id="mediaPosition">AGUARDE</span></div></section>
 </main>
-<footer>
- <div class="footer-left"><div class="footer-mark"></div><div class="footer-copy"><strong>LA CORTE BARBEARIA</strong><span>SEGUNDA A SÁBADO • 09H ÀS 20H</span></div></div>
- <div class="music-dock"><div class="music-icon">♫</div><div class="music-info"><strong>MÚSICA AMBIENTE</strong><span>Abra seu YouTube Music sem sair da fila</span></div><div class="equalizer"><i></i><i></i><i></i><i></i><i></i></div><button class="music-button" id="musicButton">ABRIR MÚSICA</button></div>
- <div class="footer-right">BEM-VINDO À LA CORTE</div>
-</footer>
+<footer><div class="footer-left"><div class="footer-mark"></div><div class="footer-copy"><strong>LA CORTE BARBEARIA</strong><span>SEGUNDA A SÁBADO • 09H ÀS 20H</span></div></div>
+<div class="music-dock"><div class="music-icon">♫</div><div class="music-info"><strong>MÚSICA AMBIENTE</strong><span id="musicTrackTitle">Playlist LaCorte • aguardando faixas</span></div><div class="music-controls"><button type="button" data-music="previous" aria-label="Anterior">|◀</button><button type="button" class="main" data-music="toggle" id="musicToggle" aria-label="Tocar ou pausar">▶</button><button type="button" data-music="next" aria-label="Próxima">▶|</button><button type="button" data-music="list" aria-label="Abrir playlist">☷</button></div><input class="music-volume" id="musicVolume" type="range" min="0" max="100" value="65" aria-label="Volume"></div>
+<div class="footer-right">BEM-VINDO À LA CORTE</div></footer>
 </div>
+<div class="music-drawer" id="musicDrawer"><div class="drawer-head"><strong>♫  PLAYLIST LACORTE</strong><button type="button" id="closeMusicDrawer">FECHAR ✕</button></div><div class="drawer-now" id="drawerNow">Selecione uma faixa para tocar</div><div class="drawer-list" id="drawerList"><div class="empty">Carregando playlist...</div></div></div>
+<audio id="ambientAudio" preload="auto"></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script>
 (function(){
  const URL="https://xwctsfpqwugygxpsrcfw.supabase.co",KEY="sb_publishable_L274hUI6sbyDGFe7u40U-Q_tK28Oh5s";
- const current=document.getElementById("current"),waiting=document.getElementById("waiting"),connection=document.getElementById("connection");
- const mediaStage=document.getElementById("mediaStage"),mediaTitle=document.getElementById("mediaTitle"),mediaPosition=document.getElementById("mediaPosition");
- let mediaItems=[],mediaIndex=0,mediaTimer=null;
+ const $=id=>document.getElementById(id),current=$("current"),waiting=$("waiting"),connection=$("connection"),mediaStage=$("mediaStage"),mediaTitle=$("mediaTitle"),mediaPosition=$("mediaPosition"),audio=$("ambientAudio");
+ let mediaItems=[],mediaIndex=0,mediaTimer=null,musicItems=[],musicIndex=-1,lastControlStamp="",lastControl=null,drawerOpen=false;
  const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const ticket=r=>r.ticket_number==null?"—":String(r.ticket_number).padStart(3,"0");
  function render(rows){
   const active=rows.find(r=>r.queue_status==="in_progress"),next=rows.filter(r=>r.queue_status==="waiting").slice(0,4);
-  document.getElementById("waitingCount").textContent=String(rows.filter(r=>r.queue_status==="waiting").length).padStart(2,"0");
-  current.innerHTML=active?
-   '<div class="call-inner"><div class="call-label">● DIRIJA-SE AO ATENDIMENTO</div><div class="ticket">'+safe(ticket(active))+'</div><div class="person">'+safe(active.customer_name)+'</div><div class="details">'+safe(active.service_names)+'</div><div class="barber">ATENDIMENTO COM '+safe(active.barber_name).toUpperCase()+'</div></div><div class="call-watermark">LA CORTE</div>':
-   '<div class="call-inner"><div class="call-label">● AGUARDE SUA CHAMADA</div><div class="ticket">—</div><div class="person">Nenhum atendimento em andamento</div><div class="details">Em breve chamaremos o próximo cliente.</div></div><div class="call-watermark">LA CORTE</div>';
+  $("waitingCount").textContent=String(rows.filter(r=>r.queue_status==="waiting").length).padStart(2,"0");
+  current.innerHTML=active?'<div class="call-inner"><div class="call-label">● DIRIJA-SE AO ATENDIMENTO</div><div class="ticket">'+safe(ticket(active))+'</div><div class="person">'+safe(active.customer_name)+'</div><div class="details">'+safe(active.service_names)+'</div><div class="barber">ATENDIMENTO COM '+safe(active.barber_name).toUpperCase()+'</div></div><div class="call-watermark">LA CORTE</div>':'<div class="call-inner"><div class="call-label">● AGUARDE SUA CHAMADA</div><div class="ticket">—</div><div class="person">Nenhum atendimento em andamento</div><div class="details">Em breve chamaremos o próximo cliente.</div></div><div class="call-watermark">LA CORTE</div>';
   waiting.innerHTML=next.length?next.map(r=>'<div class="wait-row"><div class="wait-number">'+safe(ticket(r))+'</div><div class="wait-name">'+safe(r.customer_name)+'</div><div class="wait-status">AGUARDANDO</div></div>').join(""):'<div class="empty">Nenhum cliente aguardando.<br><span style="color:#777;font-size:.75em">A fila está em dia.</span></div>';
  }
- async function refresh(){try{const {data,error}=await window.lacorteDb.rpc("lacorte_tv_queue");if(error)throw error;render(Array.isArray(data)?data:[]);connection.textContent="SISTEMA ONLINE";connection.style.color="#69d79a";waiting.dataset.loaded="1";}catch(e){connection.textContent="SEM CONEXÃO";connection.style.color="#ff8128";if(!waiting.dataset.loaded)waiting.innerHTML='<div class="empty">Não foi possível conectar à fila.<br>Verifique a internet da TV.</div>';}}
+ async function refresh(){try{const {data,error}=await window.lacorteDb.rpc("lacorte_tv_queue");if(error)throw error;render(Array.isArray(data)?data:[]);connection.textContent="SISTEMA ONLINE";connection.style.color="#62d99a";waiting.dataset.loaded="1";}catch(e){connection.textContent="SEM CONEXÃO";connection.style.color="#ff8128";if(!waiting.dataset.loaded)waiting.innerHTML='<div class="empty">Não foi possível conectar à fila.<br>Verifique a internet da TV.</div>';}}
  function nextMedia(){if(!mediaItems.length)return;mediaIndex=(mediaIndex+1)%mediaItems.length;showMedia();}
  function showMedia(){
   if(mediaTimer){clearTimeout(mediaTimer);mediaTimer=null;}
   if(!mediaItems.length){mediaStage.innerHTML='<div class="media-placeholder"><strong>LA CORTE</strong><span>VITRINE COMERCIAL</span><span>Novidades e produtos em breve</span></div>';mediaTitle.textContent="Sua marca em destaque";mediaPosition.textContent="SEM CONTEÚDO";return;}
-  const row=mediaItems[mediaIndex];const url=window.lacorteDb.storage.from("lacorte-tv-media").getPublicUrl(row.storage_path).data.publicUrl;
-  mediaStage.replaceChildren();
-  if(row.media_type==="video"){
-   const video=document.createElement("video");video.src=url;video.autoplay=true;video.muted=true;video.playsInline=true;video.preload="auto";
-   video.onended=nextMedia;video.onerror=()=>{mediaTimer=setTimeout(nextMedia,2500);};mediaStage.append(video);
-   const play=video.play();if(play&&play.catch)play.catch(()=>{mediaTimer=setTimeout(nextMedia,Math.max(8000,Number(row.duration_seconds||8)*1000));});
-   mediaTimer=setTimeout(()=>{if(video.isConnected&&video.paused)nextMedia();},Math.max(30000,Number(row.duration_seconds||8)*1000));
-  }else{
-   const img=document.createElement("img");img.src=url;img.alt=row.title||"LaCorte";img.onerror=()=>{mediaTimer=setTimeout(nextMedia,2500);};mediaStage.append(img);
-   mediaTimer=setTimeout(nextMedia,Math.max(4,Math.min(60,Number(row.duration_seconds||8)))*1000);
-  }
+  const row=mediaItems[mediaIndex],url=window.lacorteDb.storage.from("lacorte-tv-media").getPublicUrl(row.storage_path).data.publicUrl;mediaStage.replaceChildren();
+  if(row.media_type==="video"){const video=document.createElement("video");video.src=url;video.autoplay=true;video.muted=true;video.playsInline=true;video.preload="auto";video.onended=nextMedia;video.onerror=()=>mediaTimer=setTimeout(nextMedia,2500);mediaStage.append(video);const p=video.play();if(p?.catch)p.catch(()=>mediaTimer=setTimeout(nextMedia,Math.max(8000,Number(row.duration_seconds||8)*1000)));mediaTimer=setTimeout(()=>{if(video.isConnected&&video.paused)nextMedia();},Math.max(30000,Number(row.duration_seconds||8)*1000));}
+  else{const img=document.createElement("img");img.src=url;img.alt=row.title||"LaCorte";img.onerror=()=>mediaTimer=setTimeout(nextMedia,2500);mediaStage.append(img);mediaTimer=setTimeout(nextMedia,Math.max(4,Math.min(60,Number(row.duration_seconds||8)))*1000);}
   mediaTitle.textContent=row.title||"LaCorte";mediaPosition.textContent=String(mediaIndex+1).padStart(2,"0")+" / "+String(mediaItems.length).padStart(2,"0");
  }
- async function refreshMedia(){
-  try{const result=await window.lacorteDb.from("lacorte_tv_media").select("id,title,storage_path,media_type,duration_seconds,sort_order").eq("active",true).order("sort_order",{ascending:true}).order("created_at",{ascending:true});
-   if(result.error)throw result.error;const previous=mediaItems[mediaIndex]?.id;mediaItems=result.data||[];const found=mediaItems.findIndex(x=>x.id===previous);mediaIndex=found>=0?found:0;showMedia();
-  }catch(e){mediaTitle.textContent="Vitrine comercial";mediaPosition.textContent="CONECTANDO";}
+ async function refreshMedia(){try{const q=await window.lacorteDb.from("lacorte_tv_media").select("id,title,storage_path,media_type,duration_seconds,sort_order").eq("active",true).order("sort_order",{ascending:true}).order("created_at",{ascending:true});if(q.error)throw q.error;const id=mediaItems[mediaIndex]?.id;mediaItems=q.data||[];const ix=mediaItems.findIndex(x=>x.id===id);mediaIndex=ix>=0?ix:0;showMedia();}catch(e){mediaTitle.textContent="Vitrine comercial";mediaPosition.textContent="CONECTANDO";}}
+ function renderPlaylist(){
+  const active=musicItems.filter(x=>x.active);$("drawerList").innerHTML=active.length?active.map((r,i)=>'<button class="drawer-track '+(musicItems.indexOf(r)===musicIndex?"active":"")+'" type="button" data-track="'+r.id+'"><span>♫  '+safe(r.title)+'</span><small>'+(musicItems.indexOf(r)===musicIndex?"TOCANDO":"Tocar")+'</small></button>').join(""):'<div class="empty">Nenhuma música ativa.<br>Adicione faixas pelo painel administrativo.</div>';
+  $("drawerList").querySelectorAll("[data-track]").forEach(b=>b.onclick=()=>selectTrack(b.dataset.track,true));
  }
- if(window.supabase?.createClient){window.lacorteDb=window.supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});refresh();refreshMedia();window.lacorteDb.channel("lacorte-tv-live").on("postgres_changes",{event:"*",schema:"public",table:"lacorte_queue"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"lacorte_queue_items"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"lacorte_tv_media"},refreshMedia).subscribe();setInterval(refresh,12000);setInterval(refreshMedia,60000);}else{connection.textContent="BIBLIOTECA INDISPONÍVEL";waiting.innerHTML='<div class="empty">Falha ao iniciar a conexão.</div>';}
- document.getElementById("musicButton").addEventListener("click",()=>{if(window.LaCorteTV?.openMusicPanel)window.LaCorteTV.openMusicPanel();else connection.textContent="ATUALIZE O APLICATIVO DA TV";});
- function clock(){const now=new Date();document.getElementById("clock").textContent=new Intl.DateTimeFormat("pt-BR",{hour:"2-digit",minute:"2-digit"}).format(now);document.getElementById("date").textContent=new Intl.DateTimeFormat("pt-BR",{weekday:"long",day:"2-digit",month:"long"}).format(now).toUpperCase();}
+ function activeMusic(){return musicItems.filter(x=>x.active);}
+ function currentMusic(){return musicItems[musicIndex]||null;}
+ function setMusicLabels(){
+  const row=currentMusic();$("musicTrackTitle").textContent=row?row.title:"Playlist LaCorte • aguardando faixas";$("drawerNow").textContent=row?"♫  "+row.title:"Selecione uma faixa para tocar";$("musicToggle").textContent=audio.paused?"▶":"Ⅱ";$("musicToggle").setAttribute("aria-label",audio.paused?"Tocar":"Pausar");renderPlaylist();
+ }
+ async function playCurrent(){const row=currentMusic();if(!row)return;$("musicTrackTitle").textContent=row.title;try{if(!audio.src.includes(row.storage_path)){audio.src=window.lacorteDb.storage.from("lacorte-tv-music").getPublicUrl(row.storage_path).data.publicUrl;}await audio.play();}catch(e){$("musicTrackTitle").textContent="Toque em ▶ para iniciar a música";}setMusicLabels();}
+ function selectTrack(id,play){const ix=musicItems.findIndex(x=>x.id===id&&x.active);if(ix<0)return;musicIndex=ix;audio.pause();audio.removeAttribute("src");if(play)playCurrent();else setMusicLabels();}
+ async function refreshMusic(){
+  try{const q=await window.lacorteDb.from("lacorte_tv_music").select("id,title,storage_path,sort_order,active").eq("active",true).order("sort_order",{ascending:true}).order("created_at",{ascending:true});if(q.error)throw q.error;const prev=currentMusic()?.id;musicItems=q.data||[];musicIndex=musicItems.findIndex(x=>x.id===prev);if(musicIndex<0)musicIndex=musicItems.length?0:-1;setMusicLabels();}catch(e){$("musicTrackTitle").textContent="Falha ao carregar playlist";}}
+ async function applyMusicControl(row){
+  if(!row||row.updated_at===lastControlStamp)return;lastControlStamp=row.updated_at;lastControl=row;
+  if(row.volume!=null){audio.volume=Math.max(0,Math.min(1,Number(row.volume)));$("musicVolume").value=Math.round(audio.volume*100);}
+  if(row.command==="volume"){return;}
+  if(row.command==="select"&&row.track_id){selectTrack(row.track_id,true);return;}
+  if(row.command==="next"||row.command==="previous"){
+   const list=activeMusic();if(!list.length)return;let ix=list.findIndex(x=>x.id===currentMusic()?.id);ix=(ix+(row.command==="next"?1:-1)+list.length)%list.length;musicIndex=musicItems.findIndex(x=>x.id===list[ix].id);audio.pause();audio.removeAttribute("src");await playCurrent();return;
+  }
+  if(row.command==="play"){if(musicIndex<0&&musicItems.length)musicIndex=0;await playCurrent();}
+  if(row.command==="pause"){audio.pause();setMusicLabels();}
+ }
+ async function pollMusicControl(){try{const q=await window.lacorteDb.from("lacorte_tv_music_control").select("command,track_id,volume,updated_at").eq("id",1).maybeSingle();if(q.error)throw q.error;if(q.data)await applyMusicControl(q.data);}catch(e){}}
+ function advanceMusic(){const list=activeMusic();if(!list.length)return;let ix=list.findIndex(x=>x.id===currentMusic()?.id);ix=(ix+1)%list.length;musicIndex=musicItems.findIndex(x=>x.id===list[ix].id);audio.removeAttribute("src");playCurrent();}
+ audio.addEventListener("ended",advanceMusic);audio.addEventListener("play",setMusicLabels);audio.addEventListener("pause",setMusicLabels);
+ $("musicVolume").oninput=()=>{audio.volume=Number($("musicVolume").value)/100;};
+ document.querySelectorAll("[data-music]").forEach(b=>b.onclick=async()=>{const action=b.dataset.music;if(action==="list"){$("musicDrawer").classList.toggle("open");return;}if(action==="toggle"){if(audio.paused){if(!audio.src&&currentMusic())await playCurrent();else await audio.play().catch(()=>{});}else audio.pause();return;}const list=activeMusic();if(!list.length)return;let ix=list.findIndex(x=>x.id===currentMusic()?.id);ix=(ix+(action==="next"?1:-1)+list.length)%list.length;musicIndex=musicItems.findIndex(x=>x.id===list[ix].id);audio.removeAttribute("src");await playCurrent();});
+ $("closeMusicDrawer").onclick=()=>$("musicDrawer").classList.remove("open");
+ if(window.supabase?.createClient){
+  window.lacorteDb=window.supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  refresh();refreshMedia();refreshMusic();pollMusicControl();
+  window.lacorteDb.channel("lacorte-tv-live").on("postgres_changes",{event:"*",schema:"public",table:"lacorte_queue"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"lacorte_queue_items"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"lacorte_tv_media"},refreshMedia).on("postgres_changes",{event:"*",schema:"public",table:"lacorte_tv_music"},refreshMusic).on("postgres_changes",{event:"*",schema:"public",table:"lacorte_tv_music_control"},payload=>applyMusicControl(payload.new)).subscribe();
+  setInterval(refresh,12000);setInterval(refreshMedia,60000);setInterval(refreshMusic,60000);setInterval(pollMusicControl,5000);
+ }else{connection.textContent="BIBLIOTECA INDISPONÍVEL";waiting.innerHTML='<div class="empty">Falha ao iniciar a conexão.</div>';}
+ function clock(){const now=new Date();$("clock").textContent=new Intl.DateTimeFormat("pt-BR",{hour:"2-digit",minute:"2-digit"}).format(now);$("date").textContent=new Intl.DateTimeFormat("pt-BR",{weekday:"long",day:"2-digit",month:"long"}).format(now).toUpperCase();}
  clock();setInterval(clock,15000);
 })();
 </script>
