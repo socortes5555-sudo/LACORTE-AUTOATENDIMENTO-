@@ -1346,7 +1346,7 @@ async function renderAdminExpenses(target){
     advanceHistory.textContent = "Carregando…";
     try{
       const result = await loadExpensePages(()=>db.from("lacorte_jose_advances")
-        .select("id,taken_on,amount_cents,description,created_at").order("taken_on",{ascending:false}).order("created_at",{ascending:false}));
+        .select("id,taken_on,amount_cents,description,created_at,settled_at").order("taken_on",{ascending:false}).order("created_at",{ascending:false}));
       if(!workspace.isConnected || state.role!=="admin") return;
       const selectedMonth = month.value || thisMonth;
       const selected = result.filter(row=>String(row.taken_on).slice(0,7)===selectedMonth);
@@ -1355,7 +1355,7 @@ async function renderAdminExpenses(target){
       advanceMonthTotal.textContent = money(monthCents/100);
       advanceAllTotal.textContent = money(allCents/100);
       advanceHistory.innerHTML = selected.length ? '<ul class="expense-list">'+selected.map(row=>
-        '<li><div><strong>José</strong><small>'+expenseDateLabel(row.taken_on)+(row.description?' · '+safe(row.description):'')+'</small></div><strong>'+money(row.amount_cents/100)+'</strong></li>'
+        '<li><div><strong>José · '+(row.settled_at?'QUITADO':'PENDENTE')+'</strong><small>'+expenseDateLabel(row.taken_on)+(row.description?' · '+safe(row.description):'')+(row.settled_at?' · Quitado em '+expenseDateLabel(String(row.settled_at).slice(0,10)):'')+'</small></div><div><strong>'+money(row.amount_cents/100)+'</strong>'+(row.settled_at?'':' <button type="button" class="btn btn-primary" data-advance-settle="'+safe(row.id)+'">Quitar</button>')+'</div></li>'
       ).join("")+'</ul>' : "Nenhum adiantamento registrado neste mês.";
     }catch(error){
       advanceHistory.textContent = "Não foi possível carregar os adiantamentos: "+error.message;
@@ -1591,6 +1591,25 @@ async function renderAdminExpenses(target){
       await refreshAdvances();
     }catch(error){advanceStatus.textContent="Não foi possível registrar: "+error.message;}
     finally{submit.disabled=false;}
+  });
+  advanceHistory.addEventListener("click",async event=>{
+    const button=event.target.closest("[data-advance-settle]");
+    if(!button || state.role!=="admin") return;
+    const advanceId=button.dataset.advanceSettle;
+    button.disabled=true;
+    advanceStatus.textContent="Registrando quitação…";
+    try{
+      const saved=await db.from("lacorte_jose_advances")
+        .update({settled_at:new Date().toISOString()})
+        .eq("id",advanceId).is("settled_at",null).select("id");
+      if(saved.error) throw saved.error;
+      if(!saved.data || !saved.data.length) throw new Error("Este adiantamento já foi quitado ou não está disponível.");
+      advanceStatus.textContent="Adiantamento marcado como quitado.";
+      await refreshAdvances();
+    }catch(error){
+      advanceStatus.textContent="Não foi possível quitar o adiantamento: "+error.message;
+      button.disabled=false;
+    }
   });
   await refresh();
 }
