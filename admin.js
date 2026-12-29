@@ -2319,143 +2319,135 @@ function makeAdminPromotionsEditor(){
 
 
 async function renderAdminTvCommercial(target){
-  if(state.role!=="admin") return;
-  if(!document.getElementById("lc-tv-console-style")){
-    const style=document.createElement("style");style.id="lc-tv-console-style";
-    style.textContent=`
-      .lc-tv-console{display:grid;gap:18px;color:#f7f7f7}
-      .lc-tv-hero{position:relative;overflow:hidden;padding:24px;border:1px solid #57351f;border-radius:20px;background:radial-gradient(ellipse at 90% 0%,#51270f 0,transparent 45%),linear-gradient(125deg,#171310,#0d0d0d 70%);box-shadow:0 14px 38px #0005}
-      .lc-tv-hero:after{content:"";position:absolute;right:28px;top:18px;width:110px;height:110px;border:1px solid #ff812833;border-radius:50%;box-shadow:0 0 0 18px #ff81280b,0 0 0 38px #ff812806;pointer-events:none}
-      .lc-tv-kicker{color:#ff9a54;font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase}
-      .lc-tv-hero h2{font-size:clamp(22px,3vw,32px);margin:8px 0 6px;letter-spacing:-.03em}
-      .lc-tv-hero p{margin:0;color:#b8b0aa;max-width:680px;line-height:1.55}
-      .lc-tv-tabs{display:flex;gap:8px;padding:6px;border:1px solid #303030;border-radius:14px;background:#101010;width:max-content;max-width:100%}
-      .lc-tv-tabs button{border:0;border-radius:10px;background:transparent;color:#aaa;padding:11px 17px;font-weight:900;letter-spacing:.04em;cursor:pointer}
-      .lc-tv-tabs button.active{background:linear-gradient(120deg,#ff9b4d,#f26c1b);color:#1b1009;box-shadow:0 4px 14px #ff812833}
-      .lc-tv-panel{display:grid;gap:14px;padding:20px;border:1px solid #303030;border-radius:18px;background:linear-gradient(145deg,#151515,#0d0d0d)}
-      .lc-tv-panel h3{margin:0;font-size:18px}
-      .lc-tv-help{margin:-6px 0 2px;color:#aaa;font-size:13px;line-height:1.5}
-      .lc-tv-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-      .lc-tv-console label{display:grid;gap:7px;color:#cfcfcf;font-size:13px;font-weight:700}
-      .lc-tv-console input:not([type=checkbox]):not([type=file]),.lc-tv-console select{width:100%;min-height:44px;padding:10px 12px;border:1px solid #414141;border-radius:10px;background:#090909;color:#fff}
-      .lc-tv-console input[type=file]{width:100%;padding:12px;border:1px dashed #5a493e;border-radius:10px;background:#0a0a0a;color:#ccc}
-      .lc-tv-check{display:flex!important;align-items:center;gap:9px!important}
-      .lc-tv-check input{accent-color:#ff8128;width:18px;height:18px}
-      .lc-tv-preview{min-height:150px;max-height:260px;display:grid;place-items:center;overflow:hidden;border:1px dashed #51402f;border-radius:13px;background:radial-gradient(ellipse,#21160f,#090909);color:#999;padding:10px}
-      .lc-tv-preview img,.lc-tv-preview video{max-width:100%;max-height:235px;object-fit:contain}
-      .lc-tv-actions{display:flex;gap:9px;flex-wrap:wrap}
-      .lc-tv-actions button,.lc-tv-row-actions button{border:1px solid #484848;border-radius:9px;background:#202020;color:#eee;padding:10px 13px;font-weight:800;cursor:pointer}
-      .lc-tv-actions .primary{border-color:#ff9b4d;background:linear-gradient(120deg,#ff9b4d,#f26c1b);color:#1b1009}
-      .lc-tv-actions button:disabled,.lc-tv-row-actions button:disabled{opacity:.4;cursor:not-allowed}
-      .lc-tv-list{display:grid;gap:9px}
-      .lc-tv-item{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:13px;align-items:center;padding:10px;border:1px solid #303030;border-radius:13px;background:#111}
-      .lc-tv-thumb{height:76px;overflow:hidden;border-radius:9px;background:#080808;display:grid;place-items:center;color:#ff9a54;font-size:24px}
-      .lc-tv-thumb img,.lc-tv-thumb video{width:100%;height:100%;object-fit:cover}
-      .lc-tv-item-info{min-width:0;display:grid;gap:5px}.lc-tv-item-info strong{overflow-wrap:anywhere}.lc-tv-item-info small{color:#999;letter-spacing:.06em}
-      .lc-tv-row-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
-      .lc-tv-row-actions button{padding:8px 10px;font-size:12px}.lc-tv-row-actions .danger{color:#ff9b79;border-color:#70412e}
-      .lc-tv-player-card{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;padding:16px;border:1px solid #57351f;border-radius:15px;background:linear-gradient(110deg,#24160e,#121212)}
-      .lc-tv-player-now{display:grid;gap:5px;min-width:0}.lc-tv-player-now strong{font-size:16px;overflow-wrap:anywhere}.lc-tv-player-now span{color:#aaa;font-size:12px}
-      .lc-tv-remote{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.lc-tv-remote button{width:43px;height:43px;border:1px solid #60412b;border-radius:50%;background:#2b1b10;color:#ffb176;font-size:17px;cursor:pointer}.lc-tv-remote button.main{background:#ff8128;color:#17100b;border-color:#ff9d55;width:52px;height:52px;font-weight:1000}
-      .lc-tv-volume{display:flex;align-items:center;gap:12px;max-width:340px}.lc-tv-volume input{accent-color:#ff8128;flex:1}
-      .lc-tv-status{min-height:18px;color:#ffad72;font-size:13px}
-      @media(max-width:720px){.lc-tv-form-grid{grid-template-columns:1fr}.lc-tv-item{grid-template-columns:76px minmax(0,1fr)}.lc-tv-thumb{height:62px}.lc-tv-row-actions{grid-column:1/-1;justify-content:flex-start}.lc-tv-player-card{grid-template-columns:1fr}.lc-tv-hero{padding:18px}.lc-tv-panel{padding:14px}}
-    `;
-    document.head.append(style);
-  }
-  target=openAdminSection(target,"tv-commercial","Painel da TV","Controle a vitrine e a música ambiente em um só lugar.");
-  const isCurrent=showAdminLoading(target,"Preparando o painel da TV...");
-  const bucketMedia="lacorte-tv-media",bucketMusic="lacorte-tv-music";
-  const mediaUrl=path=>db.storage.from(bucketMedia).getPublicUrl(path).data.publicUrl;
-  const musicUrl=path=>db.storage.from(bucketMusic).getPublicUrl(path).data.publicUrl;
-  let mediaRows=[],musicRows=[],editingMedia=null,activeTab="media";
-  const esc=value=>safe(value);
-  function mediaMarkup(row){
-    const url=mediaUrl(row.storage_path);
-    return row.media_type==="video"?'<video src="'+esc(url)+'" muted playsinline preload="metadata"></video>':'<img src="'+esc(url)+'" alt="'+esc(row.title)+'">';
+  if(state.role!=="admin")return;
+  let style=document.getElementById("lc-tv-console-style");
+  if(!style){style=document.createElement("style");style.id="lc-tv-console-style";document.head.append(style);}
+  style.textContent=`
+    .lc-tv-console{display:grid;gap:16px;color:#fff}
+    .lc-tv-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;background:#000;border:2px solid #ff6a00}
+    .lc-tv-head h2{margin:0;color:#fff;font-size:24px;font-weight:950;letter-spacing:.02em}
+    .lc-tv-head p{margin:5px 0 0;color:#ddd;font-size:13px}
+    .lc-tv-orange{color:#ff6a00}
+    .lc-tv-panel{display:grid;gap:14px;padding:18px;background:#050505;border:1px solid #444}
+    .lc-tv-panel h3{margin:0;color:#fff;font-size:18px;font-weight:900}
+    .lc-tv-help{margin:0;color:#ccc;font-size:13px;line-height:1.5}
+    .lc-tv-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .lc-tv-form label{display:grid;gap:7px;color:#fff;font-size:13px;font-weight:800}
+    .lc-tv-form label:first-child,.lc-tv-file,.lc-tv-preview,.lc-tv-form .full{grid-column:1/-1}
+    .lc-tv-form input:not([type=checkbox]){width:100%;min-height:43px;padding:10px 12px;background:#000;border:1px solid #555;color:#fff;border-radius:0}
+    .lc-tv-form input[type=file]{padding:12px;border:1px dashed #ff6a00}
+    .lc-tv-form input[type=checkbox]{width:18px;height:18px;accent-color:#ff6a00}
+    .lc-tv-check{display:flex!important;align-items:center;gap:9px!important}
+    .lc-tv-preview{height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000;border:1px solid #444;color:#aaa}
+    .lc-tv-preview img,.lc-tv-preview video{display:block;max-width:100%;max-height:100%;object-fit:contain}
+    .lc-tv-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .lc-tv-btn{min-height:40px;padding:9px 14px;border:1px solid #777;background:#111;color:#fff;font-weight:900;cursor:pointer;border-radius:0}
+    .lc-tv-btn.primary{background:#ff6a00;border-color:#ff6a00;color:#000}
+    .lc-tv-btn.danger{border-color:#a33;color:#ff8a8a}
+    .lc-tv-btn:disabled{opacity:.4;cursor:not-allowed}
+    .lc-tv-status{min-height:18px;color:#ff6a00;font-size:13px;font-weight:800}
+    .lc-tv-list{display:grid;gap:8px}
+    .lc-tv-row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;background:#000;border:1px solid #444}
+    .lc-tv-thumb{height:76px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#111;color:#ff6a00;font-size:24px}
+    .lc-tv-thumb img,.lc-tv-thumb video{display:block;width:100%;height:100%;object-fit:contain}
+    .lc-tv-info{min-width:0;display:grid;gap:5px}
+    .lc-tv-info strong{color:#fff;font-size:14px;overflow-wrap:anywhere}
+    .lc-tv-info small{color:#ccc;font-size:11px;font-weight:800;letter-spacing:.06em}
+    .lc-tv-row-actions{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap}
+    .lc-tv-row-actions .lc-tv-btn{min-height:34px;padding:7px 9px;font-size:11px}
+    @media(max-width:720px){.lc-tv-head{align-items:flex-start;flex-direction:column}.lc-tv-form{grid-template-columns:1fr}.lc-tv-form label:first-child,.lc-tv-file,.lc-tv-preview,.lc-tv-form .full{grid-column:1}.lc-tv-row{grid-template-columns:76px minmax(0,1fr)}.lc-tv-thumb{height:62px}.lc-tv-row-actions{grid-column:1/-1;justify-content:flex-start}}
+  `;
+  target=openAdminSection(target,"tv-commercial","Painel da TV","Gerencie os anúncios exibidos na televisão.");
+  const isCurrent=showAdminLoading(target,"Carregando conteúdos da TV...");
+  const bucket="lacorte-tv-media";
+  let rows=[],editing=null;
+  const statusMessage=message=>{const el=target.querySelector("[data-tv-status]");if(el)el.textContent=message;};
+  const mediaUrl=path=>db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  const mediaMarkup=row=>row.media_type==="video"?'<video src="'+safe(mediaUrl(row.storage_path))+'" muted playsinline preload="metadata"></video>':'<img src="'+safe(mediaUrl(row.storage_path))+'" alt="'+safe(row.title)+'">';
+  async function load(){
+    const q=await db.from("lacorte_tv_media").select("id,title,storage_path,media_type,duration_seconds,sort_order,active,created_at").order("sort_order",{ascending:true}).order("created_at",{ascending:true});
+    if(q.error)throw q.error;rows=q.data||[];
   }
   function render(){
     if(!target.isConnected)return;
     target.innerHTML='<section class="summary lc-tv-console">'+
-      '<div class="lc-tv-hero"><div class="lc-tv-kicker">LaCorte • transmissão ao vivo</div><h2>Central de entretenimento</h2><p>Organize o que aparece na televisão e controle a música ambiente pelo celular. As alterações são sincronizadas com a TV automaticamente.</p></div>'+
-      '<div class="lc-tv-tabs"><button type="button" data-tv-tab="media" class="'+(activeTab==="media"?"active":"")+'">▧  Vitrine comercial</button><button type="button" data-tv-tab="music" class="'+(activeTab==="music"?"active":"")+'">♫  Música ambiente</button></div>'+
-      (activeTab==="media"?
-       '<section class="lc-tv-panel"><h3>'+(editingMedia?"Editar material da vitrine":"Adicionar à vitrine")+'</h3><p class="lc-tv-help">Imagens e vídeos são exibidos automaticamente na área comercial da TV. Você pode alterar, pausar, excluir e ordenar os materiais.</p>'+
-       '<form data-tv-media-form><label>Título do anúncio<input name="title" maxlength="120" required placeholder="Ex.: Pomadas LaCorte"></label><label>Imagem ou vídeo<input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label><div class="lc-tv-preview" data-tv-preview>Prévia do conteúdo</div>'+
-       '<div class="lc-tv-form-grid"><label>Duração da imagem (segundos)<input name="duration" type="number" min="4" max="60" value="8" required></label><label>Ordem de exibição<input name="order" type="number" min="0" max="9999" value="0"></label></div><label class="lc-tv-check"><input name="active" type="checkbox" checked> Publicar na televisão</label><div class="lc-tv-status" role="status" data-tv-status></div><div class="lc-tv-actions"><button class="primary" type="submit">'+(editingMedia?"Salvar alterações":"Publicar na TV")+'</button><button type="button" data-tv-cancel '+(editingMedia?"":"hidden")+'>Cancelar edição</button></div></form>'+
-       '<div><h3>Conteúdos publicados <small style="color:#999;font-size:12px">('+mediaRows.length+')</small></h3></div><div class="lc-tv-list" data-tv-media-list></div></section>'
-       :
-       '<section class="lc-tv-panel"><h3>Controle da música na televisão</h3><p class="lc-tv-help">Envie suas faixas de áudio uma vez. A TV toca a playlist sem sair da tela da fila; os controles abaixo funcionam pelo celular e sincronizam em tempo real.</p>'+
-       '<div class="lc-tv-player-card"><div class="lc-tv-player-now"><span>COMANDO REMOTO • LA CORTE</span><strong data-tv-now>Playlist pronta para tocar</strong><span data-tv-track-count>'+musicRows.filter(x=>x.active).length+' faixas ativas</span></div><div class="lc-tv-remote"><button type="button" data-music-command="previous" aria-label="Faixa anterior">|◀</button><button type="button" class="main" data-music-command="play" aria-label="Tocar">▶</button><button type="button" data-music-command="pause" aria-label="Pausar">Ⅱ</button><button type="button" data-music-command="next" aria-label="Próxima faixa">▶|</button></div></div>'+
-       '<label class="lc-tv-volume">Volume da TV <input type="range" min="0" max="100" value="65" data-tv-volume><strong data-tv-volume-label>65%</strong></label>'+
-       '<form data-tv-music-form><label>Adicionar músicas à playlist<input name="files" type="file" multiple accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/x-wav,audio/flac"></label><p class="lc-tv-help">MP3, M4A, AAC, OGG, WAV ou FLAC • Até 50 MB por faixa.</p><div class="lc-tv-status" role="status" data-music-status></div><div class="lc-tv-actions"><button class="primary" type="submit">Enviar músicas</button></div></form>'+
-       '<div><h3>Playlist da LaCorte <small style="color:#999;font-size:12px">('+musicRows.length+' faixas)</small></h3></div><div class="lc-tv-list" data-tv-music-list></div></section>'
-      )+'</section>';
-    target.querySelectorAll("[data-tv-tab]").forEach(b=>b.onclick=()=>{activeTab=b.dataset.tvTab;editingMedia=null;render();});
-    if(activeTab==="media")bindMediaEditor();
-    else bindMusicEditor();
+      '<div class="lc-tv-head"><div><h2>PAINEL DA TV</h2><p>Vitrine comercial • imagens e vídeos exibidos automaticamente na televisão</p></div><div class="lc-tv-actions"><button type="button" class="lc-tv-btn" data-tv-refresh>ATUALIZAR LISTA</button></div></div>'+
+      '<section class="lc-tv-panel"><h3>'+(editing?'EDITAR ANÚNCIO':'ADICIONAR ANÚNCIO')+'</h3><p class="lc-tv-help">A área de exibição da TV usa proporção 5:4. Para preencher o quadro sem cortes, prepare a arte em 1500 × 1200 px.</p>'+
+      '<form class="lc-tv-form" data-tv-form><label>Título do anúncio<input name="title" maxlength="120" required placeholder="Ex.: Pomadas LaCorte"></label><label class="lc-tv-file">Arquivo de imagem ou vídeo<input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label><div class="lc-tv-preview" data-tv-preview>PRÉVIA DO ANÚNCIO</div>'+
+      '<label>Duração da imagem (segundos)<input name="duration" type="number" min="4" max="60" value="8" required></label><label>Ordem na vitrine<input name="order" type="number" min="0" max="9999" value="0"></label><label class="lc-tv-check full"><input name="active" type="checkbox" checked> EXIBIR NA TV</label><div class="lc-tv-status full" data-tv-status role="status"></div><div class="lc-tv-actions full"><button type="submit" class="lc-tv-btn primary">'+(editing?'SALVAR ALTERAÇÕES':'PUBLICAR NA TV')+'</button><button type="button" class="lc-tv-btn" data-tv-cancel '+(editing?'':'hidden')+'>CANCELAR</button></div></form></section>'+
+      '<section class="lc-tv-panel"><div class="lc-tv-actions" style="justify-content:space-between;align-items:center"><h3>CONTEÚDOS CADASTRADOS ('+rows.length+')</h3><span class="lc-tv-orange">ORDEM DE EXIBIÇÃO</span></div><div class="lc-tv-list" data-tv-list></div></section></section>';
+    target.querySelector("[data-tv-refresh]").onclick=async()=>{try{await load();render();}catch(e){statusMessage("Erro ao atualizar: "+e.message);}};
+    bindForm();
+    bindList();
   }
-  function bindMediaEditor(){
-    const form=target.querySelector("[data-tv-media-form]"),file=form.elements.file,preview=form.querySelector("[data-tv-preview]"),status=form.querySelector("[data-tv-status]"),cancel=form.querySelector("[data-tv-cancel]");
-    function previewFile(f){if(!f){preview.textContent=editingMedia?"Arquivo atual mantido. Selecione outro para substituir.":"Prévia do conteúdo";return;}const url=URL.createObjectURL(f);preview.innerHTML=f.type.startsWith("video/")?'<video src="'+url+'" controls muted playsinline></video>':'<img src="'+url+'" alt="Prévia">';}
-    if(editingMedia){form.elements.title.value=editingMedia.title;form.elements.duration.value=editingMedia.duration_seconds;form.elements.order.value=editingMedia.sort_order;form.elements.active.checked=editingMedia.active;preview.innerHTML=mediaMarkup(editingMedia);}
-    file.onchange=()=>previewFile(file.files[0]);cancel.onclick=()=>{editingMedia=null;render();};
-    form.onsubmit=async ev=>{
-      ev.preventDefault();const picked=file.files[0],title=form.elements.title.value.trim();
-      if(!title||(!editingMedia&&!picked)){status.textContent="Informe o título e escolha um arquivo.";return;}
+  function bindForm(){
+    const form=target.querySelector("[data-tv-form]");
+    const file=form.elements.file;
+    const preview=form.querySelector("[data-tv-preview]");
+    const cancel=form.querySelector("[data-tv-cancel]");
+    if(editing){
+      form.elements.title.value=editing.title||"";
+      form.elements.duration.value=editing.duration_seconds||8;
+      form.elements.order.value=editing.sort_order||0;
+      form.elements.active.checked=!!editing.active;
+      preview.innerHTML=mediaMarkup(editing);
+    }
+    file.onchange=()=>{
+      const picked=file.files&&file.files[0];
+      if(!picked){preview.textContent=editing?"ARQUIVO ATUAL MANTIDO":"PRÉVIA DO ANÚNCIO";return;}
+      const url=URL.createObjectURL(picked);
+      const node=document.createElement(picked.type.startsWith("video/")?"video":"img");
+      node.src=url;
+      if(node.tagName==="VIDEO"){node.controls=true;node.muted=true;node.playsInline=true;}
+      else node.alt="Prévia";
+      preview.replaceChildren(node);
+    };
+    cancel.onclick=()=>{editing=null;render();};
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const picked=file.files&&file.files[0];
+      const title=form.elements.title.value.trim();
+      if(!title||(!editing&&!picked)){statusMessage("Informe o título e selecione um arquivo.");return;}
       const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"];
-      if(picked&&(!allowed.includes(picked.type)||picked.size>200*1024*1024)){status.textContent="Formato inválido ou arquivo maior que 200 MB.";return;}
-      const btn=form.querySelector('[type="submit"]');btn.disabled=true;status.textContent="Publicando...";
-      let newPath=null;
+      if(picked&&(!allowed.includes(picked.type)||picked.size>200*1024*1024)){statusMessage("Formato inválido ou arquivo maior que 200 MB.");return;}
+      const submit=form.querySelector('[type="submit"]');submit.disabled=true;statusMessage("ENVIANDO ARQUIVO...");
+      let uploadedPath=null;
       try{
-        let path=editingMedia?.storage_path||"",type=editingMedia?.media_type||"image";
-        if(picked){const ext=(picked.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");newPath=Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+ext;const up=await db.storage.from(bucketMedia).upload(newPath,picked,{cacheControl:"3600",upsert:false,contentType:picked.type});if(up.error)throw up.error;path=newPath;type=picked.type.startsWith("video/")?"video":"image";}
-        const payload={title,storage_path:path,media_type:type,duration_seconds:Number(form.elements.duration.value),sort_order:Number(form.elements.order.value),active:form.elements.active.checked};
-        const result=editingMedia?await db.from("lacorte_tv_media").update(payload).eq("id",editingMedia.id):await db.from("lacorte_tv_media").insert(payload);
-        if(result.error)throw result.error;if(newPath&&editingMedia?.storage_path)await db.storage.from(bucketMedia).remove([editingMedia.storage_path]);
-        editingMedia=null;await loadMedia();render();
-      }catch(e){if(newPath)await db.storage.from(bucketMedia).remove([newPath]);status.textContent="Falha ao publicar: "+(e.message||"verifique a conexão.");btn.disabled=false;}
+        let storagePath=editing?editing.storage_path:"";
+        let mediaType=editing?editing.media_type:"image";
+        if(picked){
+          const ext=(picked.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+          uploadedPath=Date.now()+"-"+Math.random().toString(36).slice(2,10)+"."+ext;
+          const upload=await db.storage.from(bucket).upload(uploadedPath,picked,{cacheControl:"3600",upsert:false,contentType:picked.type});
+          if(upload.error)throw upload.error;
+          storagePath=uploadedPath;mediaType=picked.type.startsWith("video/")?"video":"image";
+        }
+        const payload={title,storage_path:storagePath,media_type:mediaType,duration_seconds:Math.max(4,Math.min(60,Number(form.elements.duration.value)||8)),sort_order:Number(form.elements.order.value)||0,active:form.elements.active.checked};
+        const result=editing?await db.from("lacorte_tv_media").update(payload).eq("id",editing.id):await db.from("lacorte_tv_media").insert(payload);
+        if(result.error)throw result.error;
+        if(uploadedPath&&editing&&editing.storage_path)await db.storage.from(bucket).remove([editing.storage_path]);
+        editing=null;await load();render();
+      }catch(error){
+        if(uploadedPath)await db.storage.from(bucket).remove([uploadedPath]);
+        statusMessage("NÃO FOI POSSÍVEL SALVAR: "+(error.message||"erro desconhecido"));submit.disabled=false;
+      }
     };
-    const list=target.querySelector("[data-tv-media-list]");
-    list.innerHTML=mediaRows.length?mediaRows.map((r,i)=>'<article class="lc-tv-item"><div class="lc-tv-thumb">'+mediaMarkup(r)+'</div><div class="lc-tv-item-info"><strong>'+esc(r.title)+'</strong><small>'+(r.media_type==="video"?"VÍDEO":"IMAGEM")+' • '+(r.active?"PUBLICADO":"PAUSADO")+' • Ordem '+r.sort_order+'</small></div><div class="lc-tv-row-actions"><button data-media-up="'+i+'" '+(!i?"disabled":"")+' type="button">↑</button><button data-media-down="'+i+'" '+(i===mediaRows.length-1?"disabled":"")+' type="button">↓</button><button data-media-edit="'+r.id+'" type="button">Editar</button><button data-media-toggle="'+r.id+'" type="button">'+(r.active?"Pausar":"Ativar")+'</button><button class="danger" data-media-delete="'+r.id+'" type="button">Excluir</button></div></article>').join(""):'<p class="muted">Nenhum conteúdo cadastrado ainda.</p>';
-    list.querySelectorAll("[data-media-edit]").forEach(b=>b.onclick=()=>{editingMedia=mediaRows.find(x=>x.id===b.dataset.mediaEdit);render();});
-    list.querySelectorAll("[data-media-toggle]").forEach(b=>b.onclick=async()=>{b.disabled=true;const r=mediaRows.find(x=>x.id===b.dataset.mediaToggle);const q=await db.from("lacorte_tv_media").update({active:!r.active}).eq("id",r.id);if(q.error)alert(q.error.message);await loadMedia();render();});
-    list.querySelectorAll("[data-media-delete]").forEach(b=>b.onclick=async()=>{const r=mediaRows.find(x=>x.id===b.dataset.mediaDelete);if(!confirm('Excluir "'+r.title+'"?'))return;b.disabled=true;const q=await db.from("lacorte_tv_media").delete().eq("id",r.id);if(q.error){alert(q.error.message);b.disabled=false;return;}await db.storage.from(bucketMedia).remove([r.storage_path]);await loadMedia();render();});
-    async function move(i,d){const arr=[...mediaRows];[arr[i],arr[i+d]]=[arr[i+d],arr[i]];for(let n=0;n<arr.length;n++){const q=await db.from("lacorte_tv_media").update({sort_order:n*10}).eq("id",arr[n].id);if(q.error){alert(q.error.message);return;}}await loadMedia();render();}
-    list.querySelectorAll("[data-media-up]").forEach(b=>b.onclick=()=>move(Number(b.dataset.mediaUp),-1));
-    list.querySelectorAll("[data-media-down]").forEach(b=>b.onclick=()=>move(Number(b.dataset.mediaDown),1));
   }
-  async function sendMusicCommand(command,trackId,volume){
-    const payload={id:1,command,track_id:trackId||null,volume:volume==null?0.65:volume,updated_at:new Date().toISOString()};
-    const q=await db.from("lacorte_tv_music_control").upsert(payload,{onConflict:"id"});
-    if(q.error)throw q.error;
+  function bindList(){
+    const list=target.querySelector("[data-tv-list]");
+    list.innerHTML=rows.length?rows.map((row,index)=>'<article class="lc-tv-row"><div class="lc-tv-thumb">'+mediaMarkup(row)+'</div><div class="lc-tv-info"><strong>'+safe(row.title)+'</strong><small>'+(row.media_type==="video"?"VÍDEO":"IMAGEM")+' • '+(row.active?"PUBLICADO":"PAUSADO")+' • POSIÇÃO '+(index+1)+'</small></div><div class="lc-tv-row-actions"><button type="button" class="lc-tv-btn" data-up="'+index+'" '+(index===0?'disabled':'')+'>↑</button><button type="button" class="lc-tv-btn" data-down="'+index+'" '+(index===rows.length-1?'disabled':'')+'>↓</button><button type="button" class="lc-tv-btn" data-edit="'+row.id+'">EDITAR</button><button type="button" class="lc-tv-btn" data-toggle="'+row.id+'">'+(row.active?'PAUSAR':'ATIVAR')+'</button><button type="button" class="lc-tv-btn danger" data-delete="'+row.id+'">EXCLUIR</button></div></article>').join(""):'<p class="lc-tv-help">Nenhum anúncio cadastrado. Use o formulário acima para publicar o primeiro.</p>';
+    list.querySelectorAll("[data-edit]").forEach(button=>button.onclick=()=>{editing=rows.find(row=>row.id===button.dataset.edit);render();});
+    list.querySelectorAll("[data-toggle]").forEach(button=>button.onclick=async()=>{button.disabled=true;const row=rows.find(x=>x.id===button.dataset.toggle);try{const q=await db.from("lacorte_tv_media").update({active:!row.active}).eq("id",row.id);if(q.error)throw q.error;await load();render();}catch(e){alert("Falha ao alterar publicação: "+e.message);button.disabled=false;}});
+    list.querySelectorAll("[data-delete]").forEach(button=>button.onclick=async()=>{const row=rows.find(x=>x.id===button.dataset.delete);if(!confirm('Excluir "'+row.title+'" permanentemente?'))return;button.disabled=true;try{const q=await db.from("lacorte_tv_media").delete().eq("id",row.id);if(q.error)throw q.error;const removed=await db.storage.from(bucket).remove([row.storage_path]);if(removed.error)console.warn("Arquivo não removido do armazenamento:",removed.error.message);await load();render();}catch(e){alert("Falha ao excluir: "+e.message);button.disabled=false;}});
+    async function move(index,direction){
+      const reordered=[...rows];const targetIndex=index+direction;[reordered[index],reordered[targetIndex]]=[reordered[targetIndex],reordered[index]];
+      for(let i=0;i<reordered.length;i++){const q=await db.from("lacorte_tv_media").update({sort_order:(i+1)*10}).eq("id",reordered[i].id);if(q.error){alert("Falha ao salvar a ordem: "+q.error.message);return;}}
+      await load();render();
+    }
+    list.querySelectorAll("[data-up]").forEach(button=>button.onclick=()=>move(Number(button.dataset.up),-1));
+    list.querySelectorAll("[data-down]").forEach(button=>button.onclick=()=>move(Number(button.dataset.down),1));
   }
-  function bindMusicEditor(){
-    const form=target.querySelector("[data-tv-music-form]"),status=form.querySelector("[data-music-status]"),volume=target.querySelector("[data-tv-volume]");
-    target.querySelectorAll("[data-music-command]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await sendMusicCommand(b.dataset.musicCommand,null,Number(volume.value)/100);status.textContent="Comando enviado para a televisão.";}catch(e){status.textContent="Não foi possível controlar a música: "+e.message;}finally{b.disabled=false;}});
-    volume.oninput=()=>target.querySelector("[data-tv-volume-label]").textContent=volume.value+"%";
-    volume.onchange=async()=>{try{await sendMusicCommand("volume",null,Number(volume.value)/100);status.textContent="Volume atualizado na TV.";}catch(e){status.textContent=e.message;}};
-    form.onsubmit=async ev=>{
-      ev.preventDefault();const files=Array.from(form.elements.files.files||[]);if(!files.length){status.textContent="Escolha pelo menos uma faixa.";return;}
-      if(files.some(f=>f.size>50*1024*1024)){status.textContent="Cada faixa deve ter no máximo 50 MB.";return;}
-      const btn=form.querySelector('[type="submit"]');btn.disabled=true;let added=0;
-      try{
-        for(const f of files){if(!f.type.startsWith("audio/"))throw new Error("Selecione apenas arquivos de áudio.");const ext=(f.name.split(".").pop()||"mp3").toLowerCase().replace(/[^a-z0-9]/g,"");const path=Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+ext;const up=await db.storage.from(bucketMusic).upload(path,f,{cacheControl:"3600",upsert:false,contentType:f.type});if(up.error)throw up.error;const ins=await db.from("lacorte_tv_music").insert({title:f.name.replace(/\.[^.]+$/,""),storage_path:path,sort_order:musicRows.length+added,active:true});if(ins.error){await db.storage.from(bucketMusic).remove([path]);throw ins.error;}added++;}
-        status.textContent=added+" faixa(s) adicionada(s) à playlist.";form.reset();await loadMusic();render();
-      }catch(e){status.textContent="Falha no envio: "+e.message;btn.disabled=false;}
-    };
-    const list=target.querySelector("[data-tv-music-list]");
-    list.innerHTML=musicRows.length?musicRows.map((r,i)=>'<article class="lc-tv-item"><div class="lc-tv-thumb">♫</div><div class="lc-tv-item-info"><strong>'+esc(r.title)+'</strong><small>'+(r.active?"ATIVA NA PLAYLIST":"PAUSADA")+' • Faixa '+(i+1)+'</small></div><div class="lc-tv-row-actions"><button data-music-up="'+i+'" '+(!i?"disabled":"")+' type="button">↑</button><button data-music-down="'+i+'" '+(i===musicRows.length-1?"disabled":"")+' type="button">↓</button><button data-music-select="'+r.id+'" type="button">Tocar</button><button data-music-toggle="'+r.id+'" type="button">'+(r.active?"Pausar":"Ativar")+'</button><button class="danger" data-music-delete="'+r.id+'" type="button">Excluir</button></div></article>').join(""):'<p class="muted">Sua playlist ainda está vazia. Envie arquivos de áudio para começar.</p>';
-    list.querySelectorAll("[data-music-select]").forEach(b=>b.onclick=async()=>{try{await sendMusicCommand("select",b.dataset.musicSelect,Number(volume.value)/100);status.textContent="Faixa enviada para reprodução na TV.";}catch(e){status.textContent=e.message;}});
-    list.querySelectorAll("[data-music-toggle]").forEach(b=>b.onclick=async()=>{const r=musicRows.find(x=>x.id===b.dataset.musicToggle);const q=await db.from("lacorte_tv_music").update({active:!r.active}).eq("id",r.id);if(q.error)alert(q.error.message);await loadMusic();render();});
-    list.querySelectorAll("[data-music-delete]").forEach(b=>b.onclick=async()=>{const r=musicRows.find(x=>x.id===b.dataset.musicDelete);if(!confirm('Excluir "'+r.title+'" da playlist?'))return;const q=await db.from("lacorte_tv_music").delete().eq("id",r.id);if(q.error){alert(q.error.message);return;}await db.storage.from(bucketMusic).remove([r.storage_path]);await loadMusic();render();});
-    async function move(i,d){const arr=[...musicRows];[arr[i],arr[i+d]]=[arr[i+d],arr[i]];for(let n=0;n<arr.length;n++){const q=await db.from("lacorte_tv_music").update({sort_order:n*10}).eq("id",arr[n].id);if(q.error){alert(q.error.message);return;}}await loadMusic();render();}
-    list.querySelectorAll("[data-music-up]").forEach(b=>b.onclick=()=>move(Number(b.dataset.musicUp),-1));
-    list.querySelectorAll("[data-music-down]").forEach(b=>b.onclick=()=>move(Number(b.dataset.musicDown),1));
-  }
-  async function loadMedia(){const q=await db.from("lacorte_tv_media").select("id,title,storage_path,media_type,duration_seconds,sort_order,active,created_at").order("sort_order",{ascending:true}).order("created_at",{ascending:true});if(q.error)throw q.error;mediaRows=q.data||[];}
-  async function loadMusic(){const q=await db.from("lacorte_tv_music").select("id,title,storage_path,sort_order,active,created_at").order("sort_order",{ascending:true}).order("created_at",{ascending:true});if(q.error)throw q.error;musicRows=q.data||[];}
-  try{await Promise.all([loadMedia(),loadMusic()]);if(isCurrent())render();}catch(e){if(isCurrent())adminError(target,e,async()=>{await Promise.all([loadMedia(),loadMusic()]);render();});}
+  try{await load();if(isCurrent())render();}catch(error){if(isCurrent())adminError(target,error,async()=>{await load();render();});}
 }
 
 /* Estrutura única do painel administrativo aprovado. */
