@@ -26,7 +26,10 @@ jobs:
           APK=android-tv/app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
           unzip -t "$APK" >/dev/null
-          AAPT="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}" -name aapt -type f | sort -V | tail -1)"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_ROOT"
+          AAPT="$(find "$SDK_ROOT/build-tools" -maxdepth 3 -type f -name aapt -print | sort -V | tail -1)"
+          test -x "$AAPT"
           "$AAPT" dump badging "$APK" | grep "package: name='br.com.lacorte.tv'"
           "$AAPT" dump badging "$APK" | grep "application-label:'LaCorte TV'"
           cp "$APK" LaCorte-TV.apk
