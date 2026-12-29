@@ -236,6 +236,12 @@ public class MainActivity extends Activity {
         if (added>0) {
             playbackStatus.setText(added+" arquivo(s) adicionado(s). Selecione uma faixa para tocar.");
             if (currentTrack < 0 && !tracks.isEmpty()) playTrack(0);
+            trackList.post(() -> {
+                if (trackList.getChildCount() > 0) trackList.getChildAt(0).requestFocus();
+                else if (chooseButton != null) chooseButton.requestFocus();
+            });
+        } else if (chooseButton != null) {
+            chooseButton.post(() -> chooseButton.requestFocus());
         }
     }
 
