@@ -27,19 +27,76 @@ button{border:0;border-radius:11px;background:#ff7900;color:#17100a;font-weight:
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.actions button{font-size:13px;padding:10px 7px}
 footer{text-align:center;color:#777;font-size:12px;margin-top:25px}
 @media(max-width:360px){.panel{padding:16px}.stamps{gap:6px}.stamp{font-size:21px}}
+
+/* Redesign premium da Carteira Digital LaCorte */
+:root{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#f7f4f0;background:#080808}
+body{padding:28px 16px 52px;background:radial-gradient(ellipse 85% 38% at 50% -8%,rgba(255,116,0,.20),transparent 72%),radial-gradient(ellipse 55% 34% at 100% 42%,rgba(255,116,0,.055),transparent 75%),#080808}
+main{width:min(100%,560px)}
+header{position:relative;margin:0 auto 28px;padding:22px 18px 18px;text-align:center}
+header:before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:90px;height:2px;background:linear-gradient(90deg,transparent,#ff7900,transparent)}
+header img{width:156px;height:118px;object-fit:contain;filter:drop-shadow(0 8px 20px #000)}
+header h1{font-size:clamp(27px,6vw,36px);font-weight:850;letter-spacing:-1.4px;margin:8px 0 5px}
+header .sub{color:#a8a29d;font-size:14px;letter-spacing:.15px;margin:0}
+header h1:after{content:"";display:block;width:42px;height:3px;border-radius:9px;background:#ff7900;margin:12px auto 0}
+.panel{background:linear-gradient(145deg,rgba(32,32,34,.97),rgba(15,15,16,.98));border:1px solid #333235;border-radius:23px;padding:23px;margin:15px 0;box-shadow:0 18px 48px #0008}
+.panel h2{font-size:19px;letter-spacing:-.35px;margin:0 0 9px;color:#fff}
+.panel p{font-size:13.5px;color:#aaa5a0;line-height:1.6}
+#login.panel{padding:25px}
+#login h2{font-size:22px}
+label{font-size:12px;letter-spacing:.35px;text-transform:uppercase;color:#d6d0ca;margin:15px 0 7px}
+input{background:#0b0b0c;border:1px solid #3b3938;border-radius:13px;min-height:51px;padding:13px 15px;transition:border-color .18s,box-shadow .18s}
+input:focus{outline:none;border-color:#ff7900;box-shadow:0 0 0 3px #ff790022}
+button{background:linear-gradient(135deg,#ff8a1b,#f56a00);color:#1b1007;border-radius:13px;min-height:49px;font-size:14px;letter-spacing:.1px;box-shadow:0 7px 20px #ff790022;transition:transform .15s,filter .15s}
+button:active{transform:scale(.98)}button:hover{filter:brightness(1.08)}
+button.secondary{background:#242326;border:1px solid #454247;color:#f1ece7;box-shadow:none}
+details{border-top:1px solid #343235;padding-top:15px}
+details summary{font-size:13px!important;color:#ff963e!important}
+#register.panel{border-color:#70401f}
+#register h2{font-size:22px}
+#wallet{display:block}
+#customerName{font-size:15px;font-weight:750;letter-spacing:.1px}
+#logout{font-size:12px}
+#wallet>.panel:first-child{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-radius:17px;background:linear-gradient(110deg,#1b1a1b,#111)}
+.loyalty{position:relative;isolation:isolate;overflow:hidden;padding:25px 22px 22px;border:1px solid #8a4c20;border-radius:25px;background:radial-gradient(ellipse at 95% 0%,rgba(255,126,25,.23),transparent 45%),linear-gradient(145deg,#24170f 0%,#151313 56%,#0e0e0f 100%);box-shadow:0 22px 55px #0009,inset 0 1px 0 #ffffff12}
+.loyalty:after{content:"LC";position:absolute;z-index:-1;right:-4px;bottom:-43px;font-size:150px;font-weight:950;letter-spacing:-15px;color:#ffffff08;transform:rotate(-12deg)}
+.brand{align-items:center;color:#ff9a49;font-size:10px;letter-spacing:2px;font-weight:800}
+.brand strong{font-size:10px;letter-spacing:1.2px;color:#f7e9dc;border:1px solid #ffffff25;padding:7px 9px;border-radius:30px;background:#ffffff08}
+.caption{text-align:center;font-size:14px!important;color:#c9bdb2!important;margin:17px 0 18px}
+.stamps{gap:11px;position:relative}
+.stamp{aspect-ratio:1;border:1px solid #6b5a4d;border-radius:50%;background:linear-gradient(145deg,#1c1a19,#111);color:#776d66;font-size:21px;box-shadow:inset 0 2px 5px #0008;transition:all .2s}
+.stamp.filled{background:linear-gradient(145deg,#ff9a35,#f36c00);border:1px solid #ffc078;color:#1c1007;box-shadow:0 0 17px #ff790044,inset 0 1px 0 #fff7}
+.progress{font-size:16px;margin:19px 0 10px;color:#fff}
+.progress strong{font-variant-numeric:tabular-nums}
+.progress-track{height:7px;background:#ffffff17;border-radius:20px;overflow:hidden;margin:0 4px 11px}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#ff6500,#ffb04e);border-radius:20px;box-shadow:0 0 12px #ff790088;transition:width .35s}
+.note{text-align:center;font-size:12px!important;color:#b8aaa0!important;margin:0}
+.reward{border:1px solid #a9682e;background:linear-gradient(110deg,#39210f,#21170f);padding:13px 15px;border-radius:13px;margin-top:15px;color:#ffd3a9;font-weight:750;font-size:13px;box-shadow:inset 0 1px 0 #ffffff0d}
+#wallet>.panel:nth-of-type(2){margin-top:17px}
+.code{font-size:28px;letter-spacing:4px;color:#ff9a42;background:linear-gradient(145deg,#0b0b0c,#171311);border:1px dashed #a85e26;padding:16px;border-radius:15px;margin:15px 0 10px;text-shadow:0 0 22px #ff790033}
+#qr{width:190px;min-height:190px;margin:17px auto 13px;padding:9px;border-radius:16px;box-shadow:0 10px 28px #0008}
+#qr img{border-radius:7px}
+.actions{gap:10px;margin-top:13px}
+.actions button{font-size:12px;min-height:46px}
+#referrals{font-size:12px;color:#9c958f;margin:13px 0 0}
+#claimForm button{margin-top:13px}
+.status{padding:4px 8px;color:#ffb16e;font-size:13px}
+footer{font-size:11px;letter-spacing:.5px;color:#77716c;margin-top:30px}
+@media(min-width:600px){body{padding-top:38px}.panel{padding:26px}.loyalty{padding:29px}.stamps{gap:13px}}
+@media(max-width:380px){body{padding:18px 12px 35px}header img{width:135px;height:100px}.panel{padding:18px}.loyalty{padding:20px 16px}.stamps{gap:7px}.stamp{font-size:18px}.brand{letter-spacing:1.2px}.brand strong{font-size:9px}}
+
 </style>
 </head>
 <body><main>
-<header><img src="../assets/lacorte-logo.svg" alt="La Corte Barbearia"><h1>Carteira Digital</h1><p class="sub">Seu cartão fidelidade LaCorte.</p></header>
+<header><img src="../assets/lacorte-logo.svg" alt="La Corte Barbearia"><h1>Carteira Digital</h1><p class="sub">Seu estilo também merece recompensa.</p></header>
 <section id="login" class="panel"><h2>Acesse seu cartão</h2><p>Entre com o e-mail e a senha da sua conta de cliente.</p>
 <form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><button type="submit">Acessar carteira</button></form>
 <details style="margin-top:15px"><summary style="color:#ff8b28;cursor:pointer;font-weight:700">Primeiro acesso? Criar conta</summary><form id="signupForm"><label for="signupEmail">E-mail</label><input id="signupEmail" type="email" autocomplete="email" required><label for="signupPassword">Criar senha</label><input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit">Criar conta</button></form></details></section>
 <section id="register" class="panel hidden"><h2>Complete seu cadastro</h2><p>Confirme seu cadastro para liberar seu cartão fidelidade.</p><form id="registerForm"><label for="first">Nome</label><input id="first" required minlength="2"><label for="last">Sobrenome</label><input id="last" required minlength="2"><label for="phone">Telefone com DDD</label><input id="phone" required inputmode="tel"><label for="cpf">CPF</label><input id="cpf" required inputmode="numeric" autocomplete="off" minlength="11" maxlength="14"><label for="birth">Data de nascimento</label><input id="birth" type="date" required><label for="registerReferral">Código de indicação (opcional)</label><input id="registerReferral" maxlength="12" autocomplete="off" placeholder="Código de quem indicou"><button type="submit">Concluir cadastro</button></form></section>
 <section id="wallet" class="hidden">
 <div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><strong id="customerName">Cliente LaCorte</strong><button id="logout" class="secondary" style="min-height:36px;padding:7px 12px">Sair</button></div></div>
-<div class="loyalty"><div class="brand"><span>LACORTE BARBEARIA</span><strong>CARTÃO FIDELIDADE</strong></div><p class="caption">Sua frequência vale recompensa.</p><div id="stamps" class="stamps" aria-label="Selos de fidelidade"></div><div class="progress"><strong id="progress">0 de 10 selos</strong></div><p id="note" class="note">Complete 10 visitas e ganhe 1 corte grátis.</p><div id="rewards"></div></div>
-<div class="panel"><h2>Seu código de indicação</h2><p>Convide um amigo. Ele ganha 1 selo ao usar seu código e você recebe 15% de desconto no próximo atendimento. Benefício não acumulativo com outras promoções.</p><div id="code" class="code">—</div><div id="qr" aria-label="QR Code do convite"></div><div class="actions"><button id="share">Compartilhar convite</button><button id="copy" class="secondary">Copiar código</button></div><p id="referrals" class="sub"></p></div>
-<div class="panel"><h2>Recebeu um código?</h2><form id="claimForm"><label for="claimCode">Código do amigo</label><input id="claimCode" maxlength="12" autocomplete="off" placeholder="Digite o código" required><button type="submit">Aplicar código</button></form></div>
+<div class="loyalty"><div class="brand"><span>LACORTE BARBEARIA</span><strong>CARTÃO FIDELIDADE</strong></div><p class="caption">Sua frequência vale recompensa.</p><div id="stamps" class="stamps" aria-label="Selos de fidelidade"></div><div class="progress"><strong id="progress">0 de 10 selos</strong></div><div class="progress-track"><div id="progressFill" class="progress-fill"></div></div><p id="note" class="note">Complete 10 visitas e ganhe 1 corte grátis.</p><div id="rewards"></div></div>
+<div class="panel"><h2>Convide e ganhe</h2><p>Convide um amigo. Ele ganha 1 selo ao usar seu código e você recebe 15% de desconto no próximo atendimento. Benefício não acumulativo com outras promoções.</p><div id="code" class="code">—</div><div id="qr" aria-label="QR Code do convite"></div><div class="actions"><button id="share">Compartilhar convite</button><button id="copy" class="secondary">Copiar código</button></div><p id="referrals" class="sub"></p></div>
+<div class="panel"><h2>Tem um convite?</h2><form id="claimForm"><label for="claimCode">Código do amigo</label><input id="claimCode" maxlength="12" autocomplete="off" placeholder="Digite o código" required><button type="submit">Aplicar código</button></form></div>
 </section>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <footer>LaCorte Barbearia · Carteira Digital</footer>
@@ -57,6 +114,7 @@ async function loadCard(){
  if(error){say("Não foi possível carregar seu cartão: "+error.message);return}
  const progress=Number(data.progress||0),code=String(data.referral_code||"");
  $("progress").textContent=progress+" de 10 selos";
+ $("progressFill").style.width=Math.min(100,progress*10)+"%";
  $("note").textContent=progress===0?"Sua próxima visita inicia seu cartão.":"Faltam "+(10-progress)+" selo(s) para ganhar 1 corte grátis.";
  const stamps=$("stamps");stamps.replaceChildren();
  for(let i=0;i<10;i++){const s=document.createElement("span");s.className="stamp"+(i<progress?" filled":"");s.textContent=i<progress?"✂":"＋";stamps.append(s)}
