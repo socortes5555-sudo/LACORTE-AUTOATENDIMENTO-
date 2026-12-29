@@ -21,8 +21,8 @@ jobs:
       - name: Read app version
         id: app-version
         run: |
-          VERSION=$(grep -oP 'versionName \\\"\\K[^\\\"]+' android-tv/app/build.gradle)
-          echo \"version=$VERSION\" >> \"$GITHUB_OUTPUT\"
+          VERSION=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' android-tv/app/build.gradle | head -1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Build Android TV APK
         run: gradle -p android-tv --no-daemon assembleDebug
       - name: Validate APK
