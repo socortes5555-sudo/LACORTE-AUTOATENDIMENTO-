@@ -13,10 +13,10 @@ header{display:flex;align-items:center;justify-content:space-between;padding:0 0
 .brand{display:flex;align-items:center;gap:1.2vw}.brand img{height:7.3vh;max-width:20vw;object-fit:contain;filter:drop-shadow(0 4px 18px #000)}
 .brand-copy{display:flex;flex-direction:column;gap:.35vh}.brand-copy strong{font-size:clamp(15px,1.35vw,25px);letter-spacing:.19em}.brand-copy span{font-size:clamp(9px,.72vw,13px);letter-spacing:.26em;color:#a5a5a5}
 .header-right{display:flex;align-items:center;gap:2vw}.live{display:flex;align-items:center;gap:.6vw;color:#b8b8b8;font-size:clamp(10px,.78vw,14px);font-weight:800;letter-spacing:.14em}.live-dot{height:9px;width:9px;border-radius:50%;background:var(--green);box-shadow:0 0 15px #4ad78b}.clock{text-align:right;font-size:clamp(22px,2.15vw,40px);font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums}.date{font-size:clamp(9px,.72vw,13px);color:#9b9b9b;text-align:right;letter-spacing:.12em;margin-top:.2vh}
-main{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(350px,.78fr);gap:1.7vw;min-height:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.7vw;min-height:0}
 .left,.right{display:flex;flex-direction:column;min-height:0;gap:1.1vh}
 .section-head{display:flex;align-items:center;justify-content:space-between;padding:0 .2vw}.section-title{font-size:clamp(12px,.95vw,17px);font-weight:900;letter-spacing:.22em;color:#bdbdbd}.section-tag{font-size:clamp(9px,.68vw,12px);color:var(--orange);letter-spacing:.16em;font-weight:800}
-.call-card{position:relative;flex:1;min-height:0;overflow:hidden;border:1px solid #5a351f;border-radius:23px;background:linear-gradient(135deg,rgba(61,32,16,.92),rgba(24,21,19,.98) 48%,rgba(13,13,13,.98));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2.3vh 2vw;box-shadow:0 18px 55px #0008,inset 0 1px #ffffff0c}
+.call-card{position:relative;flex:1.65;min-height:0;overflow:hidden;border:1px solid #5a351f;border-radius:23px;background:linear-gradient(135deg,rgba(61,32,16,.92),rgba(24,21,19,.98) 48%,rgba(13,13,13,.98));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2.3vh 2vw;box-shadow:0 18px 55px #0008,inset 0 1px #ffffff0c}
 .call-card:before{content:"";position:absolute;width:34vw;height:34vw;max-width:600px;max-height:600px;border:1px solid #ff81281c;border-radius:50%;box-shadow:0 0 0 3vw #ff812808,0 0 0 7vw #ff812805;pointer-events:none}
 .call-card:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#ff9b4210 50%,transparent 72%);pointer-events:none}
 .call-inner{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center}
@@ -27,12 +27,23 @@ main{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(350px,.78fr);gap
 .call-watermark{position:absolute;right:1.4vw;bottom:1.3vh;color:#ffffff12;font-weight:1000;font-size:clamp(22px,3vw,54px);letter-spacing:.13em}
 .right{background:linear-gradient(150deg,#141414,#0e0e0e);border:1px solid #2c2c2c;border-radius:20px;padding:2vh 1.45vw;box-shadow:0 14px 40px #0006}
 .queue-summary{display:flex;align-items:center;gap:.6vw;color:#aaa;font-size:clamp(10px,.78vw,14px);letter-spacing:.1em}.queue-summary b{color:#fff;font-size:clamp(17px,1.3vw,24px)}
-.waiting-list{display:flex;flex-direction:column;gap:1.05vh;min-height:0;overflow:hidden;margin-top:1.1vh}
-.wait-row{display:grid;grid-template-columns:.62fr 1.75fr auto;align-items:center;gap:.8vw;padding:1.55vh 1vw;border:1px solid #2d2d2d;border-radius:13px;background:linear-gradient(100deg,#1c1c1c,#151515);box-shadow:inset 0 1px #ffffff08}
+.waiting-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.7vh .7vw;min-height:0;flex:1;overflow:hidden;margin-top:.2vh}
+.wait-row{display:grid;grid-template-columns:.62fr 1.75fr auto;align-items:center;gap:.55vw;padding:.8vh .8vw;border:1px solid #2d2d2d;border-radius:13px;background:linear-gradient(100deg,#1c1c1c,#151515);box-shadow:inset 0 1px #ffffff08}
 .wait-number{font-size:clamp(25px,2.4vw,45px);font-weight:950;color:var(--orange);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
 .wait-name{font-size:clamp(14px,1.28vw,24px);font-weight:850;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wait-status{font-size:clamp(8px,.63vw,12px);color:#a6a6a6;letter-spacing:.1em;text-align:right}
 .empty{margin:auto;text-align:center;color:#aaa;font-size:clamp(17px,1.35vw,25px);padding:2vw;line-height:1.6}
+.media-stage{position:relative;display:grid;place-items:center;flex:1;min-height:0;overflow:hidden;border:1px solid #5a351f;border-radius:18px;background:radial-gradient(ellipse at 50% 20%,#3a2114,#14110f 58%,#090909);box-shadow:0 16px 45px #0008,inset 0 1px #ffffff10}
+.media-stage img,.media-stage video{width:100%;height:100%;object-fit:contain;display:block;background:#080808}
+.media-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.4vh;padding:3vw}
+.media-placeholder strong{font-size:clamp(24px,2.4vw,44px);letter-spacing:.15em;color:var(--orange)}
+.media-placeholder span{font-size:clamp(12px,1vw,18px);letter-spacing:.12em;color:#b6b6b6}
+.media-caption{display:flex;justify-content:space-between;align-items:center;gap:1vw;min-height:4vh;color:#fff}
+.media-caption strong{font-size:clamp(12px,1vw,18px);letter-spacing:.08em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.media-caption span{font-size:clamp(9px,.68vw,12px);color:#999;letter-spacing:.1em;white-space:nowrap}
+.waiting-head{margin-top:.5vh}
+@media(max-aspect-ratio:4/3){main{grid-template-columns:1fr 1fr;gap:1vw}.right{padding:1.3vh 1vw}.ticket{font-size:clamp(65px,10vw,150px)}.waiting-list{gap:.5vh .5vw}.wait-row{padding:.6vh .6vw}}
+
 footer{display:flex;align-items:center;justify-content:space-between;gap:1vw;padding-top:1.4vh;border-top:1px solid #292929}
 .footer-left{display:flex;align-items:center;gap:.9vw}.footer-mark{width:4px;height:3.2vh;border-radius:5px;background:var(--orange);box-shadow:0 0 15px #ff812855}.footer-copy{display:flex;flex-direction:column;gap:.35vh}.footer-copy strong{font-size:clamp(10px,.8vw,15px);letter-spacing:.18em}.footer-copy span{font-size:clamp(9px,.65vw,12px);color:#999;letter-spacing:.12em}
 .music-dock{display:flex;align-items:center;gap:1vw;border:1px solid #50301d;background:linear-gradient(100deg,#24160e,#17110d);border-radius:14px;padding:.85vh 1.2vw;min-width:29vw;box-shadow:0 8px 25px #0006}
@@ -54,10 +65,13 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:1vw;pad
  <section class="left">
   <div class="section-head"><div class="section-title">CHAMADA ATUAL</div><div class="section-tag">ATENDIMENTO AO VIVO</div></div>
   <div class="call-card" id="current"><div class="call-inner"><div class="call-label">● AGUARDE SUA CHAMADA</div><div class="ticket">—</div><div class="person">Bem-vindo à LaCorte</div><div class="details">Sua experiência começa aqui.</div></div><div class="call-watermark">LA CORTE</div></div>
+  <div class="section-head waiting-head"><div class="section-title">PRÓXIMAS SENHAS</div><div class="queue-summary"><b id="waitingCount">0</b> NA FILA</div></div>
+  <div class="waiting-list" id="waiting"><div class="empty">Organizando a fila...</div></div>
  </section>
  <section class="right">
-  <div class="section-head"><div class="section-title">PRÓXIMAS SENHAS</div><div class="queue-summary"><b id="waitingCount">0</b> NA FILA</div></div>
-  <div class="waiting-list" id="waiting"><div class="empty">Organizando a fila...</div></div>
+  <div class="section-head"><div class="section-title">VITRINE COMERCIAL</div><div class="section-tag">PRODUTOS • SERVIÇOS • NOVIDADES</div></div>
+  <div class="media-stage" id="mediaStage"><div class="media-placeholder"><strong>LA CORTE</strong><span>VITRINE COMERCIAL</span></div></div>
+  <div class="media-caption"><strong id="mediaTitle">Sua marca em destaque</strong><span id="mediaPosition">AGUARDE</span></div>
  </section>
 </main>
 <footer>
@@ -71,10 +85,12 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:1vw;pad
 (function(){
  const URL="https://xwctsfpqwugygxpsrcfw.supabase.co",KEY="sb_publishable_L274hUI6sbyDGFe7u40U-Q_tK28Oh5s";
  const current=document.getElementById("current"),waiting=document.getElementById("waiting"),connection=document.getElementById("connection");
+ const mediaStage=document.getElementById("mediaStage"),mediaTitle=document.getElementById("mediaTitle"),mediaPosition=document.getElementById("mediaPosition");
+ let mediaItems=[],mediaIndex=0,mediaTimer=null;
  const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const ticket=r=>r.ticket_number==null?"—":String(r.ticket_number).padStart(3,"0");
  function render(rows){
-  const active=rows.find(r=>r.queue_status==="in_progress"),next=rows.filter(r=>r.queue_status==="waiting").slice(0,7);
+  const active=rows.find(r=>r.queue_status==="in_progress"),next=rows.filter(r=>r.queue_status==="waiting").slice(0,4);
   document.getElementById("waitingCount").textContent=String(rows.filter(r=>r.queue_status==="waiting").length).padStart(2,"0");
   current.innerHTML=active?
    '<div class="call-inner"><div class="call-label">● DIRIJA-SE AO ATENDIMENTO</div><div class="ticket">'+safe(ticket(active))+'</div><div class="person">'+safe(active.customer_name)+'</div><div class="details">'+safe(active.service_names)+'</div><div class="barber">ATENDIMENTO COM '+safe(active.barber_name).toUpperCase()+'</div></div><div class="call-watermark">LA CORTE</div>':
@@ -82,7 +98,29 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:1vw;pad
   waiting.innerHTML=next.length?next.map(r=>'<div class="wait-row"><div class="wait-number">'+safe(ticket(r))+'</div><div class="wait-name">'+safe(r.customer_name)+'</div><div class="wait-status">AGUARDANDO</div></div>').join(""):'<div class="empty">Nenhum cliente aguardando.<br><span style="color:#777;font-size:.75em">A fila está em dia.</span></div>';
  }
  async function refresh(){try{const {data,error}=await window.lacorteDb.rpc("lacorte_tv_queue");if(error)throw error;render(Array.isArray(data)?data:[]);connection.textContent="SISTEMA ONLINE";connection.style.color="#69d79a";waiting.dataset.loaded="1";}catch(e){connection.textContent="SEM CONEXÃO";connection.style.color="#ff8128";if(!waiting.dataset.loaded)waiting.innerHTML='<div class="empty">Não foi possível conectar à fila.<br>Verifique a internet da TV.</div>';}}
- if(window.supabase?.createClient){window.lacorteDb=window.supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});refresh();window.lacorteDb.channel("lacorte-tv-live").on("postgres_changes",{event:"*",schema:"public",table:"lacorte_queue"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"lacorte_queue_items"},refresh).subscribe();setInterval(refresh,12000);}else{connection.textContent="BIBLIOTECA INDISPONÍVEL";waiting.innerHTML='<div class="empty">Falha ao iniciar a conexão.</div>';}
+ function nextMedia(){if(!mediaItems.length)return;mediaIndex=(mediaIndex+1)%mediaItems.length;showMedia();}
+ function showMedia(){
+  if(mediaTimer){clearTimeout(mediaTimer);mediaTimer=null;}
+  if(!mediaItems.length){mediaStage.innerHTML='<div class="media-placeholder"><strong>LA CORTE</strong><span>VITRINE COMERCIAL</span><span>Novidades e produtos em breve</span></div>';mediaTitle.textContent="Sua marca em destaque";mediaPosition.textContent="SEM CONTEÚDO";return;}
+  const row=mediaItems[mediaIndex];const url=window.lacorteDb.storage.from("lacorte-tv-media").getPublicUrl(row.storage_path).data.publicUrl;
+  mediaStage.replaceChildren();
+  if(row.media_type==="video"){
+   const video=document.createElement("video");video.src=url;video.autoplay=true;video.muted=true;video.playsInline=true;video.preload="auto";
+   video.onended=nextMedia;video.onerror=()=>{mediaTimer=setTimeout(nextMedia,2500);};mediaStage.append(video);
+   const play=video.play();if(play&&play.catch)play.catch(()=>{mediaTimer=setTimeout(nextMedia,Math.max(8000,Number(row.duration_seconds||8)*1000));});
+   mediaTimer=setTimeout(()=>{if(video.isConnected&&video.paused)nextMedia();},Math.max(30000,Number(row.duration_seconds||8)*1000));
+  }else{
+   const img=document.createElement("img");img.src=url;img.alt=row.title||"LaCorte";img.onerror=()=>{mediaTimer=setTimeout(nextMedia,2500);};mediaStage.append(img);
+   mediaTimer=setTimeout(nextMedia,Math.max(4,Math.min(60,Number(row.duration_seconds||8)))*1000);
+  }
+  mediaTitle.textContent=row.title||"LaCorte";mediaPosition.textContent=String(mediaIndex+1).padStart(2,"0")+" / "+String(mediaItems.length).padStart(2,"0");
+ }
+ async function refreshMedia(){
+  try{const result=await window.lacorteDb.from("lacorte_tv_media").select("id,title,storage_path,media_type,duration_seconds,sort_order").eq("active",true).order("sort_order",{ascending:true}).order("created_at",{ascending:true});
+   if(result.error)throw result.error;const previous=mediaItems[mediaIndex]?.id;mediaItems=result.data||[];const found=mediaItems.findIndex(x=>x.id===previous);mediaIndex=found>=0?found:0;showMedia();
+  }catch(e){mediaTitle.textContent="Vitrine comercial";mediaPosition.textContent="CONECTANDO";}
+ }
+ if(window.supabase?.createClient){window.lacorteDb=window.supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});refresh();refreshMedia();window.lacorteDb.channel("lacorte-tv-live").on("postgres_changes",{event:"*",schema:"public",table:"lacorte_queue"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"lacorte_queue_items"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"lacorte_tv_media"},refreshMedia).subscribe();setInterval(refresh,12000);setInterval(refreshMedia,60000);}else{connection.textContent="BIBLIOTECA INDISPONÍVEL";waiting.innerHTML='<div class="empty">Falha ao iniciar a conexão.</div>';}
  document.getElementById("musicButton").addEventListener("click",()=>{if(window.LaCorteTV?.openMusicPanel)window.LaCorteTV.openMusicPanel();else connection.textContent="ATUALIZE O APLICATIVO DA TV";});
  function clock(){const now=new Date();document.getElementById("clock").textContent=new Intl.DateTimeFormat("pt-BR",{hour:"2-digit",minute:"2-digit"}).format(now);document.getElementById("date").textContent=new Intl.DateTimeFormat("pt-BR",{weekday:"long",day:"2-digit",month:"long"}).format(now).toUpperCase();}
  clock();setInterval(clock,15000);
