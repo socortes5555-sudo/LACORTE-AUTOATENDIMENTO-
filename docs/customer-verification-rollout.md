@@ -1,9 +1,10 @@
 # Implantação segura da confirmação de clientes
 
-## Estado verificado em 19/12/2026
+## Estado verificado em 29/12/2026
 
-- A versão numérica atualmente publicada da Edge Function `lacorte-kiosk` não foi confirmada nesta revisão. Não use referências antigas de versão como prova do estado remoto; antes de ativar OTP, consulte o painel/registro de deploy do Supabase e confirme as ações efetivamente disponíveis.
-- O PR [#19](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/pull/19) permanece aberto e contém a implementação de OTP por e-mail. A descrição atual informa que clientes recorrentes são localizados por nome completo ou telefone com DDD e recebem o código no e-mail já vinculado. A CI citada na descrição é histórica; consulte as execuções do head atual antes de aprovar ou integrar.
+- A Edge Function `lacorte-kiosk` foi consultada diretamente no projeto Supabase conectado em 29/12/2026: está `ACTIVE`, versão `14`, com `verify_jwt=false`. Isso confirma a versão publicada da função, mas **não** comprova SMTP configurado nem entrega de OTP a clientes externos.
+- A CI da `main` no commit `4318233f4ffd5c09bfe14794b495ca2c8fa52cfd` concluiu com sucesso na execução [#711](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/actions/runs/52570165459). A publicação do GitHub Pages para o mesmo commit concluiu com sucesso na execução [#897](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/actions/runs/52570163006), em 29/12/2026.
+- O PR [#19](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/pull/19) permanece aberto e contém a implementação de OTP por e-mail. A descrição do PR informa busca de clientes recorrentes por nome completo ou telefone com DDD e envio do código ao e-mail já vinculado. A CI histórica citada na descrição não substitui a validação do head atual contra a `main` atual.
 - **Compatibilidade da busca recorrente:** a branch vinculada ao PR #19 contém `tests/customer-return-identifier.test.mjs`, que verifica o campo `customer-identifier`, a busca por nome/celular e o envio de `identifier` ao endpoint. Essa inspeção de teste não substitui execução integral da suíte nem revisão ponta a ponta do backend contra a `main` atual.
 - Se houver nomes iguais, orientar o cliente a usar o telefone. Se o cadastro antigo não tiver e-mail vinculado, manter uma opção separada de vinculação: o cliente informa um e-mail que controla, confirma o OTP e comprova os dados exatos do cadastro antigo. Não permitir escolher outro cadastro apenas por conhecer o nome.
 - O teste `tests/customer-return-identifier.test.mjs` deve passar na versão OTP final.
