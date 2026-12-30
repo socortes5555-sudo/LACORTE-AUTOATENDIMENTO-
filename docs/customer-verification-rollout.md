@@ -1,9 +1,11 @@
 # Implantação segura da confirmação de clientes
 
-## Estado verificado em 19/12/2026
+## Estado verificado em 30/12/2026
 
-- A versão numérica atualmente publicada da Edge Function `lacorte-kiosk` não foi confirmada nesta revisão. Não use referências antigas de versão como prova do estado remoto; antes de ativar OTP, consulte o painel/registro de deploy do Supabase e confirme as ações efetivamente disponíveis.
-- O PR [#19](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/pull/19) permanece aberto e contém a implementação de OTP por e-mail. A descrição atual informa que clientes recorrentes são localizados por nome completo ou telefone com DDD e recebem o código no e-mail já vinculado. A CI citada na descrição é histórica; consulte as execuções do head atual antes de aprovar ou integrar.
+- A integração Supabase conectada lista a Edge Function `lacorte-kiosk` como `ACTIVE`, versão `14`, com `verify_jwt=false`. Isso confirma a função publicada, mas **não** comprova SMTP configurado nem entrega de OTP a clientes externos.
+- A branch `main` está no commit `58ab01a313af64b3cafcf590c6e358e7140762d3` (29/12/2026), que atualiza o pacote da LaCorte TV para 1.3.1.
+- Para esse commit, a CI #52635026663, a publicação do GitHub Pages #52635024651 e a compilação do APK LaCorte TV #52635026700 concluíram com sucesso em 29/12/2026.
+- O PR [#19](https://github.com/socortes5555-sudo/LACORTE-AUTOATENDIMENTO-/pull/19) permanece aberto e contém a implementação de OTP por e-mail. A descrição informa busca de clientes recorrentes por nome completo ou telefone com DDD e envio do código ao e-mail já vinculado. A CI histórica da descrição não substitui revisão e testes do head atual contra a `main` atual.
 - **Compatibilidade da busca recorrente:** a branch vinculada ao PR #19 contém `tests/customer-return-identifier.test.mjs`, que verifica o campo `customer-identifier`, a busca por nome/celular e o envio de `identifier` ao endpoint. Essa inspeção de teste não substitui execução integral da suíte nem revisão ponta a ponta do backend contra a `main` atual.
 - Se houver nomes iguais, orientar o cliente a usar o telefone. Se o cadastro antigo não tiver e-mail vinculado, manter uma opção separada de vinculação: o cliente informa um e-mail que controla, confirma o OTP e comprova os dados exatos do cadastro antigo. Não permitir escolher outro cadastro apenas por conhecer o nome.
 - O teste `tests/customer-return-identifier.test.mjs` deve passar na versão OTP final.
